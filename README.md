@@ -32,55 +32,59 @@
 ```mermaid
 flowchart TB
     subgraph Client["Client Entry"]
-        M["Mobile H5 (health_mobile)<br/>High-Concurrency Booking / Trend / AI SSE"]
-        B["Admin Console (health_backend)<br/>AI Governance / Prompt Rollback / KB CRUD / Reconcile"]
-    end
-
-    subgraph CrossCut["Cross-Cutting Governance Layer"]
-        TRACE["TraceIdWebFilter + TraceIdDubboFilter<br/>HTTP -> Dubbo -> Async MDC X-Trace-Id"]
-        METRICS["HealthMetricsRecorder<br/>Micrometer -> /actuator/prometheus"]
-        PII["PiiCryptoHelper + AesGcmPiiTypeHandler<br/>AES-256-GCM + HMAC-SHA256 Blind Index + @SensitiveMask"]
+        M["Mobile H5 · health_mobile<br/>High-Concurrency Booking · Trend · AI SSE"]
+        B["Admin Console · health_backend<br/>AI Governance · Prompt Rollback · KB CRUD"]
     end
 
     subgraph Edge["HTTP / SSE Edge Layer"]
-        SSE["AiStreamController<br/>Bounded ThreadPool + SseEmitter (Non-Blocking RPC)"]
-        ORD_API["OrderController<br/>Idempotency Token & Atomic Submit"]
-        GOV_API["AiGovernanceController & StockReconciler"]
+        SSE["AiStreamController<br/>Bounded Pool + SseEmitter"]
+        ORD_API["OrderController<br/>Idempotency Token + Submit"]
+        GOV_API["AiGovernanceController<br/>Governance & Stock Reconcile"]
     end
 
     subgraph AI_Engine["AI Governance & Resilience Engine"]
-        IN_G["MedicalInputGuardrail<br/>Sensitive BLOCK/MASK + CN/EN Prompt Injection Guard"]
-        ROUTER["LlmProviderRouter + LlmCircuitBreaker<br/>Lock-Free State Machine + Failover + Token Budget Guard"]
-        SCHEMA["AiSchemaValidatorAndParser<br/>Strict JSON Schema + Self-Heal Retry + Local Fallback"]
-        OUT_G["MedicalOutputGuardrailService<br/>Diagnosis / Dosage / Drug-Stop Redline Rewrite"]
+        IN_G["MedicalInputGuardrail<br/>Sensitive Mask + Prompt Injection Block"]
+        ROUTER["LlmProviderRouter + CircuitBreaker<br/>Lock-Free Failover + Token Budget"]
+        SCHEMA["SchemaValidator + OutputGuardrail<br/>Strict JSON + Redline Rewrite"]
     end
 
     subgraph Provider["Dubbo Service Provider"]
-        AI_SVC["AiAssistantService & AiGovernanceService"]
-        RAG["HybridVectorRetriever<br/>BM25 + Semantic RRF Fusion + Citation Whitelist"]
-        TOOLS["AiReadOnlyToolService + AiSessionMemoryHelper<br/>Read-Only Slot/Package Tools + PII-Masked Memory"]
-        ORD_SVC["OrderService & BookingInventoryGuard<br/>Lua Idempotency + Lua Pre-Deduct + MySQL Optimistic Lock"]
-        CONSIST["StockReconciler & OutboxEventRelay<br/>14-Day Drift Self-Heal + Exponential Backoff + ZSET Delay"]
+        AI_SVC["AiAssistant & Governance Service<br/>Hybrid RAG (BM25 + Vector RRF) + Read-Only Tools"]
+        ORD_SVC["OrderService + InventoryGuard<br/>Lua Idempotency + Lua Pre-Deduct + Optimistic Lock"]
+        CONSIST["StockReconciler + OutboxRelay<br/>14-Day Self-Heal + Backoff + ZSET Delay"]
+    end
+
+    subgraph CrossCut["Cross-Cutting Governance (health_common)"]
+        OBS["X-Trace-Id (HTTP -> Dubbo -> Async) · Micrometer/Prometheus"]
+        PII["AES-256-GCM Field Encryption · HMAC Blind Index · @SensitiveMask"]
     end
 
     subgraph Infra["Infrastructure"]
-        REDIS[("Redis 8<br/>RateLimit / Cache / Memory / Budget / Lock / Delay ZSET")]
-        MYSQL[("MySQL 8<br/>KB Chunks / Prompt Versions / Audit Log / Orders / Outbox")]
+        REDIS[("Redis 8<br/>RateLimit · Memory · Budget · Lock · Delay")]
+        MYSQL[("MySQL 8<br/>KB · Prompts · Audit · Orders · Outbox")]
         ZK[("Zookeeper 3.9")]
     end
 
-    M --> SSE & ORD_API
+    M --> SSE
+    M --> ORD_API
     B --> GOV_API
-    SSE -->|"ms-level Context Prep RPC"| AI_SVC
-    SSE -->|"Async Streaming (No Dubbo Blocking)"| ROUTER
-    ROUTER --> SCHEMA --> OUT_G
-    ORD_API -->|"Dubbo + X-Trace-Id"| ORD_SVC
-    GOV_API -->|"Dubbo + X-Trace-Id"| AI_SVC & ORD_SVC
-    AI_SVC --> IN_G & RAG & TOOLS
+    SSE -->|Context Prep RPC| AI_SVC
+    SSE -->|Async Stream| ROUTER
+    ROUTER --> IN_G
+    IN_G --> SCHEMA
+    ORD_API -->|Dubbo + TraceId| ORD_SVC
+    GOV_API -->|Dubbo + TraceId| AI_SVC
+    GOV_API -->|Dubbo + TraceId| CONSIST
     ORD_SVC --> CONSIST
-    AI_SVC & ORD_SVC & CONSIST --> REDIS & MYSQL
-    CrossCut -.-> Edge & Provider
-    Provider -.-> ZK
+    AI_SVC --> REDIS
+    AI_SVC --> MYSQL
+    ORD_SVC --> REDIS
+    ORD_SVC --> MYSQL
+    CONSIST --> REDIS
+    CONSIST --> MYSQL
+    ORD_SVC --> ZK
+    OBS -.-> SSE
+    PII -.-> AI_SVC
 ```
 
 ---
