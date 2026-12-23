@@ -1,0 +1,42 @@
+# Build outputs
+**/target/
+**/bin/
+
+# IDE / editor / agent scratch
+.idea/
+.vscode/
+.omx/
+.impeccable.md
+*.iml
+
+# Runtime, logs, cookies & temp files
+.runtime/
+*.log
+*.cookies
+build_debug.log
+docx_extracted_*
+_docx_images/
+docx_media_preview/
+format_report_pdf_pages/
+pdf_pages*/
+output/
+release/
+tmp_*
+.tmp_*
+
+# Node / Playwright
+node_modules/
+playwright-report/
+test-results/
+.env.playwright
+.env.health.local
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Personal thesis & duplicate presentation drafts
+docs/thesis/
+docs/system_presentation_guide*.docx
+docs/diagrams/diagrams.zip
+
