@@ -214,7 +214,6 @@ powershell -ExecutionPolicy Bypass -File .\scripts\stop_health_boot.ps1
 
 - 架构与数据库：[系统架构说明](docs/architecture.md) · [数据库设计](docs/database.md) · [设计规范 DESIGN.md](DESIGN.md)
 - 部署与运维：[部署指南](DEPLOYMENT.md) · [Grafana 看板模板](docs/observability/grafana_health_boot_dashboard.json) · [Prometheus 告警规则](docs/observability/prometheus_alerts.yml)
-- 评测与复盘：[60 题 AI 评测报告](docs/eval_report_latest.md) · [高并发压测报告](docs/loadtest_booking_report.md) · [后端架构与面试复盘](docs/BACKEND_RESUME_AND_INTERVIEW_GUIDE.md)
 
 ---
 
