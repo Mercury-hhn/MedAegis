@@ -1,0 +1,122 @@
+{
+  "title": "Health Boot V3 - AI Governance & High-Concurrency Booking Observability",
+  "uid": "health-boot-v3-obs",
+  "schemaVersion": 36,
+  "version": 1,
+  "refresh": "10s",
+  "tags": ["health-boot", "ai-governance", "booking", "spring-boot", "dubbo"],
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "AI Requests QPS by Guardrail Action",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 0 },
+      "targets": [
+        {
+          "expr": "sum by (guardrail_action) (rate(ai_requests_total[1m]))",
+          "legendFormat": "{{guardrail_action}}"
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "LLM TTFT & End-to-End P95 Latency (s)",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 0 },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, provider) (rate(ai_llm_ttft_seconds_bucket[5m])))",
+          "legendFormat": "TTFT P95 - {{provider}}"
+        },
+        {
+          "expr": "histogram_quantile(0.95, sum by (le, provider) (rate(ai_chat_latency_seconds_bucket[5m])))",
+          "legendFormat": "E2E P95 - {{provider}}"
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "type": "stat",
+      "title": "LLM Circuit Breaker State (0=CLOSED, 1=HALF_OPEN, 2=OPEN)",
+      "gridPos": { "h": 6, "w": 8, "x": 0, "y": 8 },
+      "targets": [
+        {
+          "expr": "ai_circuit_breaker_state",
+          "legendFormat": "{{provider}}"
+        }
+      ]
+    },
+    {
+      "id": 4,
+      "type": "stat",
+      "title": "Active AI SSE Streaming Connections",
+      "gridPos": { "h": 6, "w": 8, "x": 8, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum(sse_active_connections)",
+          "legendFormat": "Active SSE"
+        }
+      ]
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "LLM Token Consumption Rate (prompt vs completion)",
+      "gridPos": { "h": 6, "w": 8, "x": 16, "y": 8 },
+      "targets": [
+        {
+          "expr": "sum by (type, provider) (rate(ai_tokens_total[5m]))",
+          "legendFormat": "{{provider}} - {{type}}"
+        }
+      ]
+    },
+    {
+      "id": 6,
+      "type": "timeseries",
+      "title": "Booking Submit QPS by Outcome (Anti-Oversell & Idempotency)",
+      "gridPos": { "h": 8, "w": 12, "x": 0, "y": 14 },
+      "targets": [
+        {
+          "expr": "sum by (result) (rate(booking_submit_total[1m]))",
+          "legendFormat": "{{result}}"
+        }
+      ]
+    },
+    {
+      "id": 7,
+      "type": "timeseries",
+      "title": "Stock Reconcile Drifts & Outbox Lifecycle Events",
+      "gridPos": { "h": 8, "w": 12, "x": 12, "y": 14 },
+      "targets": [
+        {
+          "expr": "sum by (drift_type) (increase(booking_stock_reconcile_drift_total[15m]))",
+          "legendFormat": "drift:{{drift_type}}"
+        },
+        {
+          "expr": "sum by (outcome) (increase(outbox_events_total[15m]))",
+          "legendFormat": "outbox:{{outcome}}"
+        }
+      ]
+    },
+    {
+      "id": 8,
+      "type": "timeseries",
+      "title": "HikariCP Connection Pool & JVM Heap Usage",
+      "gridPos": { "h": 8, "w": 24, "x": 0, "y": 22 },
+      "targets": [
+        {
+          "expr": "hikaricp_connections_active",
+          "legendFormat": "Hikari Active ({{application}})"
+        },
+        {
+          "expr": "hikaricp_connections_pending",
+          "legendFormat": "Hikari Pending ({{application}})"
+        },
+        {
+          "expr": "sum by (application) (jvm_memory_used_bytes{area=\"heap\"}) / 1048576",
+          "legendFormat": "JVM Heap MB ({{application}})"
+        }
+      ]
+    }
+  ]
+}

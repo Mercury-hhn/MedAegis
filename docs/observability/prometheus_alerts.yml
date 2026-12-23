@@ -1,0 +1,48 @@
+groups:
+  - name: health_boot_v3_alerts
+    interval: 30s
+    rules:
+      - alert: AiProviderCircuitBreakerOpen
+        expr: max by (provider) (ai_circuit_breaker_state) >= 2
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "AI Provider {{ $labels.provider }} circuit breaker is OPEN"
+          description: "Primary/backup LLM provider has tripped its circuit breaker for more than 1 minute; traffic is auto-routing to fallback."
+
+      - alert: AiOutputRedlineSpike
+        expr: sum(increase(ai_requests_total{guardrail_action="OUTPUT_BLOCKED"}[5m])) > 10
+        for: 1m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Spike in medical output guardrail blocks (>10 in 5m)"
+          description: "Check recent prompt template version changes or abnormal prompt-probing traffic."
+
+      - alert: BookingStockDriftDetected
+        expr: sum(increase(booking_stock_reconcile_drift_total[15m])) > 0
+        for: 0m
+        labels:
+          severity: warning
+        annotations:
+          summary: "Redis/MySQL booking stock drift detected and reconciled"
+          description: "Inspect t_stock_reconcile_log and provider logs to verify root cause of inventory drift."
+
+      - alert: OutboxDeadLetterDetected
+        expr: sum(increase(outbox_events_total{outcome="dead"}[10m])) > 0
+        for: 0m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Transactional Outbox event entered DEAD status"
+          description: "One or more asynchronous business events exhausted retries in t_outbox_event; manual replay required."
+
+      - alert: HikariPoolPendingThreads
+        expr: hikaricp_connections_pending > 5
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "HikariCP connection pool saturation on {{ $labels.application }}"
+          description: "More than 5 threads waiting for MySQL connections; inspect slow queries or connection leaks."
