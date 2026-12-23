@@ -1,0 +1,215 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="description" content="体检预约与报告管理系统家属报告">
+    <title>家属报告</title>
+    <link rel="icon" href="../img/asset-favico.ico">
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+</head>
+<body class="wb-native-page">
+<div id="app" class="wb-system-main wb-assistant-shell">
+    <section class="wb-hero-grid">
+        <section class="wb-hero-panel">
+            <div class="wb-section-head">
+                <div>
+                    <span class="wb-kicker">家属报告</span>
+                    <h1 class="wb-panel-title">{{ currentFamily ? (currentFamily.name + ' 的报告') : '家属报告工作台' }}</h1>
+                    <p class="wb-panel-copy">选择家属后查看对应报告记录，并从这里进入报告详情。</p>
+                </div>
+                <span class="wb-count-chip">{{ currentFamily ? '已选家属' : '待选家属' }}</span>
+            </div>
+            <div class="wb-property-grid" style="margin-top: 18px;">
+                <article class="wb-property-row">
+                    <span>家属成员</span>
+                    <strong>{{ families.length }}</strong>
+                </article>
+                <article class="wb-property-row">
+                    <span>当前报告</span>
+                    <strong>{{ reports.length }}</strong>
+                </article>
+                <article class="wb-property-row">
+                    <span>当前家属</span>
+                    <strong>{{ currentFamily ? currentFamily.name : '未选择' }}</strong>
+                </article>
+                <article class="wb-property-row">
+                    <span>证件状态</span>
+                    <strong>{{ currentFamily ? (currentFamily.idCard ? '可查询' : '待补证件') : '待选择' }}</strong>
+                </article>
+            </div>
+            <div class="wb-card-actions" style="margin-top: 18px;">
+                <a class="wb-button" href="/pages/family_manage.html">进入家属管理</a>
+                <a class="wb-button-secondary" href="/pages/health_report_list.html">返回本人报告</a>
+            </div>
+        </section>
+
+        <section class="wb-side-panel">
+            <article class="wb-data-card">
+                <span class="wb-stat-label">报告入口</span>
+                <strong>{{ reports.length ? '直接查看详情' : '等待查询结果' }}</strong>
+                <p>可直接进入家属报告详情查看检查结果。</p>
+            </article>
+            <article class="wb-data-card">
+                <span class="wb-stat-label">资料完整性</span>
+                <strong>{{ currentFamily && currentFamily.idCard ? '完整' : '待补充' }}</strong>
+                <p>家属身份证号是家属报告联动的前置条件。</p>
+            </article>
+            <article class="wb-data-card">
+                <span class="wb-stat-label">当前关系</span>
+                <strong>{{ currentFamily ? (currentFamily.relationship || '家属') : '--' }}</strong>
+                <p>{{ currentFamily ? maskIdCard(currentFamily.idCard) : '选择家属后展示证件尾号。' }}</p>
+            </article>
+        </section>
+    </section>
+
+    <section class="wb-list-split">
+        <section class="wb-panel">
+            <div class="wb-section-head">
+                <div>
+                    <span class="wb-kicker">家属选择</span>
+                    <h2 class="wb-panel-title">选择家属</h2>
+                    <p class="wb-panel-copy">先选定当前家属，再加载对应报告列表。</p>
+                </div>
+            </div>
+            <div class="wb-report-list" v-if="families.length">
+                <article class="wb-report-item-shell" v-for="item in families" :key="item.id">
+                    <span class="wb-card-kicker">{{ item.relationship || '家属' }}</span>
+                    <h3>{{ item.name || '未命名家属' }}</h3>
+                    <p>{{ item.remark || '当前未填写额外说明。' }}</p>
+                    <div class="wb-report-meta-grid">
+                        <span>{{ item.phone || '未填写电话' }}</span>
+                        <span>{{ maskIdCard(item.idCard) }}</span>
+                    </div>
+                    <div class="wb-card-actions" style="margin-top: 14px;">
+                        <button class="wb-button" type="button" @click="pickFamily(item)">{{ String(familyId) === String(item.id) ? '当前家属' : '查看该家属报告' }}</button>
+                    </div>
+                </article>
+            </div>
+            <div class="wb-status-note" v-else>
+                当前账号还没有家属成员。先去家属管理页新增家属并补齐身份证号，再回来查看家属报告。
+            </div>
+        </section>
+
+        <section class="wb-list-card">
+            <div class="wb-section-head">
+                <div>
+                    <span class="wb-kicker">报告结果</span>
+                    <h2 class="wb-panel-title">报告结果</h2>
+                    <p class="wb-panel-copy">同一工作区内直接查看当前家属的报告列表和状态。</p>
+                </div>
+                <span class="wb-count-chip">{{ reports.length }} 份</span>
+            </div>
+            <div class="wb-status-note" v-if="currentFamily && !currentFamily.idCard">
+                当前家属未填写身份证号，暂时无法查询报告。请先到家属管理页完善资料。
+            </div>
+            <div class="wb-empty-note" v-else-if="!currentFamily">请选择家属后查看报告。</div>
+            <div class="wb-report-list" v-else-if="reports.length">
+                <article class="wb-report-item-shell" v-for="report in reports" :key="report.id">
+                    <span class="wb-card-kicker">{{ formatDate(report.reportDate) }} ｜ {{ report.reportStatus || '待出具' }}</span>
+                    <h3>{{ report.reportNo || ('报告 #' + report.id) }}</h3>
+                    <p>{{ report.overallSummary || report.abnormalSummary || '当前报告暂无总评摘要。' }}</p>
+                    <div class="wb-report-meta-grid">
+                        <span>{{ report.riskLevel || '未分级' }}</span>
+                        <span>异常 {{ report.abnormalCount || 0 }} / {{ report.indicatorCount || 0 }}</span>
+                        <span>{{ report.institutionName || '未设置机构' }}</span>
+                    </div>
+                    <div class="wb-card-actions" style="margin-top: 14px;">
+                        <button class="wb-button-secondary" type="button" @click="openReport(report)">打开详情</button>
+                    </div>
+                </article>
+            </div>
+            <div class="wb-empty-note" v-else>当前家属暂无报告。</div>
+        </section>
+    </section>
+</div>
+<script>
+new Vue({
+    el: '#app',
+    data: {
+        familyId: getUrlParam('familyId') || '',
+        families: [],
+        reports: [],
+        loading: false
+    },
+    computed: {
+        currentFamily: function () {
+            for (var i = 0; i < this.families.length; i++) {
+                if (String(this.families[i].id) === String(this.familyId)) {
+                    return this.families[i];
+                }
+            }
+            return null;
+        }
+    },
+    methods: {
+        pickFamily: function (item) {
+            this.familyId = String(item.id);
+            this.loadReports();
+        },
+        loadFamilies: function () {
+            axios.post('/member_family/myList').then((res) => {
+                if (res.data && res.data.flag) {
+                    this.families = res.data.data || [];
+                    if (!this.familyId && this.families.length > 0) {
+                        this.familyId = String(this.families[0].id);
+                    }
+                    if (this.familyId) {
+                        this.loadReports();
+                    }
+                } else {
+                    alert((res.data && res.data.message) || '加载家属失败');
+                }
+            }).catch(() => {
+                alert('网络异常');
+            });
+        },
+        loadReports: function () {
+            this.reports = [];
+            if (!this.familyId) return;
+            var current = this.currentFamily;
+            if (current && !current.idCard) return;
+            this.loading = true;
+            axios.post('/member_family/reportList', null, { params: { familyId: this.familyId } }).then((res) => {
+                if (res.data && res.data.flag) {
+                    this.reports = res.data.data || [];
+                } else {
+                    alert((res.data && res.data.message) || '查询失败');
+                }
+            }).catch(() => {
+                alert('网络异常');
+            }).finally(() => {
+                this.loading = false;
+            });
+        },
+        openReport: function (report) {
+            if (!report || !report.id) return;
+            window.location.href = '/pages/health_report_detail.html?reportId=' + report.id;
+        },
+        formatDate: function (value) {
+            return formatLocalDate(value, '未出具');
+        },
+        maskIdCard: function (value) {
+            if (!value) return '未填写证件';
+            var s = String(value);
+            if (s.length < 8) return s;
+            return s.substr(0, 3) + '****' + s.substr(s.length - 4);
+        }
+    },
+    mounted: function () {
+        this.loadFamilies();
+    }
+});
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>
+
+
+
+

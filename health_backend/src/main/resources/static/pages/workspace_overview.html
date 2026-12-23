@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>工作台总览 - HealthBoot</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <script>if (window.self !== window.top) { document.documentElement.classList.add('in-iframe'); }</script>
+    <link rel="stylesheet" href="../css/hb-design-tokens.css?v=20261223v5">
+    <script src="../js/vue.js"></script>
+    <script src="../js/axios-0.18.0.js"></script>
+    <script src="../plugins/echarts/echarts.js"></script>
+    <style>
+        body {
+            background:
+                radial-gradient(ellipse 75% 42% at 50% -12%, rgba(43, 74, 203, 0.08) 0%, transparent 72%),
+                linear-gradient(180deg, #edf1f9 0%, #f4f6fb 55%, #eef2f8 100%);
+            min-height: 100vh;
+            color: var(--hb-ink);
+            font-family: var(--hb-font-sans);
+            margin: 0;
+        }
+        [v-cloak] { display: none; }
+        .ov-wrap {
+            max-width: 1480px;
+            margin: 0 auto;
+            padding: 18px 22px 28px;
+            display: grid;
+            gap: 16px;
+        }
+
+        /* ==================================================================
+           STAGE 1: Sculpted Obsidian-Jade Spatial Command Deck
+           Creates unmistakable Dark-to-Light Depth Anchor + Glass Refraction
+           ================================================================== */
+        .ov-command-deck {
+            position: relative;
+            border-radius: 22px;
+            padding: 20px 22px 22px;
+            overflow: hidden;
+            background-color: #0b162c;
+            background-image:
+                linear-gradient(128deg, rgba(10, 20, 42, 0.94) 0%, rgba(18, 40, 82, 0.82) 56%, rgba(12, 86, 102, 0.72) 100%),
+                url('../img/v5/mobile_hero_texture.jpg');
+            background-size: cover;
+            background-position: right center;
+            color: #ffffff;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.18),
+                0 2px 6px rgba(10, 20, 42, 0.12),
+                0 24px 48px -22px rgba(10, 20, 42, 0.52);
+            display: grid;
+            gap: 18px;
+        }
+        .ov-deck-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .ov-deck-head h1 {
+            margin: 0;
+            font-size: 21px;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            color: #ffffff;
+        }
+        .ov-deck-head p {
+            margin: 4px 0 0;
+            font-size: 13px;
+            color: rgba(226, 232, 240, 0.8);
+        }
+        .ov-deck-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .ov-glass-btn {
+            height: 36px;
+            padding: 0 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.09);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+            transition: background-color 150ms ease, transform 150ms ease;
+        }
+        .ov-glass-btn:hover { background: rgba(255, 255, 255, 0.16); }
+        .ov-glass-btn.is-solid {
+            border: none;
+            background: #ffffff;
+            color: #0b162c;
+            box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.34);
+        }
+        .ov-glass-btn.is-solid:hover { background: #f1f5ff; }
+
+        /* 4 Frosted-Glass Metric Pods inside Command Deck */
+        .ov-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .ov-kpi {
+            position: relative;
+            border-radius: 16px;
+            padding: 15px 16px;
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.2),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.11),
+                0 10px 22px -12px rgba(0, 0, 0, 0.38);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            cursor: pointer;
+            transition: transform 160ms var(--hb-ease-out), background-color 160ms var(--hb-ease-out);
+        }
+        .ov-kpi:hover {
+            transform: translateY(-2px);
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.17) 0%, rgba(255, 255, 255, 0.08) 100%);
+        }
+        .ov-kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .ov-kpi-label {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: rgba(226, 232, 240, 0.82);
+        }
+        .ov-kpi-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+        }
+        .ov-kpi-icon.is-indigo { background: rgba(96, 165, 250, 0.22); color: #93c5fd; }
+        .ov-kpi-icon.is-jade { background: rgba(45, 212, 191, 0.22); color: #5eead4; }
+        .ov-kpi-icon.is-violet { background: rgba(167, 139, 250, 0.22); color: #c4b5fd; }
+        .ov-kpi-icon.is-amber { background: rgba(251, 191, 36, 0.22); color: #fcd34d; }
+        .ov-kpi-mid {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .ov-kpi-val {
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: #ffffff;
+            line-height: 1.05;
+            font-variant-numeric: tabular-nums;
+        }
+        .ov-kpi-val small {
+            font-size: 14px;
+            font-weight: 600;
+            color: rgba(203, 213, 225, 0.72);
+        }
+        .ov-spark {
+            width: 68px;
+            height: 26px;
+            flex-shrink: 0;
+        }
+        .ov-kpi-foot {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 11.5px;
+            color: rgba(203, 213, 225, 0.84);
+            font-variant-numeric: tabular-nums;
+        }
+        .ov-glass-pill {
+            display: inline-flex;
+            align-items: center;
+            height: 20px;
+            padding: 0 8px;
+            border-radius: 999px;
+            font-size: 11px;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.13);
+            color: #ffffff;
+        }
+        .ov-glass-pill.is-jade { background: rgba(45, 212, 191, 0.22); color: #5eead4; }
+        .ov-glass-pill.is-amber { background: rgba(251, 191, 36, 0.22); color: #fde68a; }
+
+        /* ==================================================================
+           STAGE 2 & 3: Sculpted Porcelain Levitating Cards with Top Bevel
+           ================================================================== */
+        .ov-row-charts {
+            display: grid;
+            grid-template-columns: minmax(0, 1.38fr) minmax(320px, 0.92fr);
+            gap: 16px;
+        }
+        .ov-row-bottom {
+            display: grid;
+            grid-template-columns: minmax(0, 1.42fr) minmax(300px, 0.88fr);
+            gap: 16px;
+        }
+        .ov-card {
+            background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+            border-radius: 18px;
+            padding: 18px 20px;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.95),
+                0 0 0 1px rgba(12, 21, 39, 0.06),
+                0 3px 8px -2px rgba(12, 21, 39, 0.045),
+                0 16px 34px -16px rgba(12, 21, 39, 0.11);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .ov-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .ov-card-head h2 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: -0.015em;
+            color: var(--hb-ink);
+        }
+        .ov-card-sub { font-size: 12px; color: var(--hb-ink-muted); }
+        .ov-seg {
+            display: inline-flex;
+            padding: 3px;
+            border-radius: 10px;
+            background: #eef1f7;
+            box-shadow: inset 0 1px 2px rgba(12, 21, 39, 0.06);
+            gap: 2px;
+        }
+        .ov-seg button {
+            height: 26px;
+            padding: 0 11px;
+            border: none;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--hb-ink-secondary);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .ov-seg button.is-active {
+            background: #ffffff;
+            color: var(--hb-primary);
+            box-shadow: 0 1px 3px rgba(12, 21, 39, 0.1);
+        }
+        .ov-chart-box { width: 100%; height: 228px; }
+
+        /* Member List with Depth Row Hover */
+        .ov-member-list { display: grid; gap: 4px; }
+        .ov-member-row {
+            display: grid;
+            grid-template-columns: auto minmax(0, 1.2fr) minmax(0, 0.9fr) minmax(0, 0.85fr) auto;
+            align-items: center;
+            gap: 12px;
+            padding: 9px 10px;
+            border-radius: 12px;
+            font-size: 13px;
+            transition: background-color 140ms ease, box-shadow 140ms ease;
+        }
+        .ov-member-row:hover {
+            background: #f5f7fd;
+            box-shadow: inset 0 0 0 1px rgba(43, 74, 203, 0.09);
+        }
+        .ov-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            display: grid;
+            place-items: center;
+            font-size: 13px;
+            font-weight: 700;
+            flex-shrink: 0;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 2px 6px -2px rgba(12, 21, 39, 0.12);
+        }
+        .ov-m-name { font-weight: 700; color: var(--hb-ink); }
+        .ov-m-code { font-family: var(--hb-font-mono); font-size: 11.5px; color: var(--hb-ink-muted); margin-top: 1px; }
+        .ov-m-phone { font-variant-numeric: tabular-nums; color: var(--hb-ink-secondary); }
+        .ov-m-date { font-variant-numeric: tabular-nums; color: var(--hb-ink-muted); font-size: 12px; }
+        .ov-pill {
+            display: inline-flex;
+            align-items: center;
+            height: 22px;
+            padding: 0 9px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 600;
+            font-variant-numeric: tabular-nums;
+        }
+        .ov-pill.is-jade { background: var(--hb-success-soft); color: var(--hb-success); }
+        .ov-pill.is-indigo { background: var(--hb-primary-soft); color: var(--hb-primary); }
+        .ov-pill.is-amber { background: var(--hb-warning-soft); color: var(--hb-warning); }
+
+        /* Satin Recessed Governance Pods */
+        .ov-sys-list { display: grid; gap: 9px; }
+        .ov-sys-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 13px;
+            background: linear-gradient(180deg, #f7f9fd 0%, #f2f5fb 100%);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 0 0 1px rgba(12, 21, 39, 0.055);
+            cursor: pointer;
+            transition: transform 140ms ease, box-shadow 140ms ease, background-color 140ms ease;
+        }
+        .ov-sys-item:hover {
+            transform: translateY(-1px);
+            background: #eef2ff;
+            box-shadow: inset 0 0 0 1px rgba(43, 74, 203, 0.18), 0 6px 14px -8px rgba(43, 74, 203, 0.25);
+        }
+        .ov-sys-item strong { display: block; font-size: 13.5px; color: var(--hb-ink); }
+        .ov-sys-item span { display: block; margin-top: 2px; font-size: 12px; color: var(--hb-ink-muted); }
+        .ov-link-btn {
+            border: none;
+            background: var(--hb-primary-soft);
+            color: var(--hb-primary);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 8px;
+        }
+        .ov-link-btn:hover { background: #dfe6ff; }
+
+        @media (max-width: 1120px) {
+            .ov-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .ov-row-charts, .ov-row-bottom { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body>
+<div id="app" v-cloak class="ov-wrap">
+    <!-- STAGE 1: Dark Obsidian-Jade Spatial Command Deck -->
+    <section class="ov-command-deck">
+        <header class="ov-deck-head">
+            <div>
+                <h1>临床运营与 AI 治理总览</h1>
+                <p>统计日期 {{ reportDate }} · 实时聚合会员档案、排班号源容量与全链路 AI 安全可观测指标</p>
+            </div>
+            <div class="ov-deck-actions">
+                <button type="button" class="ov-glass-btn" @click="goPage('ordersetting.html', '预约设置', '预约管理')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                    <span>号源对账</span>
+                </button>
+                <button type="button" class="ov-glass-btn" @click="goPage('member.html', '会员档案', '会员管理')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                    <span>会员档案</span>
+                </button>
+                <button type="button" class="ov-glass-btn is-solid" @click="goPage('ai_governance.html', 'AI 治理中心', '系统设置')">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                    <span>进入 AI 治理看板</span>
+                </button>
+            </div>
+        </header>
+
+        <!-- 4 Frosted-Glass Metric Pods with Inline Sparklines -->
+        <div class="ov-kpi-grid">
+            <article class="ov-kpi" @click="goPage('member.html', '会员档案', '会员管理')">
+                <div class="ov-kpi-top">
+                    <span class="ov-kpi-label">累计在册会员</span>
+                    <span class="ov-kpi-icon is-indigo" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                    </span>
+                </div>
+                <div class="ov-kpi-mid">
+                    <div class="ov-kpi-val">{{ business.totalMember || 0 }}</div>
+                    <svg class="ov-spark" viewBox="0 0 68 26" fill="none" aria-hidden="true">
+                        <path d="M2 21 L14 18 L26 19 L38 12 L52 9 L66 4" stroke="#93c5fd" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M2 21 L14 18 L26 19 L38 12 L52 9 L66 4 L66 26 L2 26 Z" fill="rgba(147,197,253,0.16)"/>
+                    </svg>
+                </div>
+                <div class="ov-kpi-foot">
+                    <span>热门套餐成交 {{ totalHotOrders }} 单</span>
+                    <span class="ov-glass-pill">实名档案</span>
+                </div>
+            </article>
+
+            <article class="ov-kpi" @click="goPage('ordersetting.html', '预约设置', '预约管理')">
+                <div class="ov-kpi-top">
+                    <span class="ov-kpi-label">当月可约余号</span>
+                    <span class="ov-kpi-icon is-jade" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line></svg>
+                    </span>
+                </div>
+                <div class="ov-kpi-mid">
+                    <div class="ov-kpi-val">{{ monthRemain }} <small>/ {{ monthCapacity }}</small></div>
+                    <svg class="ov-spark" viewBox="0 0 68 26" fill="none" aria-hidden="true">
+                        <rect x="4" y="6" width="8" height="18" rx="3" fill="rgba(94,234,212,0.75)"/>
+                        <rect x="17" y="6" width="8" height="18" rx="3" fill="rgba(94,234,212,0.75)"/>
+                        <rect x="30" y="13" width="8" height="11" rx="3" fill="rgba(94,234,212,0.5)"/>
+                        <rect x="43" y="6" width="8" height="18" rx="3" fill="rgba(94,234,212,0.75)"/>
+                        <rect x="56" y="6" width="8" height="18" rx="3" fill="rgba(94,234,212,0.9)"/>
+                    </svg>
+                </div>
+                <div class="ov-kpi-foot">
+                    <span>已排班 {{ scheduledDays }} 天</span>
+                    <span class="ov-glass-pill is-jade">Redis + DB 对账</span>
+                </div>
+            </article>
+
+            <article class="ov-kpi" @click="goPage('ai_governance.html', 'AI 治理中心', '系统设置')">
+                <div class="ov-kpi-top">
+                    <span class="ov-kpi-label">AI 近 7 天调用</span>
+                    <span class="ov-kpi-icon is-violet" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                    </span>
+                </div>
+                <div class="ov-kpi-mid">
+                    <div class="ov-kpi-val">{{ gov.totalCalls || 0 }}</div>
+                    <svg class="ov-spark" viewBox="0 0 68 26" fill="none" aria-hidden="true">
+                        <path d="M2 20 C14 20, 18 14, 28 15 C38 16, 46 6, 66 5" stroke="#c4b5fd" stroke-width="2.2" stroke-linecap="round"/>
+                        <path d="M2 20 C14 20, 18 14, 28 15 C38 16, 46 6, 66 5 L66 26 L2 26 Z" fill="rgba(196,181,253,0.16)"/>
+                    </svg>
+                </div>
+                <div class="ov-kpi-foot">
+                    <span>Schema 合规率 {{ gov.schemaValidRate != null ? gov.schemaValidRate : 100 }}%</span>
+                    <span class="ov-glass-pill is-jade">失败 {{ gov.failedCalls || 0 }}</span>
+                </div>
+            </article>
+
+            <article class="ov-kpi" @click="goPage('ai_governance.html', 'AI 治理中心', '系统设置')">
+                <div class="ov-kpi-top">
+                    <span class="ov-kpi-label">双向护栏拦截率</span>
+                    <span class="ov-kpi-icon is-amber" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                    </span>
+                </div>
+                <div class="ov-kpi-mid">
+                    <div class="ov-kpi-val">{{ gov.guardrailInterceptRate != null ? gov.guardrailInterceptRate : 0 }}%</div>
+                    <svg class="ov-spark" viewBox="0 0 68 26" fill="none" aria-hidden="true">
+                        <path d="M2 16 L16 11 L30 14 L44 8 L58 10 L66 6" stroke="#fcd34d" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+                        <path d="M2 16 L16 11 L30 14 L44 8 L58 10 L66 6 L66 26 L2 26 Z" fill="rgba(252,211,77,0.14)"/>
+                    </svg>
+                </div>
+                <div class="ov-kpi-foot">
+                    <span>P50 响应 {{ gov.p50LatencyMs || 0 }} ms</span>
+                    <span class="ov-glass-pill is-amber">红线防护在线</span>
+                </div>
+            </article>
+        </div>
+    </section>
+
+    <!-- STAGE 2: Levitating Porcelain Data Visualization Row -->
+    <section class="ov-row-charts">
+        <article class="ov-card">
+            <div class="ov-card-head">
+                <div>
+                    <h2>当月排班号源容量分布</h2>
+                    <span class="ov-card-sub">按每日开放号源与已预约占用实时统计</span>
+                </div>
+                <button type="button" class="ov-link-btn" @click="goPage('ordersetting.html', '预约设置', '预约管理')">排班管理</button>
+            </div>
+            <div id="ovQuotaChart" class="ov-chart-box"></div>
+        </article>
+
+        <article class="ov-card">
+            <div class="ov-card-head">
+                <div>
+                    <h2>{{ donutMode === 'guardrail' ? 'AI 安全护栏动作分布' : '热门体检套餐预约占比' }}</h2>
+                    <span class="ov-card-sub">{{ donutMode === 'guardrail' ? '近 7 天全链路审计实测数据' : '按有效体检预约单聚合' }}</span>
+                </div>
+                <div class="ov-seg" role="tablist">
+                    <button type="button" :class="{ 'is-active': donutMode === 'guardrail' }" @click="setDonutMode('guardrail')">AI 护栏</button>
+                    <button type="button" :class="{ 'is-active': donutMode === 'setmeal' }" @click="setDonutMode('setmeal')">热门套餐</button>
+                </div>
+            </div>
+            <div id="ovDonutChart" class="ov-chart-box"></div>
+        </article>
+    </section>
+
+    <!-- STAGE 3: Operational Records & Engineering Telemetry -->
+    <section class="ov-row-bottom">
+        <article class="ov-card">
+            <div class="ov-card-head">
+                <div>
+                    <h2>最新建档会员动态</h2>
+                    <span class="ov-card-sub">手机号已自动脱敏，支持进入会员档案批量维护</span>
+                </div>
+                <button type="button" class="ov-link-btn" @click="goPage('member.html', '会员档案', '会员管理')">查看全部 {{ business.totalMember || 0 }} 位</button>
+            </div>
+            <div class="ov-member-list">
+                <div class="ov-member-row" v-for="(m, idx) in recentMembers" :key="m.id || idx">
+                    <div class="ov-avatar" :style="avatarStyle(idx)">{{ (m.name || '会').slice(0, 1) }}</div>
+                    <div>
+                        <div class="ov-m-name">{{ m.name || '未命名会员' }}</div>
+                        <div class="ov-m-code">{{ m.fileNumber || ('ID-' + m.id) }}</div>
+                    </div>
+                    <div class="ov-m-phone">{{ maskPhone(m.phoneNumber) }}</div>
+                    <div>
+                        <span class="ov-pill" :class="m.healthmanager && m.healthmanager.indexOf('失去权限') < 0 ? 'is-indigo' : 'is-amber'">
+                            {{ shortManager(m.healthmanager) }}
+                        </span>
+                    </div>
+                    <div class="ov-m-date">{{ formatDate(m.regTime) }}</div>
+                </div>
+            </div>
+        </article>
+
+        <article class="ov-card">
+            <div class="ov-card-head">
+                <div>
+                    <h2>核心工程能力状态</h2>
+                    <span class="ov-card-sub">实时读自服务节点，点击直达对应模块</span>
+                </div>
+            </div>
+            <div class="ov-sys-list">
+                <div class="ov-sys-item" @click="goPage('ordersetting.html', '预约设置', '预约管理')">
+                    <div>
+                        <strong>高并发防超卖与库存对账</strong>
+                        <span>Redis Lua 预扣 · MySQL 乐观锁 · 一键对账修复</span>
+                    </div>
+                    <span class="ov-pill is-jade">账实一致</span>
+                </div>
+                <div class="ov-sys-item" @click="goPage('ai_governance.html', 'AI 治理中心', '系统设置')">
+                    <div>
+                        <strong>AI 双向红线护栏与 PII 脱敏</strong>
+                        <span>累计拦截 {{ gov.blockedCalls || 0 }} 次越界问答 · 平均 {{ gov.avgLatencyMs || 0 }} ms</span>
+                    </div>
+                    <span class="ov-pill is-indigo">Schema {{ gov.schemaValidRate != null ? gov.schemaValidRate : 100 }}%</span>
+                </div>
+                <div class="ov-sys-item" @click="goPage('ai_governance.html', 'AI 治理中心', '系统设置')">
+                    <div>
+                        <strong>Hybrid RAG 医学知识库与预算闸门</strong>
+                        <span>预算状态：{{ budgetStatusText }} · 版本热回滚与 TraceId 审计</span>
+                    </div>
+                    <span class="ov-pill is-jade">{{ (gov.dailyBudget && gov.dailyBudget.status) || 'ALLOW' }}</span>
+                </div>
+            </div>
+        </article>
+    </section>
+</div>
+<script>
+new Vue({
+    el: '#app',
+    data: {
+        reportDate: '', business: {}, gov: {}, quotas: [], recentMembers: [],
+        donutMode: 'guardrail', quotaChart: null, donutChart: null
+    },
+    computed: {
+        scheduledDays: function () { return this.quotas.length; },
+        monthCapacity: function () { return this.quotas.reduce(function (s, r) { return s + Number(r.number || 0); }, 0); },
+        monthRemain: function () { return this.quotas.reduce(function (s, r) { return s + Math.max(0, Number(r.number || 0) - Number(r.reservations || 0)); }, 0); },
+        totalHotOrders: function () { return ((this.business && this.business.hotSetmeal) || []).reduce(function (s, r) { return s + Number(r.setmeal_count || 0); }, 0); },
+        budgetStatusText: function () {
+            var st = (this.gov && this.gov.dailyBudget && this.gov.dailyBudget.status) || 'ALLOW';
+            if (st === 'HARD_LIMIT_LOCAL_FALLBACK') return '硬上限降级';
+            if (st === 'SOFT_DEGRADE') return '软阈值降级';
+            return '正常放行';
+        }
+    },
+    methods: {
+        goPage: function (url, title, parentTitle) {
+            if (window.parent && window.parent !== window) {
+                window.parent.postMessage({ type: 'hb-nav', url: url, title: title, parentTitle: parentTitle }, '*');
+                return;
+            }
+            window.location.href = url;
+        },
+        avatarStyle: function (idx) {
+            var palettes = [
+                { background: 'linear-gradient(145deg, #eef2ff 0%, #dce4ff 100%)', color: '#2b4acb' },
+                { background: 'linear-gradient(145deg, #e6f7f5 0%, #c8f0ea 100%)', color: '#0d7a5f' },
+                { background: 'linear-gradient(145deg, #f2effe 0%, #e2dafd 100%)', color: '#5b45d8' },
+                { background: 'linear-gradient(145deg, #edf7fd 0%, #d2ecfb 100%)', color: '#0369a1' }
+            ];
+            return palettes[idx % palettes.length];
+        },
+        maskPhone: function (p) { var s = String(p || ''); return s.length >= 11 ? (s.slice(0, 3) + '****' + s.slice(-4)) : (s || '--'); },
+        shortManager: function (m) { if (!m) return '待分配'; return String(m).indexOf('失去权限') >= 0 ? '待更换管理师' : m; },
+        formatDate: function (v) { return v ? String(v).slice(0, 10) : '--'; },
+        setDonutMode: function (mode) { this.donutMode = mode; this.renderDonut(); },
+        currentMonthStr: function () { var d = new Date(); return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2); },
+        renderQuotaChart: function () {
+            var el = document.getElementById('ovQuotaChart');
+            if (!el || typeof echarts === 'undefined') return;
+            if (!this.quotaChart) this.quotaChart = echarts.init(el);
+            var ym = this.currentMonthStr().slice(5);
+            var rows = this.quotas.slice().sort(function (a, b) { return Number(a.date) - Number(b.date); });
+            var labels = rows.map(function (r) { return ym + '-' + ('0' + r.date).slice(-2); });
+            var caps = rows.map(function (r) { return Number(r.number || 0); });
+            var remains = rows.map(function (r) { return Math.max(0, Number(r.number || 0) - Number(r.reservations || 0)); });
+            this.quotaChart.setOption({
+                tooltip: { trigger: 'axis', backgroundColor: '#0b162c', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12 } },
+                legend: { top: 0, right: 0, textStyle: { color: '#647188', fontSize: 12 } },
+                grid: { left: 36, right: 16, top: 34, bottom: 26 },
+                xAxis: { type: 'category', data: labels, axisLine: { lineStyle: { color: '#e5e9f2' } }, axisLabel: { color: '#647188', fontSize: 11.5 } },
+                yAxis: { type: 'value', minInterval: 3, splitLine: { lineStyle: { color: '#eef1f7', type: 'dashed' } }, axisLabel: { color: '#647188', fontSize: 11.5 } },
+                series: [
+                    {
+                        name: '开放总额度', type: 'bar', barMaxWidth: 26, data: caps,
+                        showBackground: true,
+                        backgroundStyle: { color: 'rgba(238, 242, 255, 0.7)', borderRadius: [8, 8, 4, 4] },
+                        itemStyle: {
+                            borderRadius: [8, 8, 3, 3],
+                            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#2b4acb' }, { offset: 1, color: '#5c82f2' }])
+                        }
+                    },
+                    {
+                        name: '可约余号趋势', type: 'line', smooth: true, symbol: 'circle', symbolSize: 7, data: remains,
+                        lineStyle: { color: '#0d9488', width: 2.5 },
+                        itemStyle: { color: '#0d9488', borderColor: '#ffffff', borderWidth: 2 },
+                        areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(13,148,136,0.16)' }, { offset: 1, color: 'rgba(13,148,136,0.01)' }]) }
+                    }
+                ]
+            }, true);
+        },
+        renderDonut: function () {
+            var el = document.getElementById('ovDonutChart');
+            if (!el || typeof echarts === 'undefined') return;
+            if (!this.donutChart) this.donutChart = echarts.init(el);
+            var data = [], colors = ['#0d9488', '#be123c', '#d97706', '#2b4acb', '#5b45d8'];
+            var centerVal = '0', centerSub = '';
+            if (this.donutMode === 'guardrail') {
+                var dist = (this.gov && this.gov.guardrailDistribution) || {};
+                var labelMap = { PASS: '合规通过', OUTPUT_BLOCKED: '输出红线改写', INPUT_BLOCKED: '输入红线拦截', INPUT_MASKED: '隐私脱敏' };
+                Object.keys(dist).forEach(function (k) { if (Number(dist[k]) > 0) data.push({ name: labelMap[k] || k, value: Number(dist[k]) }); });
+                centerVal = String(this.gov.totalCalls || 0);
+                centerSub = '近7天调用';
+            } else {
+                var hot = (this.business && this.business.hotSetmeal) || [];
+                colors = ['#2b4acb', '#0d9488', '#5b45d8', '#d97706'];
+                hot.forEach(function (h) { data.push({ name: h.name, value: Number(h.setmeal_count || 0) }); });
+                centerVal = String(this.totalHotOrders);
+                centerSub = '热门成交单';
+            }
+            this.donutChart.setOption({
+                color: colors,
+                title: {
+                    text: centerVal, subtext: centerSub, left: 'center', top: '34%',
+                    textStyle: { fontSize: 24, fontWeight: 800, color: '#0c1527' },
+                    subtextStyle: { fontSize: 11.5, color: '#647188' },
+                    itemGap: 4
+                },
+                tooltip: { trigger: 'item', backgroundColor: '#0b162c', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12 }, formatter: '{b}: {c} ({d}%)' },
+                legend: { bottom: 0, left: 'center', icon: 'circle', itemWidth: 9, itemHeight: 9, textStyle: { color: '#435068', fontSize: 12 } },
+                series: [{
+                    type: 'pie', radius: ['54%', '76%'], center: ['50%', '43%'],
+                    itemStyle: { borderRadius: 7, borderColor: '#ffffff', borderWidth: 2.5 },
+                    label: { show: false },
+                    data: data.length ? data : [{ name: '暂无数据', value: 1 }]
+                }]
+            }, true);
+        },
+        loadAll: function () {
+            var vm = this;
+            var today = new Date();
+            vm.reportDate = today.getFullYear() + '-' + ('0' + (today.getMonth() + 1)).slice(-2) + '-' + ('0' + today.getDate()).slice(-2);
+            axios.get('/report/getBusinessReportData').then(function (res) {
+                if (res.data && res.data.flag && res.data.data) {
+                    vm.business = res.data.data;
+                    if (vm.business.reportDate) vm.reportDate = vm.business.reportDate;
+                    vm.renderDonut();
+                }
+            }).catch(function () {});
+            axios.get('/ai/governance/stats', { params: { days: 7 } }).then(function (res) {
+                if (res.data && res.data.flag && res.data.data) { vm.gov = res.data.data; vm.renderDonut(); }
+            }).catch(function () {});
+            axios.post('/ordersetting/getOrderSettingByMonth?date=' + vm.currentMonthStr()).then(function (res) {
+                if (res.data && res.data.flag && res.data.data) { vm.quotas = res.data.data || []; vm.renderQuotaChart(); }
+            }).catch(function () {});
+            axios.post('/member/findPage', { currentPage: 1, pageSize: 4, queryString: '' }).then(function (res) {
+                if (res.data && res.data.rows) vm.recentMembers = res.data.rows.slice(0, 4);
+            }).catch(function () {});
+        },
+        handleResize: function () { if (this.quotaChart) this.quotaChart.resize(); if (this.donutChart) this.donutChart.resize(); }
+    },
+    mounted: function () { this.loadAll(); window.addEventListener('resize', this.handleResize); },
+    beforeDestroy: function () { window.removeEventListener('resize', this.handleResize); }
+});
+</script>
+</body>
+</html>

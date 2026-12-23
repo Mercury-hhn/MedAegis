@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>会员登录 - 智康健康</title>
+    <link rel="icon" href="../img/asset-favico.ico">
+    <link rel="stylesheet" href="../plugins/elementui/index.css"/>
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+    <script src="../plugins/jquery/dist/jquery.min.js"></script>
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+    <script src="../plugins/elementui/index.js"></script>
+    <style>
+        body {
+            background: var(--hb-bg);
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            padding: 16px;
+        }
+        .m-auth-shell {
+            width: 100%;
+            max-width: 420px;
+            border-radius: 26px;
+            overflow: hidden;
+            background: #ffffff;
+            box-shadow: var(--hb-shadow-elevated);
+        }
+        .m-auth-cover {
+            position: relative;
+            padding: 28px 24px 36px;
+            background-color: #0c1b36;
+            background-image: linear-gradient(135deg, rgba(12, 27, 54, 0.88) 0%, rgba(18, 44, 88, 0.72) 55%, rgba(14, 92, 107, 0.6) 100%), url('../img/v5/mobile_hero_texture.jpg');
+            background-size: cover;
+            background-position: right center;
+            color: #ffffff;
+        }
+        .m-auth-logo {
+            width: 42px;
+            height: 42px;
+            border-radius: 13px;
+            background: rgba(255, 255, 255, 0.14);
+            backdrop-filter: blur(10px);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.24);
+            color: #ffffff;
+            display: grid;
+            place-items: center;
+            margin-bottom: 14px;
+        }
+        .m-auth-cover h1 {
+            margin: 0;
+            font-size: 23px;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            color: #ffffff;
+        }
+        .m-auth-cover p {
+            margin: 6px 0 0;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.84);
+            line-height: 1.5;
+        }
+        .m-auth-sheet {
+            position: relative;
+            margin-top: -18px;
+            padding: 22px 22px 24px;
+            border-radius: 22px 22px 0 0;
+            background: #ffffff;
+        }
+        .m-seg {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            padding: 4px;
+            border-radius: 12px;
+            background: var(--hb-surface-subtle);
+            margin-bottom: 18px;
+        }
+        .m-seg button {
+            height: 36px;
+            border: none;
+            border-radius: 9px;
+            background: transparent;
+            color: var(--hb-ink-secondary);
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+        }
+        .m-seg button.is-active {
+            background: #ffffff;
+            color: var(--hb-primary);
+            box-shadow: var(--hb-shadow-xs);
+        }
+        .m-input-box {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .m-input-icon {
+            position: absolute;
+            left: 13px;
+            color: var(--hb-ink-muted);
+            display: inline-flex;
+            pointer-events: none;
+        }
+        .m-input-box input {
+            padding-left: 40px !important;
+        }
+        .m-login-cta {
+            width: 100%;
+            min-height: 46px;
+            margin-top: 4px;
+            font-size: 15px;
+            border-radius: 13px;
+        }
+        .m-agree {
+            margin-top: 14px;
+            font-size: 12px;
+            color: var(--hb-ink-muted);
+            display: flex;
+            align-items: flex-start;
+            gap: 8px;
+            line-height: 1.5;
+        }
+        .m-agree input {
+            margin-top: 2px;
+            accent-color: var(--hb-primary);
+        }
+        .m-guest-links {
+            margin-top: 16px;
+            padding-top: 14px;
+            border-top: 1px solid var(--hb-border-subtle);
+            display: flex;
+            justify-content: center;
+            gap: 20px;
+            font-size: 13px;
+        }
+        .m-guest-links a {
+            color: var(--hb-primary);
+            font-weight: 600;
+            text-decoration: none;
+        }
+    </style>
+</head>
+<body>
+<div id="app" class="m-auth-shell">
+    <header class="m-auth-cover">
+        <div class="m-auth-logo" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+            </svg>
+        </div>
+        <h1>智康健康</h1>
+        <p>一站式体检预约、多期指标追踪与 AI 科普随访</p>
+    </header>
+
+    <section class="m-auth-sheet">
+        <div class="m-seg" role="tablist" aria-label="登录方式">
+            <button type="button" role="tab" :aria-selected="loginMode === 'code' ? 'true' : 'false'" :class="{ 'is-active': loginMode === 'code' }" @click="loginMode = 'code'">验证码登录</button>
+            <button type="button" role="tab" :aria-selected="loginMode === 'password' ? 'true' : 'false'" :class="{ 'is-active': loginMode === 'password' }" @click="loginMode = 'password'">密码登录</button>
+        </div>
+
+        <div class="field-grid" v-if="loginMode === 'code'">
+            <div class="form-field">
+                <label for="telephone">邮箱地址</label>
+                <div class="m-input-box">
+                    <span class="m-input-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                    </span>
+                    <input id="telephone" type="email" autocomplete="email" v-model.trim="loginInfo.telephone" placeholder="请输入绑定邮箱">
+                </div>
+            </div>
+            <div class="form-field">
+                <label for="validateCode">验证码</label>
+                <div class="inline-field">
+                    <div class="m-input-box">
+                        <span class="m-input-icon" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                        </span>
+                        <input id="validateCode" type="text" inputmode="numeric" v-model.trim="loginInfo.validateCode" placeholder="4位验证码" @keyup.enter="login4ValidateCode">
+                    </div>
+                    <button type="button" @click="sendValidateCode" :disabled="countdown > 0">{{ countdown > 0 ? countdown + 's' : '获取验证码' }}</button>
+                </div>
+            </div>
+            <button type="button" class="primary-cta m-login-cta" @click="login4ValidateCode">登录</button>
+        </div>
+
+        <div class="field-grid" v-else>
+            <div class="form-field">
+                <label for="email">邮箱账号</label>
+                <div class="m-input-box">
+                    <span class="m-input-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                    </span>
+                    <input id="email" type="email" autocomplete="username" v-model.trim="loginInfo.email" placeholder="请输入绑定邮箱">
+                </div>
+            </div>
+            <div class="form-field">
+                <label for="password">登录密码</label>
+                <div class="m-input-box">
+                    <span class="m-input-icon" aria-hidden="true">
+                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                    </span>
+                    <input id="password" type="password" autocomplete="current-password" v-model.trim="loginInfo.password" placeholder="请输入登录密码" @keyup.enter="login4EmailAndPwd">
+                </div>
+            </div>
+            <button type="button" class="primary-cta m-login-cta" @click="login4EmailAndPwd">登录</button>
+        </div>
+
+        <label class="m-agree">
+            <input id="choose" type="checkbox" checked>
+            <span>我已阅读并同意《健康用户协议》与《隐私保护条款》</span>
+        </label>
+
+        <div class="m-guest-links">
+            <a href="/pages/setmeal.html">浏览体检套餐</a>
+            <a href="/pages/health-information.html">健康科普</a>
+        </div>
+    </section>
+</div>
+<script>
+var timer = null;
+new Vue({
+    el: '#app',
+    data: { loginMode: 'code', countdown: 0, loginInfo: {} },
+    methods: {
+        isChoose: function () { return document.getElementById('choose').checked; },
+        isEmailOrPwdEmpty: function () {
+            if (this.loginInfo.email && this.loginInfo.email.length > 0) {
+                if (this.loginInfo.password && this.loginInfo.password.length > 0) return true;
+                this.$message.error('密码不能为空');
+                return false;
+            }
+            this.$message.error('邮箱不能为空');
+            return false;
+        },
+        startCountdown: function () {
+            var vm = this;
+            this.countdown = 60;
+            if (timer) clearInterval(timer);
+            timer = setInterval(function () {
+                vm.countdown -= 1;
+                if (vm.countdown <= 0) { clearInterval(timer); timer = null; vm.countdown = 0; }
+            }, 1000);
+        },
+        sendValidateCode: function () {
+            var telephone = this.loginInfo.telephone;
+            if (!checkEmail(telephone)) { this.$message.error('请输入正确的邮箱地址'); return; }
+            this.startCountdown();
+            axios.post('/validateCode/send4Login?telephone=' + telephone).then((response) => {
+                if (response.data.flag) this.$message.success(response.data.message || '验证码发送成功');
+                else this.$message.error(response.data.message || '验证码发送失败');
+            });
+        },
+        login4ValidateCode: function () {
+            if (!this.isChoose()) { this.$message.error('请先勾选健康用户协议和隐私条款'); return; }
+            if (!checkEmail(this.loginInfo.telephone)) { this.$message.error('请输入正确的邮箱地址'); return; }
+            axios.post('/member/login4ValidateCode', this.loginInfo).then((response) => {
+                if (response.data.flag) window.location.href = '/pages/index.html';
+                else this.$message.error(response.data.message);
+            });
+        },
+        login4EmailAndPwd: function () {
+            if (!this.isEmailOrPwdEmpty()) return;
+            if (!this.isChoose()) { this.$message.error('请先勾选健康用户协议和隐私条款'); return; }
+            axios.post('/member/login4EmailAndPwd', this.loginInfo).then((response) => {
+                if (response.data.flag) window.location.href = '/pages/index.html';
+                else this.$message.error(response.data.message);
+            });
+        }
+    },
+    created: function () {
+        var email = getUrlParam('email');
+        var password = getUrlParam('password');
+        if (email && password) { this.loginInfo.email = email; this.loginInfo.password = password; this.loginMode = 'password'; return; }
+        if (email) { this.loginInfo.email = email; this.loginMode = 'password'; }
+        axios.get('/member/init').then((response) => {
+            if (response.data.flag) {
+                if (response.data.data === 'toIndex') { window.location.href = '/pages/index.html'; return; }
+                this.loginInfo.telephone = response.data.data;
+                if ($('#telephone')[0]) $('#telephone')[0].value = response.data.data;
+            }
+        });
+    },
+    beforeDestroy: function () { if (timer) clearInterval(timer); }
+});
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>

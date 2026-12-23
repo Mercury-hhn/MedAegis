@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>体检预约与报告管理系统</title>
+    <meta name="description" content="体检预约与报告管理系统">
+    <meta name="keywords" content="体检预约与报告管理系统">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="stylesheet" href="../plugins/elementui/index.css">
+    <link rel="stylesheet" href="../plugins/font-awesome/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin-theme.css?v=20261223v5">
+    <link rel="stylesheet" href="../css/admin-embedded.css?v=20261223v5">
+    <script src="../plugins/echarts/echarts.js"></script>
+    <script>if(window.self!==window.top){document.documentElement.classList.add("in-iframe");}</script>
+</head>
+<body class="hold-transition admin-page">
+<div id="app">
+    <div class="content-header">
+        <h1>会员性别统计
+            <small>按当前机构权限口径汇总会员分布</small>
+        </h1>
+        <el-breadcrumb separator-class="el-icon-arrow-right" class="breadcrumb">
+            <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item>统计分析</el-breadcrumb-item>
+            <el-breadcrumb-item>会员性别统计</el-breadcrumb-item>
+        </el-breadcrumb>
+    </div>
+    <div class="app-container">
+        <div class="box">
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <div class="section-title"><h3>性别分布图</h3><span>男性 / 女性 / 未知</span></div>
+                    <div id="chart1" class="chart-host"></div>
+                </div>
+                <div class="table-card">
+                    <div class="section-title"><h3>数量摘要</h3><span>统计快照</span></div>
+                    <div class="kv-list">
+                        <div class="kv-item" v-for="item in statCards" :key="item.name"><strong>{{ item.value }}</strong><span>{{ item.name }}</span></div>
+                    </div>
+                </div>
+            </div>
+            <el-table :data="tableRows" stripe>
+                <el-table-column prop="name" label="类别" min-width="160"></el-table-column>
+                <el-table-column prop="value" label="人数" width="120"></el-table-column>
+            </el-table>
+        </div>
+    </div>
+</div>
+<script src="../js/vue.js"></script>
+<script src="../plugins/elementui/index.js"></script>
+<script src="../js/axios-0.18.0.js"></script>
+<script>
+new Vue({
+    el: '#app',
+    data: { chart: null, tableRows: [] },
+    computed: {
+        statCards() {
+            return this.tableRows.length ? this.tableRows : [{ name: '男性', value: 0 }, { name: '女性', value: 0 }, { name: '未知', value: 0 }];
+        }
+    },
+    methods: {
+        initChart() {
+            if (!this.chart) {
+                this.chart = echarts.init(document.getElementById('chart1'));
+                window.addEventListener('resize', () => this.chart && this.chart.resize());
+            }
+        },
+        load() {
+            axios.get('/report/getPerosnCount').then((res) => {
+                if (!res.data || !res.data.data) { this.$message.error('查询失败'); return; }
+                const data = res.data.data.personCount || [];
+                this.tableRows = data.map(item => ({ name: item.name, value: item.value }));
+                this.initChart();
+                this.chart.setOption({
+                    color: ['#2b4acb', '#d77f54', '#8ca7a3'],
+                    tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+                    legend: { bottom: 0, data: res.data.data.personNames || [] },
+                    series: [{ name: '会员人数', type: 'pie', radius: ['42%', '68%'], center: ['50%', '45%'], data: data, label: { formatter: '{b}\n{c}' } }]
+                }, true);
+            }).catch(() => this.$message.error('网络异常'));
+        }
+    },
+    mounted() { this.load(); }
+});
+</script>
+</body>
+</html>
+

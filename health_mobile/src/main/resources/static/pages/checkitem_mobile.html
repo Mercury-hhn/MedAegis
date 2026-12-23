@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="description" content="自主选择检查项">
+    <link rel="icon" href="../img/asset-favico.ico">
+    <title>自主选择检查项</title>
+    <link rel="stylesheet" href="../plugins/elementui/index.css"/>
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <script src="../plugins/jquery/dist/jquery.min.js"></script>
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/datapicker/datePicker.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+    <script src="../plugins/elementui/index.js"></script>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+</head>
+<body>
+<div id="app" class="app">
+    <div class="contentBox">
+        <section class="form-info">
+            <div class="panel-eyebrow">选择项目</div>
+            <h2 class="panel-title">检查项列表</h2>
+            <p class="panel-subtitle">勾选需要的检查项后提交，系统会保存到当前会员的自主检查项中。</p>
+            <div class="system-note" v-if="member.name">当前会员：{{ member.name }}</div>
+            <table class="datatable">
+                <thead>
+                <tr>
+                    <th style="width: 18%;">选择</th>
+                    <th style="width: 34%;">名称</th>
+                    <th style="width: 24%;">适用年龄</th>
+                    <th style="width: 24%;">价格</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr v-for="item in tableData" :key="item.id">
+                    <td>
+                        <input :id="'item-' + item.id" v-model="checkitemIds" type="checkbox" :value="item.id">
+                    </td>
+                    <td><label :for="'item-' + item.id">{{ item.name }}</label></td>
+                    <td><label :for="'item-' + item.id">{{ item.age }}</label></td>
+                    <td><label :for="'item-' + item.id">{{ item.price }}</label></td>
+                </tr>
+                </tbody>
+            </table>
+        </section>
+        <div class="bottom">
+            <button type="button" class="primary-cta" @click="submit">保存当前选择</button>
+        </div>
+    </div>
+</div>
+<script>
+new Vue({
+    el: '#app',
+    data: {
+        member: {},
+        tableData: [],
+        checkitemIds: []
+    },
+    methods: {
+        findAll: function () {
+            var vm = this;
+            axios.get('/checkitem/findAll').then(function (res) {
+                if (res.data.flag) {
+                    vm.tableData = res.data.data || [];
+                } else {
+                    vm.$message.error(res.data.message || '检查项查询失败');
+                }
+            });
+        },
+        findItem: function () {
+            var vm = this;
+            axios.post('/checkitem/findItem', this.member).then(function (res) {
+                if (res.data.flag) {
+                    var data = res.data.data || [];
+                    vm.checkitemIds = data.map(function (item) { return item.id; });
+                } else {
+                    vm.$message.error(res.data.message || '已选检查项查询失败');
+                }
+            });
+        },
+        submit: function () {
+            var vm = this;
+            axios.post('/checkitem/submitCheckitem?checkitemIds=' + this.checkitemIds, this.member).then(function (res) {
+                if (res.data.flag) {
+                    vm.$message({ type: 'success', message: res.data.message || '保存成功' });
+                    window.location.href = '/pages/index.html';
+                } else {
+                    vm.$message.error(res.data.message || '保存失败');
+                }
+            });
+        }
+    },
+    created: function () {
+        this.findAll();
+    },
+    mounted: function () {
+        var vm = this;
+        axios.post('/member/playBackMemberMessage').then(function (response) {
+            vm.member = response.data || {};
+            vm.findItem();
+        });
+    }
+});
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>
+
+
+

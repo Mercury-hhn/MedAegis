@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="icon" href="../img/asset-favico.ico">
+    <title>体检报告 - 智康健康</title>
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+    <style>
+        .rpt-kpi-strip {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 10px;
+        }
+        .rpt-kpi {
+            background: var(--hb-surface);
+            border: 1px solid var(--hb-border);
+            border-radius: 14px;
+            padding: 12px 14px;
+            box-shadow: var(--hb-shadow-card);
+        }
+        .rpt-kpi span { font-size: 12px; color: var(--hb-ink-muted); font-weight: 600; }
+        .rpt-kpi strong { display: block; margin-top: 4px; font-size: 20px; font-weight: 800; color: var(--hb-ink); font-variant-numeric: tabular-nums; }
+        .rpt-card {
+            background: var(--hb-surface);
+            border: 1px solid var(--hb-border);
+            border-radius: 18px;
+            padding: 16px 18px;
+            box-shadow: var(--hb-shadow-card);
+            display: grid;
+            gap: 10px;
+        }
+        .rpt-card-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .rpt-card-title {
+            margin: 4px 0 0;
+            font-size: 16px;
+            font-weight: 700;
+            color: var(--hb-ink);
+        }
+        .rpt-meta-line {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 12.5px;
+            color: var(--hb-ink-muted);
+            font-variant-numeric: tabular-nums;
+        }
+        @media (max-width: 768px) {
+            .rpt-kpi-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .rpt-kpi strong { font-size: 18px; }
+        }
+    </style>
+</head>
+<body class="wb-native-page">
+<div id="app" class="wb-system-main">
+    <!-- Compact KPI Strip -->
+    <section class="rpt-kpi-strip">
+        <div class="rpt-kpi"><span>全部报告</span><strong>{{ reports.length }}</strong></div>
+        <div class="rpt-kpi"><span>已发布</span><strong style="color:var(--hb-success);">{{ publishedCount }}</strong></div>
+        <div class="rpt-kpi"><span>高风险提示</span><strong :style="{ color: highRiskCount > 0 ? 'var(--hb-danger)' : 'var(--hb-ink)' }">{{ highRiskCount }}</strong></div>
+        <div class="rpt-kpi"><span>最近报告</span><strong>{{ latestReportDate ? latestReportDate.slice(5) : '--' }}</strong></div>
+    </section>
+
+    <!-- Collapsible Filter Drawer -->
+    <details class="wb-collapsible-panel">
+        <summary>筛选报告（按日期、机构、状态）</summary>
+        <form style="display:grid;gap:12px;" @submit.prevent="loadReports">
+            <div class="wb-form-grid">
+                <label class="wb-field-shell"><span>开始日期</span><input type="date" v-model="query.startDate"></label>
+                <label class="wb-field-shell"><span>结束日期</span><input type="date" v-model="query.endDate"></label>
+                <label class="wb-field-shell"><span>机构名称</span><input type="text" v-model="query.institutionName" placeholder="输入机构名称"></label>
+                <label class="wb-field-shell"><span>关键词</span><input type="text" v-model="query.keyword" placeholder="报告号 / 指标"></label>
+                <label class="wb-field-shell">
+                    <span>报告状态</span>
+                    <select v-model="query.reportStatus">
+                        <option value="">全部状态</option>
+                        <option value="GENERATED">已生成</option>
+                        <option value="PUBLISHED">已发布</option>
+                        <option value="RESENT">已重发</option>
+                        <option value="INVALID">已作废</option>
+                    </select>
+                </label>
+            </div>
+            <div class="wb-card-actions" style="margin-top:0;">
+                <button type="submit" class="wb-button" style="min-height:36px;font-size:13px;">筛选</button>
+                <button type="button" class="wb-button-secondary" style="min-height:36px;font-size:13px;" @click="resetQuery">重置</button>
+            </div>
+        </form>
+    </details>
+
+    <!-- Report Cards -->
+    <section style="display:grid;gap:12px;">
+        <div class="wb-empty-note" v-if="reports.length === 0">暂无符合条件的体检报告</div>
+        <article class="rpt-card" v-for="item in reports" :key="item.id" v-else>
+            <div class="rpt-card-top">
+                <div>
+                    <div style="display:flex;align-items:center;gap:6px;">
+                        <span class="status-pill" :class="riskClass(item.riskLevel)">{{ item.riskLevel || '常规报告' }}</span>
+                        <span class="status-pill" style="background:var(--hb-surface-subtle);color:var(--hb-ink-secondary);">{{ statusText(item.reportStatus) }}</span>
+                    </div>
+                    <h2 class="rpt-card-title">{{ item.reportNo || ('体检报告 #' + item.id) }}</h2>
+                </div>
+                <span class="wb-chip" :style="{ background: (item.abnormalCount || 0) > 0 ? 'var(--hb-danger-soft)' : 'var(--hb-success-soft)', color: (item.abnormalCount || 0) > 0 ? 'var(--hb-danger)' : 'var(--hb-success)' }">
+                    异常 {{ item.abnormalCount || 0 }} 项
+                </span>
+            </div>
+            <p style="margin:0;font-size:13.5px;color:var(--hb-ink-secondary);line-height:1.55;">
+                {{ item.overallSummary || '点击查看完整体检指标与专业建议。' }}
+            </p>
+            <div class="rpt-meta-line">
+                <span>日期：{{ formatDate(item.reportDate) || '--' }}</span>
+                <span>·</span>
+                <span>机构：{{ item.institutionName || '体检中心' }}</span>
+            </div>
+            <div class="wb-card-actions" style="margin-top:2px;">
+                <a class="wb-button" style="min-height:36px;padding:0 14px;font-size:13px;" :href="detailLink(item)">查看详情</a>
+                <a class="wb-button-secondary" style="min-height:36px;padding:0 12px;font-size:13px;" :href="'/pages/health_report_trend.html?reportId=' + item.id">趋势图</a>
+                <a class="wb-button-secondary" style="min-height:36px;padding:0 12px;font-size:13px;" href="/pages/ai_assistant.html">AI 解读</a>
+            </div>
+        </article>
+    </section>
+</div>
+<script>
+new Vue({
+    el: '#app',
+    data: {
+        query: { startDate: '', endDate: '', institutionName: '', keyword: '', reportStatus: '' },
+        reports: []
+    },
+    computed: {
+        publishedCount: function () {
+            return this.reports.filter(function (r) { return isPublishedReportStatus(r.reportStatus); }).length;
+        },
+        highRiskCount: function () {
+            return this.reports.filter(function (r) { return String(r.riskLevel || '').indexOf('高') !== -1; }).length;
+        },
+        latestReportDate: function () {
+            var latest = '';
+            for (var i = 0; i < this.reports.length; i++) {
+                var current = this.formatDate(this.reports[i].reportDate);
+                if (current && current > latest) latest = current;
+            }
+            return latest;
+        }
+    },
+    methods: {
+        riskClass: function (level) {
+            var s = String(level || '');
+            if (s.indexOf('高') >= 0) return 'rejected';
+            if (s.indexOf('中') >= 0) return 'pending';
+            return 'approved';
+        },
+        loadReports: function () {
+            var params = {
+                startDate: this.query.startDate,
+                endDate: this.query.endDate,
+                institutionName: this.query.institutionName,
+                keyword: this.query.keyword
+            };
+            axios.post('/health_report/myList', null, {params: params}).then((res) => {
+                if (res.data.flag) {
+                    var list = res.data.data || [];
+                    if (this.query.reportStatus) {
+                        var expected = normalizeReportStatus(this.query.reportStatus);
+                        list = list.filter(function (item) { return normalizeReportStatus(item.reportStatus) === expected; });
+                    }
+                    this.reports = list;
+                }
+            });
+        },
+        resetQuery: function () {
+            this.query = { startDate: '', endDate: '', institutionName: '', keyword: '', reportStatus: '' };
+            this.loadReports();
+        },
+        formatDate: function (value) { return formatLocalDate(value, ''); },
+        statusText: function (status) { return getReportStatusLabel(status); },
+        detailLink: function (item) { return '/pages/health_report_detail.html?reportId=' + item.id; }
+    },
+    mounted: function () { this.loadReports(); }
+});
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>

@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <!-- 页面meta -->
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>体检预约与报告管理系统</title>
+    <meta name="description" content="体检预约与报告管理系统">
+    <meta name="keywords" content="体检预约与报告管理系统">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <!-- 引入样式 -->
+    <link rel="stylesheet" href="../plugins/elementui/index.css">
+    <link rel="stylesheet" href="../plugins/font-awesome/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin-theme.css?v=20261223v5">
+    <link rel="stylesheet" href="../css/admin-embedded.css?v=20261223v5">
+    <!-- 引入组件库 -->
+    <script type="text/javascript" src="../js/jquery.min.js"></script>
+    <script src="../js/vue.js"></script>
+    <script src="../plugins/elementui/index.js"></script>
+    <script src="../js/axios-0.18.0.js"></script>
+    <style>
+        .datatable {
+            position: relative;
+            box-sizing: border-box;
+            -webkit-box-flex: 1;
+            width: 100%;
+            max-width: 100%;
+            font-size: 14px;
+            color: rgb(96, 98, 102);
+            overflow: hidden;
+            flex: 1 1 0%;
+        }
+
+        .datatable td, .datatable th {
+            padding: 12px 0;
+            min-width: 0;
+            -webkit-box-sizing: border-box;
+            box-sizing: border-box;
+            text-overflow: ellipsis;
+            vertical-align: middle;
+            position: relative;
+            text-align: left;
+        }
+    </style>
+    <script>if(window.self!==window.top){document.documentElement.classList.add("in-iframe");}</script>
+</head>
+
+<body class="hold-transition admin-page">
+<div id="app">
+    <div class="content-header">
+        <h1>预约管理
+            <small>预约订单管理</small>
+        </h1>
+        <el-breadcrumb separator-class="el-icon-arrow-right" class="breadcrumb">
+            <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item>预约管理</el-breadcrumb-item>
+            <el-breadcrumb-item>预约订单管理</el-breadcrumb-item>
+        </el-breadcrumb>
+    </div>
+    <div class="app-container">
+        <div class="box">
+            <div class="legacy-workspace-head">
+                <div class="legacy-head-copy">
+                    <span class="legacy-kicker">预约工作台</span>
+                    <h2>先确认筛选结果，再继续处理预约</h2>
+                    <p>高频页默认先展示结果摘要、最近动作和快捷操作，减少每次都从整条筛选区重新扫描。</p>
+                </div>
+                <div class="legacy-quick-actions">
+                    <el-button class="dalfBut" @click="findPage()" v-if="permission.ORDER_QUERY">刷新列表</el-button>
+                    <el-button type="primary" class="butT" @click="handleOrder()" v-if="permission.ORDER_BY_TELEPHONE">新建预约</el-button>
+                </div>
+            </div>
+            <div class="legacy-toolstrip">
+                <div class="legacy-tool-group">
+                    <span class="legacy-tool-label">快捷筛选</span>
+                    <button type="button" class="legacy-tool-chip" @click="applyOrderPreset('today')">
+                        <span><strong>今日预约</strong><small>只看今天的预约记录</small></span>
+                    </button>
+                    <button type="button" class="legacy-tool-chip" @click="applyOrderPreset('pending')">
+                        <span><strong>待到检</strong><small>只看未到诊预约</small></span>
+                    </button>
+                    <button type="button" class="legacy-tool-chip" @click="applyOrderPreset('phone')">
+                        <span><strong>电话预约</strong><small>快速核对人工登记订单</small></span>
+                    </button>
+                    <button type="button" class="legacy-tool-chip" @click="applyOrderPreset('wechat')">
+                        <span><strong>微信预约</strong><small>快速查看线上预约</small></span>
+                    </button>
+                </div>
+                <div class="legacy-tool-group" v-if="recentOrderFilters.length">
+                    <span class="legacy-tool-label">筛选回放</span>
+                    <button type="button" class="legacy-tool-chip" v-for="item in recentOrderFilters" :key="item.key" @click="replayOrderFilter(item)">
+                        <span><strong>{{ item.label }}</strong><small>{{ item.summary }}</small></span>
+                    </button>
+                </div>
+                <div class="legacy-tool-group">
+                    <span class="legacy-tool-label">批量处理</span>
+                    <button type="button" class="legacy-tool-chip" @click="batchSyncOrderStatus('ARRIVED')">
+                        <span><strong>批量标记已到诊</strong><small>{{ selectedOrderCount ? ('当前已选 ' + selectedOrderCount + ' 条预约') : '先勾选需要更新的预约' }}</small></span>
+                    </button>
+                    <button type="button" class="legacy-tool-chip" @click="batchSyncOrderStatus('PENDING')">
+                        <span><strong>批量改回待到检</strong><small>把误操作或需重开的预约一起恢复到待到检状态</small></span>
+                    </button>
+                    <button type="button" class="legacy-tool-chip" @click="clearOrderSelection">
+                        <span><strong>清空当前勾选</strong><small>{{ selectedOrderCount ? '已选预约将被取消勾选' : '当前没有已选预约' }}</small></span>
+                    </button>
+                </div>
+            </div>
+            <div class="filter-container">
+
+                <el-date-picker
+                        v-model="pagination.queryDate"
+                        type="daterange"
+                        value-format="yyyy-MM-dd"
+                        range-separator="至"
+                        start-placeholder="开始日期"
+                        end-placeholder="结束日期">
+                </el-date-picker>
+                <el-select v-model="pagination.queryOrderType" placeholder="请选择">
+                    <el-option
+                            v-for="item in typeOptions"
+                            :key="item.value"
+                            :label="item.label"
+                            :value="item.value">
+                    </el-option>
+                </el-select>
+                <el-select v-model="pagination.queryOrderStatus" placeholder="请选择">
+                    <el-option
+                            v-for="item in statusOptions"
+                            :key="item.value"
+                            :label="item.label"
+                            :value="item.value">
+                    </el-option>
+                </el-select>
+
+                <el-input placeholder="会员姓名 / 手机号" v-model="pagination.queryString" style="width: 190px;"
+                          class="filter-item" @keyup.enter.native="runOrderSearch('按条件查询')"></el-input>
+                <el-button @click="runOrderSearch('按条件查询')" class="dalfBut" icon="el-icon-search" v-if="permission.ORDER_QUERY">查询</el-button>
+                <el-button type="primary" class="butT" icon="el-icon-plus" @click="handleOrder()" v-if="permission.ORDER_BY_TELEPHONE">新建预约</el-button>
+                <el-button class="dalfBut" @click="batchSyncOrderStatus('ARRIVED')" :disabled="!selectedOrderCount">批量已到诊</el-button>
+                <el-button class="dalfBut" @click="clearCondition()" v-if="permission.ORDER_DELETE">重置</el-button>
+            </div>
+            <div class="legacy-inline-feedback" v-if="legacy.noticeText" :class="'is-' + legacy.noticeType">
+                <div>
+                    <h3>{{ legacy.noticeTitle || '当前页面有新的处理结果' }}</h3>
+                    <p>{{ legacy.noticeText }}</p>
+                </div>
+                <el-button class="el-button--default" @click="legacyClearNotice()">知道了</el-button>
+            </div>
+            <div class="legacy-status-bar">
+                <div class="legacy-status-chip">
+                    <strong>{{ pagination.total || 0 }}</strong>
+                    <span>当前筛选下的预约总数</span>
+                </div>
+                <div class="legacy-status-chip">
+                    <strong>{{ pendingOrderCount }}</strong>
+                    <span>待到检预约</span>
+                </div>
+                <div class="legacy-status-chip">
+                    <strong>{{ todayOrderCount }}</strong>
+                    <span>当前页中今日预约</span>
+                </div>
+                <div class="legacy-status-chip is-note">
+                    <strong>{{ legacy.lastAction || '最近动作' }}</strong>
+                    <span>{{ legacy.lastDetail || orderFilterSummary }}</span>
+                </div>
+            </div>
+            <div class="legacy-table-shell" v-loading="legacy.loading">
+                <div class="legacy-section-note">
+                    <strong>预约结果列表</strong>
+                    <span>{{ legacyHasRows ? '可直接修改状态、编辑预约或删除订单。' : '当前没有匹配的预约订单，请调整筛选条件后重试。' }}</span>
+                </div>
+            <el-table v-if="legacyHasRows" ref="orderTable" size="small" current-row-key="id" :data="dataList" stripe highlight-current-row
+                      @selection-change="handleOrderSelectionChange">
+                <el-table-column type="selection" width="55" align="center"></el-table-column>
+                <el-table-column type="index" align="center" label="序号"></el-table-column>
+                <el-table-column prop="member.name" label="会员姓名" align="center"></el-table-column>
+                <el-table-column prop="member.phoneNumber" label="电话号码" align="center"></el-table-column>
+
+                <el-table-column prop="orderDate" label="预约日期" align="center"></el-table-column>
+                <el-table-column prop="orderType" label="预约类型" align="center"></el-table-column>
+
+                <el-table-column label="预约状态" align="center">
+
+                    <template slot-scope="scope">
+                        <div class="legacy-status-field">
+                            <span class="legacy-status-text" :class="dataList[scope.$index].orderStatus ? 'is-pending' : 'is-complete'">
+                                {{ dataList[scope.$index].orderStatus ? '待到检' : '已到诊' }}
+                            </span>
+                            <button type="button" class="legacy-switch-button" @click="statusEdit(scope.row)">
+                                {{ dataList[scope.$index].orderStatus ? '标记为已到诊' : '改回待到检' }}
+                            </button>
+                        </div>
+                    </template>
+
+
+                </el-table-column>
+
+                <el-table-column prop="setmeal.name" label="套餐名称" align="center">
+
+                </el-table-column>
+                <el-table-column label="操作" align="center">
+                    <template slot-scope="scope">
+                        <el-button type="primary" size="mini" id="edit" @click="handleUpdate(scope.row)" v-if="permission.ORDER_EDIT">编辑</el-button>
+                        <el-button size="mini" type="danger" @click="handDelete(scope.row)" v-if="permission.ORDER_DELETE">删除</el-button>
+                    </template>
+                </el-table-column>
+            </el-table>
+                <div class="legacy-empty-state" v-else-if="legacy.ready">
+                    <strong>{{ legacy.emptyTitle }}</strong>
+                    <p>{{ legacy.emptyText }}</p>
+                    <div class="legacy-empty-actions">
+                        <el-button class="dalfBut" @click="findPage()" v-if="permission.ORDER_QUERY">重新加载</el-button>
+                        <el-button class="el-button--default" @click="clearCondition()">恢复默认筛选</el-button>
+                    </div>
+                </div>
+            </div>
+            <div class="pagination-container" v-if="legacyHasRows">
+                <el-pagination
+                        class="pagiantion"
+                        @current-change="handleCurrentChange"
+                        :current-page.sync="pagination.currentPage"
+                        :page-size="pagination.pageSize"
+                        layout="total, prev, pager, next, jumper"
+                        :total="pagination.total">
+                </el-pagination>
+            </div>
+            <!-- 新增标签弹层 -->
+            <div class="add-form">
+                <el-dialog title="新增预约" :visible.sync="dialogFormVisible" width="820px">
+                    <template>
+                        <div class="legacy-modal-guide">
+                            <p>先确认预约人和到检机构，再去套餐信息页勾选一个套餐。一次只创建一条预约，避免把多种预约意图混在同一张单里。</p>
+                            <div class="legacy-guide-steps">
+                                <article class="legacy-guide-step">
+                                    <span>1</span>
+                                    <strong>录入预约人</strong>
+                                    <p>手机号、姓名和预约日期要先确认完整。</p>
+                                </article>
+                                <article class="legacy-guide-step">
+                                    <span>2</span>
+                                    <strong>选择到检机构</strong>
+                                    <p>机构会影响后续签到和到检安排。</p>
+                                </article>
+                                <article class="legacy-guide-step">
+                                    <span>3</span>
+                                    <strong>勾选套餐</strong>
+                                    <p>一次只保留一个套餐，方便后续跟进。</p>
+                                </article>
+                            </div>
+                        </div>
+                        <el-tabs v-model="activeName" type="card">
+                            <el-tab-pane label="基本信息" name="first">
+                                <el-form ref="orderForm" :model="formData" label-position="right" label-width="100px"
+                                         :rules="rules">
+                                    <div class="legacy-form-sections">
+                                        <section class="legacy-form-section">
+                                            <div class="legacy-form-section-head">
+                                                <strong>预约人信息</strong>
+                                                <p>先确认联系手机号和姓名，避免创建后再返回修正。</p>
+                                            </div>
+                                            <el-row>
+                                                <el-col :span="11">
+                                                    <el-form-item label="手机号码" placeholder="请输入手机号码" prop="phoneNumber">
+                                                        <el-input v-model="formData.phoneNumber"/>
+                                                    </el-form-item>
+                                                </el-col>
+                                                <el-col :span="11">
+                                                    <el-form-item label="姓名">
+                                                        <el-input v-model="formData.name"/>
+                                                    </el-form-item>
+                                                </el-col>
+                                            </el-row>
+                                        </section>
+                                        <section class="legacy-form-section">
+                                            <div class="legacy-form-section-head">
+                                                <strong>到检安排</strong>
+                                                <p>先定预约日期，系统只允许选择今天之后的日期。</p>
+                                            </div>
+                                            <el-row>
+                                                <el-col :span="11">
+                                                    <el-form-item label="预约日期">
+                                                        <div class="block">
+                                                            <el-date-picker
+                                                                    v-model="formData.orderDate"
+                                                                    type="date"
+                                                                    value-format="yyyy-MM-dd"
+                                                                    placeholder="请选择日期"
+                                                                    :picker-options="pickerOptions"
+                                                                    style="width: 100%">
+                                                            </el-date-picker>
+                                                        </div>
+                                                    </el-form-item>
+                                                </el-col>
+                                            </el-row>
+                                        </section>
+                                        <section class="legacy-form-section">
+                                            <div class="legacy-form-section-head">
+                                                <strong>到检机构</strong>
+                                                <p>机构信息会直接影响签到地点和后续提醒。</p>
+                                            </div>
+                                            <el-row>
+                                                <el-col :span="24">
+                                                    <el-form-item label="医院地址">
+                                                        <el-select v-model="formData.addressId">
+                                                            <el-option
+                                                                    v-for="address in addresslist"
+                                                                    :key="address.id"
+                                                                    :label="address.addressName"
+                                                                    :value="address.id"
+                                                            ></el-option>
+                                                        </el-select>
+                                                    </el-form-item>
+                                                </el-col>
+                                            </el-row>
+                                        </section>
+                                    </div>
+                                </el-form>
+                            </el-tab-pane>
+                            <el-tab-pane label="套餐信息" name="second">
+                                <div class="legacy-form-note">
+                                    <strong>提示</strong>
+                                    <span>这里只保留一个套餐，勾选新套餐时会自动替换旧选择。</span>
+                                </div>
+                                <div class="checkScrol">
+                                    <table class="datatable">
+                                        <thead>
+                                        <tr>
+                                            <th>选择</th>
+                                            <th>套餐编码</th>
+                                            <th>套餐名称</th>
+                                            <th>套餐说明</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        <tr v-for="c in tableData">
+                                            <td>
+                                                <input :id="c.id" v-model="setmealIds" type="checkbox" :value="c.id"
+                                                       @change="changeCheck(c.id)">
+                                            </td>
+                                            <td><label :for="c.id">{{c.code}}</label></td>
+                                            <td><label :for="c.id">{{c.name}}</label></td>
+                                            <td><label :for="c.id">{{c.remark}}</label></td>
+                                        </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </el-tab-pane>
+                        </el-tabs>
+                    </template>
+                    <div slot="footer" class="dialog-footer">
+                        <el-button @click="dialogFormVisible = false">取消</el-button>
+                        <el-button type="primary" @click="handleAdd()">确定</el-button>
+                    </div>
+                </el-dialog>
+            </div>
+            <!-- 编辑标签弹层 -->
+            <div class="add-form">
+                <el-dialog title="编辑预约" :visible.sync="dialogFormVisible4Edit" width="820px">
+                    <template>
+                        <div class="legacy-modal-guide">
+                            <p>编辑预约时先确认预约人和到检安排，再检查套餐是否仍然合适。已到诊记录不允许在这里修改套餐。</p>
+                            <div class="legacy-guide-steps">
+                                <article class="legacy-guide-step">
+                                    <span>1</span>
+                                    <strong>核对预约人</strong>
+                                    <p>姓名和手机号要和当前预约保持一致。</p>
+                                </article>
+                                <article class="legacy-guide-step">
+                                    <span>2</span>
+                                    <strong>更新到检安排</strong>
+                                    <p>可同步调整日期、预约类型和状态。</p>
+                                </article>
+                                <article class="legacy-guide-step">
+                                    <span>3</span>
+                                    <strong>确认套餐</strong>
+                                    <p>只有未到诊预约允许继续修改套餐。</p>
+                                </article>
+                            </div>
+                        </div>
+                        <el-tabs v-model="activeName" type="card">
+                            <el-tab-pane label="基本信息" name="first">
+                                <el-form ref="dataEditForm" :model="editFormData" label-position="right"
+                                         label-width="100px"
+                                         :rules="rules">
+                                    <div class="legacy-form-sections">
+                                        <section class="legacy-form-section">
+                                            <div class="legacy-form-section-head">
+                                                <strong>预约人信息</strong>
+                                                <p>确认会员姓名和联系电话，避免把订单改到错误对象上。</p>
+                                            </div>
+                                            <el-row>
+                                                <el-col :span="11">
+                                                    <el-form-item label="姓名">
+                                                        <el-input v-model="editFormData.memberName"/>
+                                                    </el-form-item>
+                                                </el-col>
+                                                <el-col :span="11">
+                                                    <el-form-item label="手机号码" prop="phoneNumber">
+                                                        <el-input v-model="editFormData.phoneNumber"/>
+                                                    </el-form-item>
+                                                </el-col>
+                                            </el-row>
+                                        </section>
+                                        <section class="legacy-form-section">
+                                            <div class="legacy-form-section-head">
+                                                <strong>到检安排</strong>
+                                                <p>在这里统一调整预约日期、预约类型和当前状态。</p>
+                                            </div>
+                                            <el-row>
+                                                <el-col :span="11">
+                                                    <el-form-item label="预约日期">
+                                                        <div class="block">
+                                                            <el-date-picker
+                                                                    v-model="editFormData.orderDate"
+                                                                    type="date"
+                                                                    value-format="yyyy-MM-dd"
+                                                                    placeholder="请选择日期"
+                                                                    :picker-options="pickerOptions"
+                                                                    style="width: 100%">
+                                                            </el-date-picker>
+                                                        </div>
+                                                    </el-form-item>
+                                                </el-col>
+                                                <el-col :span="11">
+                                                    <el-form-item label="预约类型">
+                                                        <el-select v-model="editFormData.orderType" placeholder="请选择">
+                                                            <el-option
+                                                                    v-for="item in typeOptions"
+                                                                    :key="item.value"
+                                                                    :label="item.label"
+                                                                    :value="item.value">
+                                                            </el-option>
+                                                        </el-select>
+                                                    </el-form-item>
+                                                </el-col>
+                                            </el-row>
+                                            <el-row>
+                                                <el-col :span="11">
+                                                    <el-form-item label="预约状态">
+                                                        <el-select v-model="editFormData.orderStatus" placeholder="请选择">
+                                                            <el-option
+                                                                    v-for="item in statusOptions"
+                                                                    :key="item.value"
+                                                                    :label="item.label"
+                                                                    :value="item.value">
+                                                            </el-option>
+                                                        </el-select>
+                                                    </el-form-item>
+                                                </el-col>
+                                            </el-row>
+                                        </section>
+                                        <section class="legacy-form-section">
+                                            <div class="legacy-form-section-head">
+                                                <strong>到检机构</strong>
+                                                <p>机构和预约地点保持一致，方便签到和后续查询。</p>
+                                            </div>
+                                            <el-row>
+                                                <el-col :span="24">
+                                                    <el-form-item label="医院地址">
+                                                        <el-select v-model="editFormData.address_id">
+                                                            <el-option
+                                                                    v-for="address in addresslist"
+                                                                    :key="address.id"
+                                                                    :label="address.addressName"
+                                                                    :value="address.id"
+                                                            ></el-option>
+                                                        </el-select>
+                                                    </el-form-item>
+                                                </el-col>
+                                            </el-row>
+                                        </section>
+                                    </div>
+                                </el-form>
+                            </el-tab-pane>
+                            <el-tab-pane label="套餐信息" name="second">
+                                <div class="legacy-form-note">
+                                    <strong>提示</strong>
+                                    <span>如果已到诊，系统不会允许继续修改套餐，请先确认当前预约状态。</span>
+                                </div>
+                                <div class="checkScrol">
+                                    <table class="datatable">
+                                        <thead>
+                                        <tr>
+                                            <th>选择</th>
+                                            <th>套餐</th>
+                                            <th>年龄</th>
+                                            <th>详细说明</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        <tr v-for="c in tableData">
+                                            <td>
+                                                <input :id="c.id" v-model="setmealIds" type="checkbox" :value="c.id"
+                                                       @change="changeCheck(c.id)">
+                                            </td>
+                                            <td><label :for="c.id">{{c.name}}</label></td>
+                                            <td><label :for="c.id">{{c.age}}</label></td>
+                                            <td><label :for="c.id">{{c.remark}}</label></td>
+                                        </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </el-tab-pane>
+                        </el-tabs>
+                    </template>
+                    <div slot="footer" class="dialog-footer">
+                        <el-button @click="dialogFormVisible4Edit = false">取消</el-button>
+                        <el-button type="primary" @click="handleEdit()">确定</el-button>
+                    </div>
+                </el-dialog>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+
+<script src="../js/admin-legacy-page.js?v=20261223v5"></script>
+<script>
+
+
+    var validatePhone = (rule, value, callback) => {
+        var phoneNumberValue = vue.formData.phoneNumber;
+        var reg = /^[1][3,4,5,7,8,9][0-9]{9}$/;
+        if (!reg.test(phoneNumberValue)) {
+            callback(new Error("请填写正确的手机号码"));
+        } else {
+
+            callback();
+        }
+    };
+    var vue = new Vue({
+        el: '#app',
+        mixins: [AdminLegacyPage],
+        data: {
+            //本页面按钮显示需要的权限
+            permission:{
+            },
+
+            //保证只能在今天之后预约
+            pickerOptions: {
+                disabledDate(time) {
+                    return time.getTime() < Date.now() - 8.64e7;
+                }
+            },
+            // id:,//预约信息行id
+            phoneNumber: "",//手机号码
+            checked: null,//单选框的选中
+            typeOptions: [{
+                value: '微信预约',
+                label: '微信预约'
+            }, {
+                value: '电话预约',
+                label: '电话预约'
+            }],
+            statusOptions: [{
+                value: '未到诊',
+                label: '未到诊'
+            }, {
+                value: '已到诊',
+                label: '已到诊'
+            }],
+            rules: {//校验规则
+                phoneNumber: [{validator: validatePhone, trigger: 'blur'}]
+            },
+            activeName: 'first',//添加/编辑窗口Tab标签名称
+            pagination: {//分页相关属性
+                queryDate: [],
+                queryOrderType: null,
+                queryOrderStatus: null,
+                currentPage: 1,
+                pageSize: 10,
+                total: 100,
+                queryString: null,
+            },
+            dataList: [],//列表数据,状态使用
+            formData: {},//表单数据
+            editFormData: {},//编辑窗口数据
+            tableData: [],//添加表单窗口中检查组列表数据
+            dialogFormVisible: false,//控制添加窗口显示/隐藏
+            dialogFormVisible4Edit: false,//编辑窗口显示问题
+            setmealIds: [],//新增和编辑表单中套餐对应的单选框，基于双向绑定可以进行回显和数据提交
+            setmealId: [], //因为添加和修改套餐都只是一个套餐,所以此处接收一个数据
+            addresslist:[],//所有机构地址的集合
+            dept: "", //中间表机构名称
+            recentOrderFilters: [],
+            selectedOrders: []
+
+        },
+        mounted() {
+            //发送ajax请求向后端获取到该用户拥有的权限
+            axios.post("/permissionserver/findAllPermission").then((res) => {
+                this.permission = res.data;
+            });
+            this.handleinit();
+            this.findPage();
+        },
+        computed: {
+            pendingOrderCount() {
+                return (this.dataList || []).filter(function (item) {
+                    return item.orderStatus === true;
+                }).length;
+            },
+            todayOrderCount() {
+                var today = new Date();
+                var month = (today.getMonth() + 1).toString().padStart(2, '0');
+                var day = today.getDate().toString().padStart(2, '0');
+                var todayText = today.getFullYear() + '-' + month + '-' + day;
+                return (this.dataList || []).filter(function (item) {
+                    return item.orderDate === todayText;
+                }).length;
+            },
+            selectedOrderCount() {
+                return (this.selectedOrders || []).length;
+            },
+            orderFilterSummary() {
+                var summary = [];
+                if (this.pagination.queryDate && this.pagination.queryDate.length === 2) {
+                    summary.push(this.pagination.queryDate[0] + ' 至 ' + this.pagination.queryDate[1]);
+                }
+                if (this.pagination.queryOrderType) {
+                    summary.push(this.pagination.queryOrderType);
+                }
+                if (this.pagination.queryOrderStatus) {
+                    summary.push(this.pagination.queryOrderStatus);
+                }
+                if (this.pagination.queryString) {
+                    summary.push('关键词：' + this.pagination.queryString);
+                }
+                return summary.length ? summary.join(' / ') : '当前显示默认预约列表';
+            }
+        },
+
+
+        methods: {
+            handleOrderSelectionChange(val) {
+                this.selectedOrders = val || [];
+                if (this.selectedOrders.length) {
+                    this.legacyRemember('已选中预约', '当前已选 ' + this.selectedOrders.length + ' 条预约，可直接批量处理。');
+                }
+            },
+            clearOrderSelection() {
+                if (this.$refs.orderTable && this.$refs.orderTable.clearSelection) {
+                    this.$refs.orderTable.clearSelection();
+                }
+                this.selectedOrders = [];
+                this.legacyRemember('已清空勾选', '当前没有选中的预约记录。');
+            },
+            orderTodayText() {
+                var today = new Date();
+                var month = (today.getMonth() + 1).toString().padStart(2, '0');
+                var day = today.getDate().toString().padStart(2, '0');
+                return today.getFullYear() + '-' + month + '-' + day;
+            },
+            createOrderFilterSnapshot(label) {
+                var queryDate = Array.isArray(this.pagination.queryDate) ? this.pagination.queryDate.slice(0, 2) : [];
+                var filters = {
+                    queryDate: queryDate,
+                    queryOrderType: this.pagination.queryOrderType || null,
+                    queryOrderStatus: this.pagination.queryOrderStatus || null,
+                    queryString: this.pagination.queryString || null
+                };
+                var summary = [];
+                if (filters.queryDate.length === 2) {
+                    summary.push(filters.queryDate[0] + ' 至 ' + filters.queryDate[1]);
+                }
+                if (filters.queryOrderType) {
+                    summary.push(filters.queryOrderType);
+                }
+                if (filters.queryOrderStatus) {
+                    summary.push(filters.queryOrderStatus);
+                }
+                if (filters.queryString) {
+                    summary.push('关键词：' + filters.queryString);
+                }
+                return {
+                    key: label + '-' + new Date().getTime(),
+                    label: label,
+                    summary: summary.length ? summary.join(' / ') : '默认预约列表',
+                    filters: filters
+                };
+            },
+            rememberOrderFilter(label) {
+                var snapshot = this.createOrderFilterSnapshot(label || '最近筛选');
+                this.recentOrderFilters = [snapshot].concat((this.recentOrderFilters || []).filter(function (item) {
+                    return !(item.label === snapshot.label && item.summary === snapshot.summary);
+                })).slice(0, 4);
+            },
+            runOrderSearch(label) {
+                this.pagination.currentPage = 1;
+                this.rememberOrderFilter(label || '按条件查询');
+                this.legacyRemember(label || '按条件查询', this.orderFilterSummary);
+                this.findPage();
+            },
+            applyOrderPreset(kind) {
+                var today = this.orderTodayText();
+                this.pagination.currentPage = 1;
+                this.pagination.queryString = null;
+                this.pagination.queryDate = [];
+                this.pagination.queryOrderType = null;
+                this.pagination.queryOrderStatus = null;
+                if (kind === 'today') {
+                    this.pagination.queryDate = [today, today];
+                    this.rememberOrderFilter('今日预约');
+                    this.legacyRemember('已应用快捷筛选', '已切换到今日预约。');
+                } else if (kind === 'pending') {
+                    this.pagination.queryOrderStatus = '未到诊';
+                    this.rememberOrderFilter('待到检');
+                    this.legacyRemember('已应用快捷筛选', '已切换到待到检预约。');
+                } else if (kind === 'phone') {
+                    this.pagination.queryOrderType = '电话预约';
+                    this.rememberOrderFilter('电话预约');
+                    this.legacyRemember('已应用快捷筛选', '已切换到电话预约。');
+                } else if (kind === 'wechat') {
+                    this.pagination.queryOrderType = '微信预约';
+                    this.rememberOrderFilter('微信预约');
+                    this.legacyRemember('已应用快捷筛选', '已切换到微信预约。');
+                }
+                this.findPage();
+            },
+            replayOrderFilter(item) {
+                if (!item || !item.filters) {
+                    return;
+                }
+                this.pagination.currentPage = 1;
+                this.pagination.queryDate = item.filters.queryDate ? item.filters.queryDate.slice(0, 2) : [];
+                this.pagination.queryOrderType = item.filters.queryOrderType || null;
+                this.pagination.queryOrderStatus = item.filters.queryOrderStatus || null;
+                this.pagination.queryString = item.filters.queryString || null;
+                this.legacyRemember('已回放筛选', item.summary || '默认预约列表');
+                this.findPage();
+            },
+            batchSyncOrderStatus(target) {
+                if (!this.selectedOrders.length) {
+                    this.legacySetNotice('error', '还没有选中预约', '请先勾选需要批量处理的预约，再继续操作。');
+                    return;
+                }
+                var shouldBePending = target === 'PENDING';
+                var needUpdate = this.selectedOrders.filter(function (item) {
+                    return !!item.orderStatus !== shouldBePending;
+                });
+                if (!needUpdate.length) {
+                    this.legacySetNotice('success', '当前状态已经一致', shouldBePending ? '所选预约已经全部是待到检状态。' : '所选预约已经全部是已到诊状态。');
+                    return;
+                }
+                var vm = this;
+                Promise.all(needUpdate.map(function (item) {
+                    return axios.post('/order/statusEdit?id=' + item.id);
+                })).then(function () {
+                    vm.legacySetNotice('success', '批量状态已更新', '已处理 ' + needUpdate.length + ' 条预约。');
+                    vm.legacyRemember('已批量更新预约状态', shouldBePending ? '已改回待到检。' : '已统一标记为已到诊。');
+                    vm.clearOrderSelection();
+                    vm.findPage();
+                }).catch(function () {
+                    vm.legacySetNotice('error', '批量状态未更新', '批量处理过程中出现异常，请刷新列表后重试。');
+                });
+            },
+            //查询条件清除
+            clearCondition() {
+                this.pagination.queryString = null;
+                this.pagination.queryOrderStatus = null;
+                this.pagination.queryOrderType = null;
+                this.pagination.queryDate = [];
+                this.pagination.currentPage = 1;
+                this.rememberOrderFilter('恢复默认');
+                this.legacyRemember('已恢复默认筛选', '当前显示默认预约列表。');
+                this.findPage();
+            },
+            handleinit(){
+                axios.get("/address/findAll").then((res)=>{
+                    if(res.data.flag){
+                        this.addresslist=res.data.data;
+                    }
+
+                });
+            },
+
+            //switch开关编辑预约状态
+            statusEdit(row) {
+                axios.post("/order/statusEdit?id="+row.id).then(res => {
+                    if (res.data.flag) {
+                        //编辑预约状态成功提示
+                        this.$message.success(res.data.message);
+                        this.legacySetNotice('success', '预约状态已更新', res.data.message || '当前预约状态已经同步完成。');
+                        this.legacyRemember('状态已更新', (row.member && row.member.name ? row.member.name : '当前预约') + ' 已切换预约状态。');
+                        //查询页面
+                         this.findPage()
+                    } else {
+                        this.legacySetNotice('error', '预约状态未更新', res.data.message || '请稍后重试。');
+                    }
+                }).catch(() => {
+                    this.legacySetNotice('error', '预约状态未更新', '网络异常，当前无法更新预约状态。');
+                })
+            },
+
+            showName(orderStatus) {
+                //把未到诊和已到诊和true false 对应起来
+                return orderStatus ? "未到诊" : "已到诊";
+            },
+
+            //解决单选框问题
+            changeCheck(cid) {
+                if (this.setmealIds.length > 1) {
+                    for (let i = 0; i < this.setmealIds.length; i++) {
+                        let setmentId = this.setmealIds[i];
+                        if (setmentId != cid) {
+                            this.setmealIds[i] = "";
+                        }
+                    }
+                }
+            },
+
+
+            //弹出修改预约窗口 回显信息
+            handleUpdate(row) {
+                this.dialogFormVisible4Edit = true;
+                if (!row.orderStatus) {
+                    this.dialogFormVisible4Edit = false;
+                    this.$message.error("已到诊用户套餐信息不可更改!");
+                    return;
+                }
+                //拿着id回显基本信息
+                //编辑时 id作为一条用户数据的唯一标识
+                this.phoneNumber = row.phoneNumber;
+                this.activeName = 'first';
+                this.setmealIds = [];
+                //订单信息和套餐ID
+                axios.get("/order/findOrderById?id=" + row.id).then(res => {
+                    if (res.data.flag) {
+                        //编辑窗口弹出
+                        this.dialogFormVisible4Edit = true;
+                        //编辑窗口表单信息的回显
+                        this.editFormData = res.data.data;
+                        // console.log(this.setmentId);
+                    } else {
+                        //回显基本信息失败提示
+                        this.$message.error(res.data.message)
+                    }
+
+                });
+                //回显套餐信息
+                axios.get("/setmeal/findAllSetmeal").then(res => {
+                    if (res.data.flag) {
+                        this.tableData = res.data.data;
+                    } else {
+                        this.$message.error(res.data.message)
+                    }
+                });
+                //发送ajax查询所有机构的地址
+                axios.get("/address/findAllAddress").then((res)=>{
+                    if(res.data.flag){
+                        console.log(res.data.data);
+                        this.addresslist=res.data.data;
+                    }
+                });
+                //请求关联的套餐ID集合
+                axios.get("/order/findSetmealIdsByOrderId?id=" + row.id).then((resp) => {
+                    if (resp.data.flag) {
+                        this.setmealIds = resp.data.data;
+                    } else {
+                        this.$message.error(resp.data.message);
+                    }
+                }).catch((resp) => {
+                    this.$message.error(resp.data.message);
+                })
+            },
+
+            //修改预约信息
+            handleEdit() {
+                //隐藏弹窗
+                this.dialogFormVisible4Edit = false;
+                this.$refs['dataEditForm'].validate((valid) => {
+                    var setmealId = this.setmealIds[this.setmealIds.length - 1];
+                    if (valid) {
+                        axios.post("/order/edit?setmealId=" + setmealId, {
+                            //在编辑预约信息之前,页面已做过基本信息和套餐信息的回显
+                            //将修改后的套餐id 会员姓名 预约时间 预约日期 预约状态 手机号码（作为会员的标识）
+                            name: this.editFormData.memberName,
+                            orderDate: this.editFormData.orderDate,
+                            orderType: this.editFormData.orderType,
+                            orderStatus: this.editFormData.orderStatus,
+                            phoneNumber: this.editFormData.phoneNumber,
+                            addressId: this.editFormData.address_id,
+                            id: this.id,
+                            orderId: this.editFormData.id,
+                            dept:this.editFormData.dept
+                        }).then(res => {
+                            if (res.data.flag) {
+                                //如果成功
+                                this.$message({
+                                    type: 'success',
+                                    message: res.data.message
+                                });
+                                this.legacySetNotice('success', '预约信息已更新', res.data.message || '当前预约已完成修改。');
+                                this.legacyRemember('已编辑预约', this.editFormData.memberName || '当前预约');
+                            } else {
+                                //编辑失败提示
+                                this.$message.error(res.data.message);
+                                this.legacySetNotice('error', '预约信息未更新', res.data.message || '请检查后重试。');
+                            }
+                        }).finally(() => {
+                            //不管成功获取失败都掉下分页
+                            this.findPage();
+                        });
+                    } else {
+                        //校验不通过
+                        this.$message.error("表单数据校验失败");
+                        this.legacySetNotice('error', '预约信息未提交', '请先完成表单校验，再继续保存。');
+                        //停止代码执行
+                        return false;
+                    }
+                })
+            },
+
+            // 弹出新增预约窗口
+            handleOrder() {
+                //对编辑过的信息重置
+                this.resetForm();
+                //所有的选中套餐的ID重置
+                this.setmealIds = [];
+                //显示第一个tab
+                this.activeName = 'first';
+                //弹出窗口
+                this.dialogFormVisible = true;
+                //发送ajax查询所有机构的地址
+                axios.get("/address/findAll").then((res)=>{
+                    if(res.data.flag){
+                        this.addresslist=res.data.data;
+                    }
+
+                });
+
+                //发送ajax请求 回显套餐信息数据
+                axios.get("/setmeal/findAllSetmeal").then(res => {
+                    if (res.data.flag) {
+                        //数据存储在tabaleData 用于套餐信息回显
+                        this.tableData = res.data.data;
+                    } else {
+                        //回显数据错误提示
+                        this.$message.error(res.data.message)
+                    }
+                }).catch((response) => {
+                    this.$message.error((response && response.data && response.data.message) || '套餐信息加载失败');
+                });
+            },
+
+            //新增预约
+            handleAdd() {
+                //进行表单校验
+                this.$refs['orderForm'].validate(valid => {
+                    if (valid) {
+                        //如果表单检验通过，发送ajax请求
+                        axios.post("/order/addPhoneOrder",
+                            {
+                                //传过去的数据 手机号码 预约时间 姓名 套餐id
+                                phoneNumber: this.formData.phoneNumber,
+                                orderDate: this.formData.orderDate,
+                                name: this.formData.name,
+                                setmealId: this.setmealIds[this.setmealIds.length - 1],
+                                addressId: this.formData.addressId
+                            }).then(res => {
+                            if (res.data.flag) {
+                                //增加预约成功提示
+                                this.$message.success(res.data.message);
+                                this.legacySetNotice('success', '新预约已创建', res.data.message || '可继续查看列表确认状态。');
+                                this.legacyRemember('已新增预约', this.formData.name || this.formData.phoneNumber || '当前预约');
+                            } else {
+                                //增加预约错误提示
+                                this.$message.error(res.data.message)
+                                this.legacySetNotice('error', '新预约未创建', res.data.message || '请检查输入信息后重试。');
+                            }
+                        }).finally(() => {
+                            //预约窗口关闭
+                            this.dialogFormVisible = false;
+                            //查询页面
+                            this.findPage();
+                        })
+                    } else {
+                        //表单检验未通过
+                        this.$message.error("表单数据有误,请检查输入是否正确！")
+                        this.legacySetNotice('error', '新预约未提交', '请先完善手机号、日期、套餐和机构信息。');
+                        return false;
+                    }
+                })
+            },
+
+            //删除预约信息
+            handDelete(row) {
+                //删除确认
+                this.$confirm('此操作将永久删除该记录, 是否继续?', '提示', {
+                    type: 'warning'
+                }).then(() => {
+                    axios.get("/order/delete?id=" + row.id).then(res => {
+                        if (res.data.flag) {
+                            //删除预约信息成功提示
+                            this.$message.success(res.data.message);
+                            this.legacySetNotice('success', '预约已删除', res.data.message || '当前记录已从列表移除。');
+                            this.legacyRemember('已删除预约', row.member && row.member.name ? row.member.name : '当前预约');
+                            //查询页面
+                            this.findPage();
+                        } else {
+                            //删除预约信息失败提示
+                            this.$message.error(res.data.message)
+                            this.legacySetNotice('error', '预约未删除', res.data.message || '请稍后重试。');
+                        }
+                    }).catch(() => {
+                        this.legacySetNotice('error', '预约未删除', '网络异常，当前无法删除预约记录。');
+                    })
+                }).catch(() => {
+                    this.$message({
+                        type: 'info',
+                        message: '已取消删除'
+                    });
+                    this.legacyRemember('已取消删除', row.member && row.member.name ? row.member.name : '当前预约');
+                });
+            },
+
+            //分页查询
+            findPage() {
+                //发送ajax请求,给dataList写回数据
+                this.legacyStartLoading();
+                axios.post("/order/findByPageAndCondition", this.pagination).then(res => {
+                    if (res.data.flag) {
+                        //数据给dataList
+                        this.dataList = res.data.data.rows;
+                        console.log(res.data.data.rows);
+                        //对dataList中的预约状态对应转化为true false
+                        for (var i = 0; i < this.dataList.length; i++) {
+                            if (this.dataList[i].orderStatus === "未到诊") {
+                                this.dataList[i].orderStatus = true;
+                            } else {
+                                this.dataList[i].orderStatus = false;
+                            }
+                        }
+                        //数据总数给pagination
+                        this.pagination.total = res.data.data.total;
+                        this.selectedOrders = [];
+                        this.$nextTick(() => {
+                            if (this.$refs.orderTable && this.$refs.orderTable.clearSelection) {
+                                this.$refs.orderTable.clearSelection();
+                            }
+                        });
+                        if (this.dataList.length === 0) {
+                            this.legacySetEmpty('没有匹配的预约订单', '可调整日期、预约类型、预约状态或会员关键词后重试。');
+                        }
+                        this.legacyFinishLoading();
+                        /*//查询数据成功提示
+                        this.$message.success(res.data.message)*/
+                    } else {
+                        //查询数据错误提示
+                        this.$message.error(res.data.message)
+                        this.legacySetError(res.data.message || '预约列表加载失败，请稍后重试。', '预约列表未完成加载');
+                    }
+                }).catch(() => {
+                    this.legacySetError('网络异常，当前无法加载预约订单。', '预约列表未完成加载');
+                });
+            },
+
+            // 重置表单
+            resetForm() {
+                this.formData = {};
+            },
+
+
+            //切换页码
+            handleCurrentChange() {
+                //这里页码已经同步
+                this.findPage()
+            }
+        }
+    });
+
+
+</script>
+</html>
+

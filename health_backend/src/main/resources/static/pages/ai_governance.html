@@ -1,0 +1,1149 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>AI 治理中心 - HealthBoot</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <script>if (window.self !== window.top) { document.documentElement.classList.add('in-iframe'); }</script>
+    <link rel="stylesheet" href="../plugins/elementui/index.css">
+    <link rel="stylesheet" href="../plugins/font-awesome/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin-theme.css?v=20261223v5">
+    <link rel="stylesheet" href="../css/admin-embedded.css?v=20261223v5">
+    <style>
+        body.admin-page {
+            background:
+                radial-gradient(ellipse 75% 42% at 50% -12%, rgba(43, 74, 203, 0.08) 0%, transparent 72%),
+                linear-gradient(180deg, #edf1f9 0%, #f4f6fb 55%, #eef2f8 100%) !important;
+        }
+        .gov-shell-box {
+            background: transparent !important;
+            box-shadow: none !important;
+            border: none !important;
+            padding: 0 !important;
+        }
+        .gov-shell-box > .el-tabs > .el-tabs__header {
+            margin: 0 0 14px !important;
+            background: rgba(255, 255, 255, 0.86);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-radius: 14px;
+            padding: 4px 14px 0;
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(12, 21, 39, 0.055),
+                0 8px 20px -12px rgba(12, 21, 39, 0.12);
+        }
+        .gov-shell-box > .el-tabs > .el-tabs__header .el-tabs__nav-wrap::after {
+            display: none;
+        }
+        .gov-shell-box > .el-tabs > .el-tabs__header .el-tabs__item {
+            height: 42px;
+            line-height: 42px;
+            font-weight: 600;
+            color: var(--hb-ink-secondary);
+        }
+        .gov-shell-box > .el-tabs > .el-tabs__header .el-tabs__item.is-active {
+            color: var(--hb-primary);
+            font-weight: 700;
+        }
+        .gov-subtab-surface {
+            background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+            border-radius: 18px;
+            padding: 18px 20px;
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(12, 21, 39, 0.06),
+                0 16px 34px -16px rgba(12, 21, 39, 0.11);
+        }
+
+        /* STAGE 1: Obsidian-Jade Spatial AI Command Deck */
+        .gov-deck {
+            position: relative;
+            border-radius: 22px;
+            padding: 20px 22px 22px;
+            margin-bottom: 16px;
+            overflow: hidden;
+            background-color: #0b162c;
+            background-image:
+                linear-gradient(128deg, rgba(10, 20, 42, 0.94) 0%, rgba(18, 40, 82, 0.82) 56%, rgba(12, 86, 102, 0.72) 100%),
+                url('../img/v5/mobile_hero_texture.jpg');
+            background-size: cover;
+            background-position: right center;
+            color: #ffffff;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.2),
+                0 2px 6px rgba(10, 20, 42, 0.12),
+                0 24px 48px -22px rgba(10, 20, 42, 0.52);
+            display: grid;
+            gap: 16px;
+        }
+        .gov-deck-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .gov-deck-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .gov-deck-orb {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            object-fit: cover;
+            box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.26), 0 8px 18px -4px rgba(13, 148, 136, 0.45);
+        }
+        .gov-deck-head h2 {
+            margin: 0;
+            font-size: 19px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #ffffff;
+        }
+        .gov-deck-head p {
+            margin: 3px 0 0;
+            font-size: 12.5px;
+            color: rgba(226, 232, 240, 0.8);
+        }
+        .gov-deck-actions {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 8px;
+        }
+        .gov-glass-seg {
+            display: inline-flex;
+            padding: 3px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+            gap: 2px;
+        }
+        .gov-glass-seg button {
+            height: 30px;
+            padding: 0 12px;
+            border: none;
+            border-radius: 7px;
+            background: transparent;
+            color: rgba(226, 232, 240, 0.85);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 140ms ease, color 140ms ease;
+        }
+        .gov-glass-seg button.is-active {
+            background: #ffffff;
+            color: #0b162c;
+            box-shadow: 0 4px 12px -2px rgba(0, 0, 0, 0.28);
+        }
+        .gov-solid-btn {
+            height: 36px;
+            padding: 0 14px;
+            border-radius: 10px;
+            border: none;
+            background: #ffffff;
+            color: #0b162c;
+            font-size: 13px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.34);
+            transition: background-color 140ms ease, transform 140ms ease;
+        }
+        .gov-solid-btn:hover { background: #f1f5ff; }
+        .gov-solid-btn:active { transform: scale(0.97); }
+
+        .gov-kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .gov-kpi-pod {
+            position: relative;
+            border-radius: 16px;
+            padding: 15px 16px;
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.05) 100%);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.2),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.11),
+                0 10px 22px -12px rgba(0, 0, 0, 0.38);
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+        .gov-kpi-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+        }
+        .gov-kpi-label {
+            font-size: 12.5px;
+            font-weight: 600;
+            color: rgba(226, 232, 240, 0.84);
+        }
+        .gov-kpi-mid {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 10px;
+        }
+        .gov-kpi-value {
+            font-size: 27px;
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            color: #ffffff;
+            line-height: 1.08;
+            font-variant-numeric: tabular-nums;
+        }
+        .gov-kpi-value small {
+            font-size: 13px;
+            font-weight: 600;
+            color: rgba(203, 213, 225, 0.78);
+        }
+        .gov-kpi-sub {
+            font-size: 11.5px;
+            color: rgba(203, 213, 225, 0.84);
+            font-variant-numeric: tabular-nums;
+        }
+        .gov-kpi-icon {
+            width: 30px;
+            height: 30px;
+            border-radius: 9px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24);
+        }
+        .gov-kpi-icon.is-blue { background: rgba(96, 165, 250, 0.22); color: #93c5fd; }
+        .gov-kpi-icon.is-green { background: rgba(45, 212, 191, 0.22); color: #5eead4; }
+        .gov-kpi-icon.is-violet { background: rgba(167, 139, 250, 0.22); color: #c4b5fd; }
+        .gov-kpi-icon.is-amber { background: rgba(251, 191, 36, 0.22); color: #fcd34d; }
+        .gov-spark { width: 66px; height: 24px; flex-shrink: 0; }
+
+        /* STAGE 2 & 3: Levitating Porcelain Cards */
+        .gov-charts-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1.4fr) minmax(300px, 0.9fr);
+            gap: 16px;
+            margin-bottom: 16px;
+        }
+        .gov-ops-grid {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+            gap: 16px;
+        }
+        .gov-card {
+            background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+            border: none;
+            border-radius: 18px;
+            padding: 18px 20px;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.95),
+                0 0 0 1px rgba(12, 21, 39, 0.06),
+                0 3px 8px -2px rgba(12, 21, 39, 0.045),
+                0 16px 34px -16px rgba(12, 21, 39, 0.11);
+        }
+        .gov-card-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .gov-card-head h2 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 800;
+            letter-spacing: -0.015em;
+            color: var(--hb-ink);
+        }
+        .gov-chart-box {
+            width: 100%;
+            height: 256px;
+        }
+        .gov-donut-wrap {
+            position: relative;
+        }
+        .gov-donut-center {
+            position: absolute;
+            top: 43%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            pointer-events: none;
+        }
+        .gov-donut-center strong {
+            display: block;
+            font-size: 26px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: var(--hb-ink);
+            line-height: 1.05;
+            font-variant-numeric: tabular-nums;
+        }
+        .gov-donut-center span {
+            display: block;
+            margin-top: 3px;
+            font-size: 11px;
+            font-weight: 600;
+            color: var(--hb-ink-muted);
+        }
+        .gov-budget-bar {
+            height: 10px;
+            border-radius: 999px;
+            background: #e9eef7;
+            box-shadow: inset 0 1px 2px rgba(12, 21, 39, 0.08);
+            overflow: hidden;
+            margin: 12px 0 12px;
+        }
+        .gov-budget-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #2b4acb 0%, #0d9488 100%);
+            transition: width 240ms var(--hb-ease-out);
+        }
+        .gov-budget-fill.is-warn { background: linear-gradient(90deg, #f59e0b, #d97706); }
+        .gov-budget-fill.is-danger { background: linear-gradient(90deg, #ef4444, #dc2626); }
+        .gov-budget-meta {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            gap: 8px;
+            font-size: 12.5px;
+            color: var(--hb-ink-secondary);
+            font-variant-numeric: tabular-nums;
+        }
+        .gov-budget-pills {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .gov-budget-pill {
+            padding: 9px 11px;
+            border-radius: 12px;
+            background: linear-gradient(180deg, #f6f8fc 0%, #eff3fa 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(12, 21, 39, 0.05);
+            font-variant-numeric: tabular-nums;
+        }
+        .gov-budget-pill span { display: block; font-size: 11px; color: var(--hb-ink-muted); }
+        .gov-budget-pill strong { display: block; margin-top: 3px; font-size: 14.5px; font-weight: 800; color: var(--hb-ink); }
+        .gov-cb-list {
+            display: grid;
+            gap: 10px;
+        }
+        .gov-cb-item {
+            display: flex;
+            flex-wrap: nowrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 11px 14px;
+            border-radius: 13px;
+            background: linear-gradient(180deg, #f7f9fd 0%, #f1f4fa 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(12, 21, 39, 0.055);
+            font-size: 13px;
+            font-variant-numeric: tabular-nums;
+        }
+        .gov-cb-info {
+            min-width: 0;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+        .gov-cb-item .el-tag {
+            flex-shrink: 0;
+        }
+        .gov-live-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+            margin-right: 8px;
+        }
+        .gov-trace-chip {
+            display: inline-flex;
+            align-items: center;
+            padding: 2px 8px;
+            border-radius: 6px;
+            background: var(--hb-primary-soft);
+            border: 1px solid var(--hb-primary-soft-border);
+            font-family: var(--hb-font-mono);
+            font-size: 12px;
+            color: var(--hb-primary);
+            cursor: pointer;
+        }
+        @media (max-width: 1120px) {
+            .gov-kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+            .gov-charts-grid,
+            .gov-ops-grid { grid-template-columns: 1fr; }
+        }
+        @media (max-width: 640px) {
+            .gov-kpi-grid { grid-template-columns: 1fr; }
+            .gov-budget-pills { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body class="hold-transition admin-page">
+<div id="app">
+    <div class="content-header">
+        <h1>AI 治理中心 <small>可观测看板 · 预算与熔断 · Prompt 回滚 · 医学知识库 · TraceId 审计</small></h1>
+        <el-breadcrumb separator-class="el-icon-arrow-right" class="breadcrumb">
+            <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item>系统管理</el-breadcrumb-item>
+            <el-breadcrumb-item>AI 治理中心</el-breadcrumb-item>
+        </el-breadcrumb>
+    </div>
+
+    <div class="app-container">
+        <div class="box gov-shell-box">
+            <el-tabs v-model="activeTab" @tab-click="onTabChange">
+                <!-- Tab 0: Spatial-Depth AI Observability Command Deck -->
+                <el-tab-pane label="治理看板" name="dashboard">
+                    <section class="gov-deck" aria-live="polite">
+                        <div class="gov-deck-head">
+                            <div class="gov-deck-title">
+                                <img class="gov-deck-orb" src="../img/v5/ai_health_orb.jpg" alt="">
+                                <div>
+                                    <h2>AI 治理与实时安全观测台</h2>
+                                    <p>双向医学护栏 · 结构化 Schema 门禁 · Token 成本预算 · 无锁滑动窗口熔断</p>
+                                </div>
+                            </div>
+                            <div class="gov-deck-actions">
+                                <div class="gov-glass-seg" role="group" aria-label="统计周期">
+                                    <button type="button" :class="{ 'is-active': statsDays === 7 }" @click="statsDays = 7; loadStats()">近 7 天</button>
+                                    <button type="button" :class="{ 'is-active': statsDays === 30 }" @click="statsDays = 30; loadStats()">近 30 天</button>
+                                </div>
+                                <button type="button" class="gov-solid-btn" :disabled="loadingStats" @click="loadStats">
+                                    <i class="el-icon-refresh"></i>
+                                    <span>{{ loadingStats ? '刷新中...' : '刷新指标' }}</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="gov-kpi-grid">
+                            <article class="gov-kpi-pod">
+                                <div class="gov-kpi-top">
+                                    <span class="gov-kpi-label">周期总调用量</span>
+                                    <span class="gov-kpi-icon is-blue" aria-hidden="true">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                                    </span>
+                                </div>
+                                <div class="gov-kpi-mid">
+                                    <div class="gov-kpi-value">{{ stats.totalCalls || 0 }}</div>
+                                    <svg class="gov-spark" viewBox="0 0 66 24" fill="none" aria-hidden="true"><path d="M2 19L14 14L26 16L39 9L52 11L64 4" stroke="#93c5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </div>
+                                <div class="gov-kpi-sub">成功 {{ stats.successCalls || 0 }} · 拦截 {{ stats.blockedCalls || 0 }} · 失败 {{ stats.failedCalls || 0 }}</div>
+                            </article>
+                            <article class="gov-kpi-pod">
+                                <div class="gov-kpi-top">
+                                    <span class="gov-kpi-label">Schema 合规率</span>
+                                    <span class="gov-kpi-icon is-green" aria-hidden="true">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                                    </span>
+                                </div>
+                                <div class="gov-kpi-mid">
+                                    <div class="gov-kpi-value">{{ stats.schemaValidRate || 0 }}<small>%</small></div>
+                                    <svg class="gov-spark" viewBox="0 0 66 24" fill="none" aria-hidden="true"><path d="M2 16L16 14L30 11L46 8L64 5" stroke="#5eead4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </div>
+                                <div class="gov-kpi-sub">调用成功率 {{ stats.successRate || 0 }}% · 降级 {{ stats.fallbackRate || 0 }}%</div>
+                            </article>
+                            <article class="gov-kpi-pod">
+                                <div class="gov-kpi-top">
+                                    <span class="gov-kpi-label">双向护栏拦截率</span>
+                                    <span class="gov-kpi-icon is-violet" aria-hidden="true">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                                    </span>
+                                </div>
+                                <div class="gov-kpi-mid">
+                                    <div class="gov-kpi-value">{{ stats.guardrailInterceptRate || 0 }}<small>%</small></div>
+                                    <svg class="gov-spark" viewBox="0 0 66 24" fill="none" aria-hidden="true"><path d="M2 14L15 17L28 10L42 13L54 7L64 9" stroke="#c4b5fd" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                                </div>
+                                <div class="gov-kpi-sub">入拦 {{ stats.inputBlockedCount || 0 }} · 出拦 {{ stats.outputBlockedCount || 0 }} · 脱敏 {{ stats.inputMaskedCount || 0 }}</div>
+                            </article>
+                            <article class="gov-kpi-pod">
+                                <div class="gov-kpi-top">
+                                    <span class="gov-kpi-label">响应延迟 P50 / P95</span>
+                                    <span class="gov-kpi-icon is-amber" aria-hidden="true">
+                                        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                                    </span>
+                                </div>
+                                <div class="gov-kpi-mid">
+                                    <div class="gov-kpi-value">{{ stats.p50LatencyMs || 0 }}/{{ stats.p95LatencyMs || 0 }}<small>ms</small></div>
+                                </div>
+                                <div class="gov-kpi-sub">均值 {{ stats.avgLatencyMs || 0 }} ms · 消耗 {{ stats.totalTokens || 0 }} Tokens</div>
+                            </article>
+                        </div>
+                    </section>
+
+                    <!-- Modern Interactive ECharts Row -->
+                    <div class="gov-charts-grid">
+                        <section class="gov-card">
+                            <div class="gov-card-head">
+                                <h2>每日调用量与护栏拦截趋势</h2>
+                                <span class="hint" style="margin:0;">近 {{ statsDays }} 天实时聚合</span>
+                            </div>
+                            <div id="govTrendChart" class="gov-chart-box"></div>
+                        </section>
+                        <section class="gov-card">
+                            <div class="gov-card-head">
+                                <h2>护栏动作与模型路由分布</h2>
+                                <span class="hint" style="margin:0;">近 {{ statsDays }} 天占比</span>
+                            </div>
+                            <div class="gov-donut-wrap">
+                                <div id="govDistChart" class="gov-chart-box"></div>
+                                <div class="gov-donut-center">
+                                    <strong>{{ stats.totalCalls || 0 }}</strong>
+                                    <span>近{{ statsDays }}天调用</span>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+
+                    <!-- V3 Budget & Circuit Breaker Monitors -->
+                    <div class="gov-ops-grid">
+                        <section class="gov-card">
+                            <div class="gov-card-head">
+                                <h2>今日 Token 预算与成本闸门</h2>
+                                <el-tag size="mini" :type="budgetTagType">{{ budgetStatusLabel }}</el-tag>
+                            </div>
+                            <div class="gov-budget-meta">
+                                <span>今日已用 <strong>{{ dailyBudget.usedTokens || 0 }}</strong> Tokens</span>
+                                <span>估算成本 <strong>¥{{ formatCost(dailyBudget.estimatedCostCny) }}</strong></span>
+                            </div>
+                            <div class="gov-budget-bar" role="progressbar" :aria-valuenow="budgetPercent" aria-valuemin="0" aria-valuemax="100" aria-label="今日 Token 预算使用率">
+                                <div class="gov-budget-fill" :class="budgetBarClass" :style="{ width: budgetPercent + '%' }"></div>
+                            </div>
+                            <div class="gov-budget-pills">
+                                <div class="gov-budget-pill"><span>使用率</span><strong>{{ budgetPercent }}%</strong></div>
+                                <div class="gov-budget-pill"><span>软降级阈值</span><strong>{{ dailyBudget.softLimitTokens || 0 }}</strong></div>
+                                <div class="gov-budget-pill"><span>硬熔断上限</span><strong>{{ dailyBudget.hardLimitTokens || 0 }}</strong></div>
+                            </div>
+                        </section>
+
+                        <section class="gov-card">
+                            <div class="gov-card-head">
+                                <h2>LLM 无锁熔断器状态</h2>
+                                <span class="hint" style="margin:0;">CLOSED / HALF_OPEN / OPEN</span>
+                            </div>
+                            <div class="gov-cb-list" v-if="circuitBreakers.length">
+                                <div class="gov-cb-item" v-for="cb in circuitBreakers" :key="cb.providerName">
+                                    <div class="gov-cb-info">
+                                        <span class="gov-live-dot" aria-hidden="true"></span>
+                                        <strong class="mono">{{ cb.providerName }}</strong>
+                                        <span style="margin-left:8px; color: var(--hb-ink-muted); font-size:12px;">
+                                            成功 {{ cb.totalSuccess || 0 }} · 失败 {{ cb.totalFailure || 0 }} · 短路 {{ cb.totalShortCircuited || 0 }}
+                                        </span>
+                                    </div>
+                                    <el-tag size="mini" :type="cbTagType(cb.state)">{{ cb.state || 'CLOSED' }}</el-tag>
+                                </div>
+                            </div>
+                            <div class="gov-cb-list" v-else>
+                                <div class="gov-cb-item">
+                                    <div class="gov-cb-info">
+                                        <span class="gov-live-dot" aria-hidden="true"></span>
+                                        <strong class="mono">deepseek-chat（主路由）</strong>
+                                        <span style="margin-left:8px; color: var(--hb-ink-muted); font-size:12px;">无锁滑动窗口待命 · 自动超时降级</span>
+                                    </div>
+                                    <el-tag size="mini" type="success">CLOSED</el-tag>
+                                </div>
+                                <div class="gov-cb-item">
+                                    <div class="gov-cb-info">
+                                        <span class="gov-live-dot" aria-hidden="true"></span>
+                                        <strong class="mono">local-medical-rag（本地兜底）</strong>
+                                        <span style="margin-left:8px; color: var(--hb-ink-muted); font-size:12px;">Hybrid RAG 知识库与规则引擎在线</span>
+                                    </div>
+                                    <el-tag size="mini" type="success">READY</el-tag>
+                                </div>
+                            </div>
+                        </section>
+                    </div>
+                </el-tab-pane>
+
+                <!-- Tab 1: Prompt Templates -->
+                <el-tab-pane label="提示词模板与版本" name="prompt"><div class="gov-subtab-surface">
+                    <div class="filter-container">
+                        <el-input v-model="promptFilters.keyword" placeholder="模板编码 / 名称" style="width: 210px;" clearable @keyup.enter.native="loadPrompts(1)"></el-input>
+                        <el-select v-model="promptFilters.scene" placeholder="全部场景" style="width: 165px;">
+                            <el-option label="全部场景" value=""></el-option>
+                            <el-option label="HEALTH_CHAT" value="HEALTH_CHAT"></el-option>
+                            <el-option label="FOLLOWUP_SCRIPT" value="FOLLOWUP_SCRIPT"></el-option>
+                            <el-option label="DOCTOR_SCHEDULE" value="DOCTOR_SCHEDULE"></el-option>
+                            <el-option label="AI" value="AI"></el-option>
+                        </el-select>
+                        <el-select v-model="promptFilters.enabled" placeholder="状态" style="width: 115px;">
+                            <el-option label="全部状态" :value="null"></el-option>
+                            <el-option label="已启用" :value="1"></el-option>
+                            <el-option label="已停用" :value="0"></el-option>
+                        </el-select>
+                        <el-button type="primary" icon="el-icon-search" @click="loadPrompts(1)">查询</el-button>
+                        <el-button type="success" icon="el-icon-plus" @click="openPromptDialog()">新建模板</el-button>
+                    </div>
+                    <el-table :data="promptRows" stripe style="width: 100%;">
+                        <el-table-column prop="code" label="模板编码" width="190"><template slot-scope="scope"><span class="mono">{{ scope.row.code }}</span></template></el-table-column>
+                        <el-table-column prop="name" label="模板名称" min-width="150"></el-table-column>
+                        <el-table-column prop="scene" label="适用场景" width="140"></el-table-column>
+                        <el-table-column label="版本" width="84"><template slot-scope="scope"><el-tag size="mini">v{{ scope.row.currentVersion || 1 }}</el-tag></template></el-table-column>
+                        <el-table-column label="状态" width="100">
+                            <template slot-scope="scope">
+                                <el-tag type="success" size="mini" v-if="scope.row.status==='ACTIVE' || (!scope.row.status && scope.row.enabled===1)">ACTIVE</el-tag>
+                                <el-tag type="warning" size="mini" v-else-if="scope.row.status==='DRAFT'">DRAFT</el-tag>
+                                <el-tag type="info" size="mini" v-else>ARCHIVED</el-tag>
+                            </template>
+                        </el-table-column>
+                        <el-table-column prop="publishedBy" label="发布人" width="96"></el-table-column>
+                        <el-table-column prop="updatedTime" label="更新时间" width="155"></el-table-column>
+                        <el-table-column label="操作" width="235">
+                            <template slot-scope="scope">
+                                <el-button type="primary" size="mini" @click="editPrompt(scope.row)">发新版</el-button>
+                                <el-button type="warning" size="mini" @click="openVersionDialog(scope.row)">回滚</el-button>
+                                <el-button type="danger" size="mini" @click="deletePrompt(scope.row)">删除</el-button>
+                            </template>
+                        </el-table-column>
+                    </el-table>
+                    <div class="pagination-container">
+                        <el-pagination class="pagiantion" @current-change="loadPrompts" :current-page="promptPagination.currentPage" :page-size="promptPagination.pageSize" layout="total, prev, pager, next" :total="promptPagination.total"></el-pagination>
+                    </div>
+                </div></el-tab-pane>
+
+                <!-- Tab 2: Medical Knowledge Base CRUD -->
+                <el-tab-pane label="医学知识库（RAG）" name="kb"><div class="gov-subtab-surface">
+                    <div class="filter-container">
+                        <el-input v-model="kbFilters.keyword" placeholder="文档编码 / 标题 / 指标标签" style="width: 230px;" clearable @keyup.enter.native="loadKb(1)"></el-input>
+                        <el-input v-model="kbFilters.category" placeholder="分类（如 代谢/心血管）" style="width: 185px;" clearable @keyup.enter.native="loadKb(1)"></el-input>
+                        <el-select v-model="kbFilters.enabled" placeholder="状态" style="width: 115px;">
+                            <el-option label="全部状态" :value="null"></el-option>
+                            <el-option label="已启用" :value="1"></el-option>
+                            <el-option label="已停用" :value="0"></el-option>
+                        </el-select>
+                        <el-button type="primary" icon="el-icon-search" @click="loadKb(1)">检索</el-button>
+                        <el-button type="success" icon="el-icon-plus" @click="openKbDialog()">新增切片</el-button>
+                    </div>
+                    <el-table :data="kbRows" stripe style="width: 100%;">
+                        <el-table-column prop="id" label="ID" width="64"></el-table-column>
+                        <el-table-column prop="docCode" label="文档编码" width="145"><template slot-scope="scope"><span class="mono">{{ scope.row.docCode || '-' }}</span></template></el-table-column>
+                        <el-table-column prop="title" label="标题" min-width="180" show-overflow-tooltip></el-table-column>
+                        <el-table-column prop="category" label="分类" width="108"></el-table-column>
+                        <el-table-column prop="indicatorTags" label="关联指标标签" min-width="160" show-overflow-tooltip></el-table-column>
+                        <el-table-column prop="sourceName" label="权威出处" width="150" show-overflow-tooltip></el-table-column>
+                        <el-table-column label="状态" width="80">
+                            <template slot-scope="scope">
+                                <el-tag size="mini" type="success" v-if="scope.row.enabled===1">启用</el-tag>
+                                <el-tag size="mini" type="info" v-else>停用</el-tag>
+                            </template>
+                        </el-table-column>
+                        <el-table-column label="操作" width="150">
+                            <template slot-scope="scope">
+                                <el-button type="primary" size="mini" @click="editKb(scope.row)">编辑</el-button>
+                                <el-button type="danger" size="mini" @click="deleteKb(scope.row)">删除</el-button>
+                            </template>
+                        </el-table-column>
+                    </el-table>
+                    <div class="pagination-container">
+                        <el-pagination class="pagiantion" @current-change="loadKb" :current-page="kbPagination.currentPage" :page-size="kbPagination.pageSize" layout="total, prev, pager, next" :total="kbPagination.total"></el-pagination>
+                    </div>
+                </div></el-tab-pane>
+
+                <!-- Tab 3: Sensitive Words -->
+                <el-tab-pane label="敏感词策略" name="sensitive"><div class="gov-subtab-surface">
+                    <div class="filter-container">
+                        <el-input v-model="sensitiveFilters.keyword" placeholder="搜索敏感词" style="width: 210px;" clearable @keyup.enter.native="loadSensitive(1)"></el-input>
+                        <el-select v-model="sensitiveFilters.level" placeholder="策略" style="width: 145px;">
+                            <el-option label="全部策略" value=""></el-option>
+                            <el-option label="BLOCK（拦截）" value="BLOCK"></el-option>
+                            <el-option label="MASK（脱敏）" value="MASK"></el-option>
+                        </el-select>
+                        <el-select v-model="sensitiveFilters.enabled" placeholder="状态" style="width: 115px;">
+                            <el-option label="全部状态" :value="null"></el-option>
+                            <el-option label="已启用" :value="1"></el-option>
+                            <el-option label="已停用" :value="0"></el-option>
+                        </el-select>
+                        <el-button type="primary" icon="el-icon-search" @click="loadSensitive(1)">查询</el-button>
+                        <el-button type="success" icon="el-icon-plus" @click="openSensitiveDialog()">新增敏感词</el-button>
+                    </div>
+                    <el-table :data="sensitiveRows" stripe style="width: 100%;">
+                        <el-table-column prop="id" label="ID" width="76"></el-table-column>
+                        <el-table-column prop="word" label="敏感词" min-width="200"><template slot-scope="scope"><span class="mono">{{ scope.row.word }}</span></template></el-table-column>
+                        <el-table-column prop="level" label="策略" width="115"></el-table-column>
+                        <el-table-column label="状态" width="88">
+                            <template slot-scope="scope">
+                                <el-tag size="mini" type="success" v-if="scope.row.enabled===1">启用</el-tag>
+                                <el-tag size="mini" type="info" v-else>停用</el-tag>
+                            </template>
+                        </el-table-column>
+                        <el-table-column prop="createdTime" label="创建时间" width="160"></el-table-column>
+                        <el-table-column label="操作" width="150">
+                            <template slot-scope="scope">
+                                <el-button type="primary" size="mini" @click="editSensitive(scope.row)">编辑</el-button>
+                                <el-button type="danger" size="mini" @click="deleteSensitive(scope.row)">删除</el-button>
+                            </template>
+                        </el-table-column>
+                    </el-table>
+                    <div class="pagination-container">
+                        <el-pagination class="pagiantion" @current-change="loadSensitive" :current-page="sensitivePagination.currentPage" :page-size="sensitivePagination.pageSize" layout="total, prev, pager, next" :total="sensitivePagination.total"></el-pagination>
+                    </div>
+                </div></el-tab-pane>
+
+                <!-- Tab 4: Audit Logs with TraceId -->
+                <el-tab-pane label="全链路审计日志" name="audit"><div class="gov-subtab-surface">
+                    <div class="filter-container">
+                        <el-input v-model.trim="logFilters.traceId" placeholder="按全链路 TraceId 精确检索" style="width: 235px;" clearable @keyup.enter.native="loadLogs(1)"></el-input>
+                        <el-select v-model="logFilters.scene" placeholder="全部场景" style="width: 150px;">
+                            <el-option label="全部场景" value=""></el-option>
+                            <el-option label="健康问答" value="HEALTH_CHAT"></el-option>
+                            <el-option label="流式问答" value="HEALTH_CHAT_STREAM"></el-option>
+                            <el-option label="随访话术" value="FOLLOWUP_SCRIPT"></el-option>
+                            <el-option label="AI排班" value="DOCTOR_SCHEDULE"></el-option>
+                        </el-select>
+                        <el-input v-model.trim="logFilters.templateCode" placeholder="模板编码" style="width: 165px;" clearable @keyup.enter.native="loadLogs(1)"></el-input>
+                        <el-select v-model="logFilters.status" placeholder="状态" style="width: 120px;">
+                            <el-option label="全部状态" value=""></el-option>
+                            <el-option label="SUCCESS" value="SUCCESS"></el-option>
+                            <el-option label="FAILED" value="FAILED"></el-option>
+                            <el-option label="BLOCKED" value="BLOCKED"></el-option>
+                        </el-select>
+                        <el-button type="primary" icon="el-icon-search" @click="loadLogs(1)">查询</el-button>
+                        <el-button v-if="logFilters.traceId" @click="clearTraceFilter">清除 TraceId</el-button>
+                    </div>
+                    <el-table :data="logRows" stripe style="width: 100%;">
+                        <el-table-column prop="id" label="ID" width="64"></el-table-column>
+                        <el-table-column label="TraceId" width="142">
+                            <template slot-scope="scope">
+                                <button v-if="scope.row.traceId" type="button" class="gov-trace-chip" :title="'过滤 ' + scope.row.traceId" @click="filterByTraceId(scope.row.traceId)">{{ scope.row.traceId.substring(0, 12) }}</button>
+                                <span v-else class="mono">-</span>
+                            </template>
+                        </el-table-column>
+                        <el-table-column prop="createdTime" label="时间" width="150"></el-table-column>
+                        <el-table-column prop="scene" label="场景" width="145"></el-table-column>
+                        <el-table-column label="模板/版本" width="160">
+                            <template slot-scope="scope"><span class="mono">{{ scope.row.templateCode }}</span> <el-tag size="mini">v{{ scope.row.promptVersion || 1 }}</el-tag></template>
+                        </el-table-column>
+                        <el-table-column prop="providerName" label="路由" width="128" show-overflow-tooltip></el-table-column>
+                        <el-table-column label="护栏动作" width="132">
+                            <template slot-scope="scope">
+                                <el-tag size="mini" type="danger" v-if="scope.row.guardrailAction==='INPUT_BLOCKED' || scope.row.guardrailAction==='OUTPUT_BLOCKED'">{{ scope.row.guardrailAction }}</el-tag>
+                                <el-tag size="mini" type="warning" v-else-if="scope.row.guardrailAction==='INPUT_MASKED'">INPUT_MASKED</el-tag>
+                                <el-tag size="mini" type="success" v-else>{{ scope.row.guardrailAction || 'PASS' }}</el-tag>
+                            </template>
+                        </el-table-column>
+                        <el-table-column label="耗时(ms)" width="84"><template slot-scope="scope">{{ scope.row.latencyMs || scope.row.durationMs || 0 }}</template></el-table-column>
+                        <el-table-column label="Tokens(P/C)" width="104"><template slot-scope="scope">{{ scope.row.promptTokens || 0 }} / {{ scope.row.completionTokens || 0 }}</template></el-table-column>
+                        <el-table-column label="操作" width="78"><template slot-scope="scope"><el-button type="primary" size="mini" @click="openLogDetail(scope.row)">详情</el-button></template></el-table-column>
+                    </el-table>
+                    <div class="pagination-container">
+                        <el-pagination class="pagiantion" @current-change="loadLogs" :current-page="logPagination.currentPage" :page-size="logPagination.pageSize" layout="total, prev, pager, next" :total="logPagination.total"></el-pagination>
+                    </div>
+                </div></el-tab-pane>
+            </el-tabs>
+        </div>
+    </div>
+
+    <!-- Dialogs -->
+    <el-dialog title="发布提示词模板新版本" :visible.sync="promptDialogVisible" width="720px">
+        <el-form label-width="96px">
+            <el-form-item label="模板编码"><el-input v-model="promptForm.code" placeholder="如 AI_HEALTH_CHAT"></el-input></el-form-item>
+            <el-form-item label="名称"><el-input v-model="promptForm.name"></el-input></el-form-item>
+            <el-form-item label="适用场景"><el-input v-model="promptForm.scene"></el-input></el-form-item>
+            <el-form-item label="发布状态">
+                <el-select v-model="promptForm.status" style="width: 220px;">
+                    <el-option label="ACTIVE（立即生效）" value="ACTIVE"></el-option>
+                    <el-option label="DRAFT（保存草稿）" value="DRAFT"></el-option>
+                    <el-option label="ARCHIVED（归档停用）" value="ARCHIVED"></el-option>
+                </el-select>
+            </el-form-item>
+            <el-form-item label="变更说明"><el-input v-model="promptForm.changeNote"></el-input></el-form-item>
+            <el-form-item label="System 模板"><el-input type="textarea" :rows="4" v-model="promptForm.systemTpl"></el-input></el-form-item>
+            <el-form-item label="User 模板"><el-input type="textarea" :rows="4" v-model="promptForm.userTpl"></el-input></el-form-item>
+        </el-form>
+        <div slot="footer" class="dialog-footer">
+            <el-button @click="promptDialogVisible=false">取消</el-button>
+            <el-button type="primary" @click="savePrompt">发布新版本</el-button>
+        </div>
+    </el-dialog>
+
+    <el-dialog :title="'版本历史与回滚：' + versionTemplateCode" :visible.sync="versionDialogVisible" width="840px">
+        <el-table :data="versionRows" stripe style="width: 100%;">
+            <el-table-column label="版本" width="76"><template slot-scope="scope"><el-tag size="mini">v{{ scope.row.version }}</el-tag></template></el-table-column>
+            <el-table-column label="状态" width="96">
+                <template slot-scope="scope">
+                    <el-tag size="mini" type="success" v-if="scope.row.status==='ACTIVE'">ACTIVE</el-tag>
+                    <el-tag size="mini" type="warning" v-else-if="scope.row.status==='DRAFT'">DRAFT</el-tag>
+                    <el-tag size="mini" type="info" v-else>ARCHIVED</el-tag>
+                </template>
+            </el-table-column>
+            <el-table-column prop="changeNote" label="变更说明" min-width="180" show-overflow-tooltip></el-table-column>
+            <el-table-column prop="publishedBy" label="发布人" width="96"></el-table-column>
+            <el-table-column prop="publishedTime" label="发布时间" width="155"></el-table-column>
+            <el-table-column label="操作" width="115">
+                <template slot-scope="scope"><el-button type="warning" size="mini" :disabled="scope.row.status==='ACTIVE'" @click="rollbackToVersion(scope.row)">回滚此版</el-button></template>
+            </el-table-column>
+        </el-table>
+        <div slot="footer" class="dialog-footer"><el-button @click="versionDialogVisible=false">关闭</el-button></div>
+    </el-dialog>
+
+    <el-dialog :title="kbForm.id ? '编辑医学知识切片' : '新增医学知识切片'" :visible.sync="kbDialogVisible" width="700px">
+        <el-form label-width="96px">
+            <el-form-item label="文档编码"><el-input v-model.trim="kbForm.docCode" placeholder="如 KB_GLUCOSE_01"></el-input></el-form-item>
+            <el-form-item label="知识标题"><el-input v-model.trim="kbForm.title"></el-input></el-form-item>
+            <el-form-item label="医学分类"><el-input v-model.trim="kbForm.category"></el-input></el-form-item>
+            <el-form-item label="指标标签"><el-input v-model.trim="kbForm.indicatorTags" placeholder="逗号分隔"></el-input></el-form-item>
+            <el-form-item label="权威出处"><el-input v-model.trim="kbForm.sourceName"></el-input></el-form-item>
+            <el-form-item label="科普正文"><el-input type="textarea" :rows="5" v-model="kbForm.content"></el-input></el-form-item>
+            <el-form-item label="启用状态"><el-switch v-model="kbEnabledBool"></el-switch></el-form-item>
+        </el-form>
+        <div slot="footer" class="dialog-footer">
+            <el-button @click="kbDialogVisible=false">取消</el-button>
+            <el-button type="primary" @click="saveKb">保存切片</el-button>
+        </div>
+    </el-dialog>
+
+    <el-dialog :title="sensitiveForm.id ? '编辑敏感词' : '新增敏感词'" :visible.sync="sensitiveDialogVisible" width="500px">
+        <el-form label-width="86px">
+            <el-form-item label="敏感词"><el-input v-model.trim="sensitiveForm.word"></el-input></el-form-item>
+            <el-form-item label="处理策略">
+                <el-select v-model="sensitiveForm.level" style="width:100%;">
+                    <el-option label="BLOCK（拦截）" value="BLOCK"></el-option>
+                    <el-option label="MASK（脱敏）" value="MASK"></el-option>
+                </el-select>
+            </el-form-item>
+            <el-form-item label="启用"><el-switch v-model="sensitiveEnabledBool"></el-switch></el-form-item>
+        </el-form>
+        <div slot="footer" class="dialog-footer">
+            <el-button @click="sensitiveDialogVisible=false">取消</el-button>
+            <el-button type="primary" @click="saveSensitive">保存</el-button>
+        </div>
+    </el-dialog>
+
+    <el-dialog title="AI 调用全链路审计详情" :visible.sync="logDialogVisible" width="840px">
+        <el-form label-width="104px">
+            <el-form-item label="TraceId"><el-input :value="logDetail.traceId || '-'" readonly class="mono"></el-input></el-form-item>
+            <el-row :gutter="10">
+                <el-col :span="8"><el-form-item label="场景"><el-input v-model="logDetail.scene" readonly></el-input></el-form-item></el-col>
+                <el-col :span="8"><el-form-item label="模板/版本"><el-input :value="(logDetail.templateCode||'-') + ' v' + (logDetail.promptVersion||1)" readonly></el-input></el-form-item></el-col>
+                <el-col :span="8"><el-form-item label="护栏动作"><el-input v-model="logDetail.guardrailAction" readonly></el-input></el-form-item></el-col>
+            </el-row>
+            <el-row :gutter="10">
+                <el-col :span="8"><el-form-item label="提供方"><el-input v-model="logDetail.providerName" readonly></el-input></el-form-item></el-col>
+                <el-col :span="8"><el-form-item label="耗时(ms)"><el-input :value="logDetail.latencyMs || logDetail.durationMs || 0" readonly></el-input></el-form-item></el-col>
+                <el-col :span="8"><el-form-item label="Tokens(P/C)"><el-input :value="(logDetail.promptTokens||0) + ' / ' + (logDetail.completionTokens||0)" readonly></el-input></el-form-item></el-col>
+            </el-row>
+            <el-form-item label="请求文本"><el-input type="textarea" :rows="4" v-model="logDetail.requestText" readonly></el-input></el-form-item>
+            <el-form-item label="响应文本"><el-input type="textarea" :rows="4" v-model="logDetail.responseText" readonly></el-input></el-form-item>
+        </el-form>
+        <div slot="footer" class="dialog-footer"><el-button type="primary" @click="logDialogVisible=false">关闭</el-button></div>
+    </el-dialog>
+</div>
+
+<script src="../js/vue.js"></script>
+<script src="../plugins/elementui/index.js"></script>
+<script src="../plugins/echarts/echarts.js"></script>
+<script type="text/javascript" src="../js/jquery.min.js"></script>
+<script src="../js/axios-0.18.0.js"></script>
+<script src="../js/healthmobile.js"></script>
+<script>
+    if (window.self !== window.top && document.body) document.body.classList.add('in-iframe');
+    new Vue({
+        el: '#app',
+        data: {
+            activeTab: 'dashboard',
+            loadingStats: false,
+            statsDays: 7,
+            stats: {},
+            trendChart: null,
+            distChart: null,
+
+            promptFilters: { keyword: '', enabled: null, scene: '' },
+            promptPagination: { currentPage: 1, pageSize: 10, total: 0 },
+            promptRows: [],
+            promptDialogVisible: false,
+            promptForm: { id: null, code: '', name: '', scene: 'HEALTH_CHAT', status: 'ACTIVE', changeNote: '', systemTpl: '', userTpl: '', enabled: 1 },
+
+            versionDialogVisible: false,
+            versionTemplateCode: '',
+            versionRows: [],
+
+            kbFilters: { keyword: '', category: '', enabled: null },
+            kbPagination: { currentPage: 1, pageSize: 10, total: 0 },
+            kbRows: [],
+            kbDialogVisible: false,
+            kbForm: { id: null, docCode: '', title: '', category: '', indicatorTags: '', sourceName: '', content: '', enabled: 1 },
+
+            sensitiveFilters: { keyword: '', enabled: null, level: '' },
+            sensitivePagination: { currentPage: 1, pageSize: 10, total: 0 },
+            sensitiveRows: [],
+            sensitiveDialogVisible: false,
+            sensitiveForm: { id: null, word: '', level: 'BLOCK', enabled: 1 },
+
+            logFilters: { traceId: '', scene: '', templateCode: '', status: '' },
+            logPagination: { currentPage: 1, pageSize: 10, total: 0 },
+            logRows: [],
+            logDialogVisible: false,
+            logDetail: {}
+        },
+        computed: {
+            sensitiveEnabledBool: {
+                get: function () { return this.sensitiveForm.enabled === 1; },
+                set: function (v) { this.sensitiveForm.enabled = v ? 1 : 0; }
+            },
+            kbEnabledBool: {
+                get: function () { return this.kbForm.enabled === 1; },
+                set: function (v) { this.kbForm.enabled = v ? 1 : 0; }
+            },
+            dailyBudget: function () { return (this.stats && this.stats.dailyBudget) || {}; },
+            budgetPercent: function () {
+                var pct = Number(this.dailyBudget.usagePercent || 0);
+                return (isNaN(pct) || pct < 0) ? 0 : Math.min(100, Math.round(pct * 10) / 10);
+            },
+            budgetStatusLabel: function () {
+                var st = this.dailyBudget.status || 'ALLOW';
+                if (st === 'HARD_LIMIT_LOCAL_FALLBACK') return '硬上限本地降级';
+                if (st === 'SOFT_DEGRADE') return '软阈值降级';
+                return '预算正常（ALLOW）';
+            },
+            budgetTagType: function () {
+                var st = this.dailyBudget.status || 'ALLOW';
+                if (st === 'HARD_LIMIT_LOCAL_FALLBACK') return 'danger';
+                if (st === 'SOFT_DEGRADE') return 'warning';
+                return 'success';
+            },
+            budgetBarClass: function () {
+                var st = this.dailyBudget.status || 'ALLOW';
+                if (st === 'HARD_LIMIT_LOCAL_FALLBACK' || this.budgetPercent >= 95) return 'is-danger';
+                if (st === 'SOFT_DEGRADE' || this.budgetPercent >= 75) return 'is-warn';
+                return '';
+            },
+            circuitBreakers: function () {
+                return (this.stats && Array.isArray(this.stats.circuitBreakers)) ? this.stats.circuitBreakers : [];
+            }
+        },
+        mounted: function () {
+            window.addEventListener('resize', this.resizeCharts);
+            this.loadStats();
+            this.loadPrompts(1);
+            this.loadKb(1);
+            this.loadSensitive(1);
+            this.loadLogs(1);
+        },
+        beforeDestroy: function () {
+            window.removeEventListener('resize', this.resizeCharts);
+        },
+        methods: {
+            formatCost: function (val) {
+                var num = Number(val || 0);
+                return isNaN(num) ? '0.0000' : num.toFixed(4);
+            },
+            cbTagType: function (state) {
+                if (state === 'OPEN') return 'danger';
+                if (state === 'HALF_OPEN') return 'warning';
+                return 'success';
+            },
+            resizeCharts: function () {
+                if (this.trendChart) this.trendChart.resize();
+                if (this.distChart) this.distChart.resize();
+            },
+            renderCharts: function () {
+                if (typeof echarts === 'undefined') return;
+                var trendEl = document.getElementById('govTrendChart');
+                var distEl = document.getElementById('govDistChart');
+                if (trendEl) {
+                    if (!this.trendChart) this.trendChart = echarts.init(trendEl);
+                    var rows = (this.stats && this.stats.dailyTrend) || [];
+                    var dates = rows.map(function (r) { return r.date; });
+                    var totals = rows.map(function (r) { return r.total || 0; });
+                    var successes = rows.map(function (r) { return r.success || 0; });
+                    var blockeds = rows.map(function (r) { return r.blocked || 0; });
+                    this.trendChart.setOption({
+                        tooltip: { trigger: 'axis', backgroundColor: '#0a162c', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12 } },
+                        legend: { top: 0, right: 8, icon: 'roundRect', itemWidth: 10, itemHeight: 10, textStyle: { color: '#475569', fontSize: 12 } },
+                        grid: { left: 42, right: 16, top: 36, bottom: 26 },
+                        xAxis: { type: 'category', data: dates.length ? dates : ['暂无'], axisLine: { lineStyle: { color: '#e2e8f0' } }, axisTick: { show: false }, axisLabel: { color: '#64748b' } },
+                        yAxis: { type: 'value', splitLine: { lineStyle: { color: '#eef2f9', type: 'dashed' } }, axisLabel: { color: '#64748b' } },
+                        series: [
+                            { name: '总调用', type: 'bar', barMaxWidth: 26, showBackground: true, backgroundStyle: { color: 'rgba(226, 232, 240, 0.35)', borderRadius: [7, 7, 0, 0] }, data: totals.length ? totals : [0], itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#3b5be8' }, { offset: 1, color: '#20389e' }]), borderRadius: [7, 7, 0, 0] } },
+                            { name: '成功通过', type: 'bar', barMaxWidth: 26, data: successes.length ? successes : [0], itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#14b8a6' }, { offset: 1, color: '#0d9488' }]), borderRadius: [7, 7, 0, 0] } },
+                            { name: '护栏拦截', type: 'bar', barMaxWidth: 26, data: blockeds.length ? blockeds : [0], itemStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: '#f59e0b' }, { offset: 1, color: '#d97706' }]), borderRadius: [7, 7, 0, 0] } }
+                        ]
+                    }, true);
+                }
+                if (distEl) {
+                    if (!this.distChart) this.distChart = echarts.init(distEl);
+                    var gd = (this.stats && this.stats.guardrailDistribution) || {};
+                    var palette = { PASS: '#0d9488', OUTPUT_BLOCKED: '#be123c', INPUT_BLOCKED: '#d97706', INPUT_MASKED: '#5b45d8' };
+                    var pieData = Object.keys(gd).map(function (k) {
+                        return { name: k, value: gd[k], itemStyle: { color: palette[k] || '#2b4acb' } };
+                    });
+                    if (!pieData.length) pieData = [{ name: 'PASS', value: 1, itemStyle: { color: '#e2e8f0' } }];
+                    this.distChart.setOption({
+                        tooltip: { trigger: 'item', backgroundColor: '#0a162c', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12 }, formatter: '{b}: {c} ({d}%)' },
+                        legend: { bottom: 0, icon: 'circle', itemWidth: 9, itemHeight: 9, textStyle: { color: '#475569', fontSize: 12 } },
+                        series: [{
+                            name: '护栏分布',
+                            type: 'pie',
+                            radius: ['54%', '76%'],
+                            center: ['50%', '43%'],
+                            itemStyle: { borderRadius: 7, borderColor: '#fff', borderWidth: 3 },
+                            label: { show: false },
+                            data: pieData
+                        }]
+                    }, true);
+                }
+            },
+            onTabChange: function (tab) {
+                var vm = this;
+                if (tab.name === 'dashboard') { this.loadStats(); this.$nextTick(function () { vm.resizeCharts(); }); }
+                if (tab.name === 'prompt') this.loadPrompts(1);
+                if (tab.name === 'kb') this.loadKb(1);
+                if (tab.name === 'sensitive') this.loadSensitive(1);
+                if (tab.name === 'audit') this.loadLogs(1);
+            },
+            loadStats: function () {
+                var that = this;
+                that.loadingStats = true;
+                axios.get('/ai/governance/stats', { params: { days: that.statsDays } }).then(function (res) {
+                    if (res.data && res.data.flag) {
+                        that.stats = res.data.data || {};
+                        that.$nextTick(function () { that.renderCharts(); });
+                    }
+                }).finally(function () { that.loadingStats = false; });
+            },
+            loadPrompts: function (page) {
+                var that = this;
+                that.promptPagination.currentPage = page;
+                axios.get('/ai/governance/prompt/list', { params: { page: page, pageSize: that.promptPagination.pageSize, keyword: that.promptFilters.keyword, enabled: that.promptFilters.enabled, scene: that.promptFilters.scene } }).then(function (res) {
+                    if (res.data && res.data.flag) {
+                        that.promptRows = res.data.data.rows || [];
+                        that.promptPagination.total = res.data.data.total || 0;
+                    }
+                });
+            },
+            openPromptDialog: function () {
+                this.promptForm = { id: null, code: '', name: '', scene: 'HEALTH_CHAT', status: 'ACTIVE', changeNote: '', systemTpl: '', userTpl: '', enabled: 1 };
+                this.promptDialogVisible = true;
+            },
+            editPrompt: function (row) { this.promptForm = Object.assign({ status: 'ACTIVE', changeNote: '' }, row); this.promptDialogVisible = true; },
+            savePrompt: function () {
+                var that = this;
+                this.promptForm.enabled = this.promptForm.status === 'ACTIVE' ? 1 : 0;
+                axios.post('/ai/governance/prompt/save', this.promptForm).then(function (res) {
+                    that.$message({ type: res.data.flag ? 'success' : 'error', message: res.data.message });
+                    if (res.data.flag) { that.promptDialogVisible = false; that.loadPrompts(1); }
+                });
+            },
+            openVersionDialog: function (row) {
+                var that = this;
+                that.versionTemplateCode = row.code;
+                axios.get('/ai/governance/prompt/versions', { params: { code: row.code } }).then(function (res) {
+                    if (res.data && res.data.flag) { that.versionRows = res.data.data || []; that.versionDialogVisible = true; }
+                });
+            },
+            rollbackToVersion: function (verRow) {
+                var that = this;
+                this.$confirm('确认将模板 ' + verRow.templateCode + ' 回滚至 v' + verRow.version + '？', '确认回滚', { type: 'warning' }).then(function () {
+                    axios.post('/ai/governance/prompt/rollback', { code: verRow.templateCode, version: verRow.version, changeNote: '一键回滚至 v' + verRow.version }).then(function (res) {
+                        that.$message({ type: res.data.flag ? 'success' : 'error', message: res.data.message });
+                        if (res.data.flag) { that.openVersionDialog({ code: verRow.templateCode }); that.loadPrompts(1); }
+                    });
+                });
+            },
+            deletePrompt: function (row) {
+                var that = this;
+                this.$confirm('确认删除模板 ' + row.code + '？', '删除确认', { type: 'warning' }).then(function () {
+                    axios.get('/ai/governance/prompt/delete', { params: { id: row.id } }).then(function (res) {
+                        that.$message({ type: res.data.flag ? 'success' : 'error', message: res.data.message });
+                        if (res.data.flag) that.loadPrompts(1);
+                    });
+                });
+            },
+            loadKb: function (page) {
+                var that = this;
+                that.kbPagination.currentPage = page;
+                axios.get('/ai/governance/kb/list', { params: { page: page, pageSize: that.kbPagination.pageSize, keyword: that.kbFilters.keyword, category: that.kbFilters.category, enabled: that.kbFilters.enabled } }).then(function (res) {
+                    if (res.data && res.data.flag) {
+                        that.kbRows = (res.data.data && res.data.data.rows) ? res.data.data.rows : [];
+                        that.kbPagination.total = (res.data.data && res.data.data.total) ? res.data.data.total : 0;
+                    }
+                });
+            },
+            openKbDialog: function () { this.kbForm = { id: null, docCode: '', title: '', category: '', indicatorTags: '', sourceName: '', content: '', enabled: 1 }; this.kbDialogVisible = true; },
+            editKb: function (row) { this.kbForm = Object.assign({ enabled: 1 }, row); this.kbDialogVisible = true; },
+            saveKb: function () {
+                var that = this;
+                if (!this.kbForm.title || !this.kbForm.content) { this.$message.error('请填写知识标题与科普正文'); return; }
+                axios.post('/ai/governance/kb/save', this.kbForm).then(function (res) {
+                    that.$message({ type: res.data.flag ? 'success' : 'error', message: res.data.message });
+                    if (res.data.flag) { that.kbDialogVisible = false; that.loadKb(1); }
+                });
+            },
+            deleteKb: function (row) {
+                var that = this;
+                this.$confirm('确认删除知识切片「' + row.title + '」？', '删除确认', { type: 'warning' }).then(function () {
+                    axios.get('/ai/governance/kb/delete', { params: { id: row.id } }).then(function (res) {
+                        that.$message({ type: res.data.flag ? 'success' : 'error', message: res.data.message });
+                        if (res.data.flag) that.loadKb(1);
+                    });
+                });
+            },
+            filterByTraceId: function (traceId) { this.logFilters.traceId = traceId || ''; this.loadLogs(1); },
+            clearTraceFilter: function () { this.logFilters.traceId = ''; this.loadLogs(1); },
+            loadLogs: function (page) {
+                var that = this;
+                that.logPagination.currentPage = page;
+                axios.get('/ai/governance/log/list', { params: { page: page, pageSize: that.logPagination.pageSize, traceId: that.logFilters.traceId, scene: that.logFilters.scene, templateCode: that.logFilters.templateCode, status: that.logFilters.status } }).then(function (res) {
+                    if (res.data && res.data.flag) {
+                        that.logRows = (res.data.data && res.data.data.rows) ? res.data.data.rows : [];
+                        that.logPagination.total = (res.data.data && res.data.data.total) ? res.data.data.total : 0;
+                    }
+                });
+            },
+            openLogDetail: function (row) {
+                var that = this;
+                if (!row || !row.id) return;
+                axios.get('/ai/governance/log/detail', { params: { id: row.id } }).then(function (res) {
+                    if (res.data && res.data.flag) { that.logDetail = res.data.data || {}; that.logDialogVisible = true; }
+                });
+            },
+            loadSensitive: function (page) {
+                var that = this;
+                that.sensitivePagination.currentPage = page;
+                axios.get('/ai/governance/sensitive/list', { params: { page: page, pageSize: that.sensitivePagination.pageSize, keyword: that.sensitiveFilters.keyword, enabled: that.sensitiveFilters.enabled, level: that.sensitiveFilters.level } }).then(function (res) {
+                    if (res.data && res.data.flag) {
+                        that.sensitiveRows = res.data.data.rows || [];
+                        that.sensitivePagination.total = res.data.data.total || 0;
+                    }
+                });
+            },
+            openSensitiveDialog: function () { this.sensitiveForm = { id: null, word: '', level: 'BLOCK', enabled: 1 }; this.sensitiveDialogVisible = true; },
+            editSensitive: function (row) { this.sensitiveForm = Object.assign({}, row); this.sensitiveDialogVisible = true; },
+            saveSensitive: function () {
+                var that = this;
+                axios.post('/ai/governance/sensitive/save', this.sensitiveForm).then(function (res) {
+                    that.$message({ type: res.data.flag ? 'success' : 'error', message: res.data.message });
+                    if (res.data.flag) { that.sensitiveDialogVisible = false; that.loadSensitive(1); }
+                });
+            },
+            deleteSensitive: function (row) {
+                var that = this;
+                this.$confirm('确认删除敏感词「' + row.word + '」？', '删除确认', { type: 'warning' }).then(function () {
+                    axios.get('/ai/governance/sensitive/delete', { params: { id: row.id } }).then(function (res) {
+                        that.$message({ type: res.data.flag ? 'success' : 'error', message: res.data.message });
+                        if (res.data.flag) that.loadSensitive(1);
+                    });
+                });
+            }
+        }
+    });
+</script>
+</body>
+</html>

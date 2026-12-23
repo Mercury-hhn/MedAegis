@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <!-- 上述3个meta标签*必须*放在最前面，任何其他内容都*必须*跟随其后！ -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="description" content="">
+    <meta name="author" content="">
+    <link rel="icon" href="../img/asset-favico.ico">
+    <title>自主选择检查项</title>
+    <link rel="stylesheet" href="../plugins/elementui/index.css"/>
+    <script src="../plugins/jquery/dist/jquery.min.js"></script>
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/datapicker/datePicker.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+    <script src="../plugins/elementui/index.js"></script>
+    <script>
+        var id = getUrlParam("id");
+    </script>
+    <style>
+        .app {
+            max-width: inherit;
+        }
+
+        .datatable {
+            width: 100%;
+            height: calc(100vh - 130px);
+        }
+
+        .datatable table {
+            height: 100%;
+        }
+
+        .datatable thead {
+            position: fixed;
+            background: #f3f2f7;
+            width: 100%;
+        }
+
+        .datatable tr {
+            width: 100%;
+        }
+
+        .datatable tbody {
+            padding-top: 30px;
+            display: block;
+            height: 100%;
+            overflow-y: scroll;
+            box-sizing: border-box;
+        }
+
+        .datatable td {
+            text-align: center;
+            color: rgba(100, 100, 100, 1);
+        }
+
+        .bottom {
+            height: 70px;
+            width: 100vw;
+            display: flex;
+            align-items: center;
+            padding-left: 30px;
+            font-size: 20px;
+            color: #ff9d3f;
+            font-weight: 600;
+        }
+
+    </style>
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+</head>
+<body data-spy="scroll" data-target="#myNavbar" data-offset="150">
+<div id="app" class="app">
+    <!-- 页面内容 -->
+    <div class="contentBox">
+        <div class="form-info">
+            <table class="datatable">
+                <thead>
+                <tr>
+                    <th style="width: 40vw">名称</th>
+                    <th style="width: 30vw">适用年龄</th>
+                    <th style="width: 30vw">价格</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr v-for="c in tableData">
+                    <td style="width: 40vw"><label :for="c.id">{{c.name}}</label></td>
+                    <td style="width: 30vw"><label :for="c.id">{{c.age}}</label></td>
+                    <td style="width: 30vw"><label :for="c.id">{{c.price}}</label></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <div class="bottom">
+            合计: <span style="margin-left: 10px;">{{ total }} 元</span>
+        </div>
+    </div>
+</div>
+
+<script>
+    var vue = new Vue({
+        el: '#app',
+        data: {
+            member: {},
+            tableData: [
+                {age: 1,
+                name: "asdasd",
+                price: 100}
+            ],
+            checkitemIds: [],
+        },
+        computed: {
+            total() {
+                let t = 0;
+                this.tableData.forEach(item => t += item.price);
+                return t;
+            }
+
+        },
+        methods: {
+            finditem() {
+                axios.post("/checkitem/findItem", this.member).then((res) => {
+                    console.log(res)
+                    if(res.data.flag){
+                        //查询检查项数据成功
+                        this.tableData = res.data.data;
+
+                    }else{
+                        //查询检查项数据失败
+                        this.$message.error(res.data.message);
+                    }
+                });
+            },
+
+            //处理回显后的电话号码，身份证号码，邮箱
+            processCode() {
+                //处理电话号码
+                if (this.member.phoneNumber != null && this.member.phoneNumber.length > 0) {
+                    //把后端返回的电话号码赋值给一个临时变量，防止把回显的数据给改了
+                    let s = "";
+                    s = s + this.member.phoneNumber;
+
+                    //对电话号码进行隐藏处理
+                    this.hidePhoneNumber = s.substr(0, 3) + "****" + s.substr(s.length - 4, s.length - 1);
+                }
+
+                //处理身份证号码
+                if (this.member.idCard != null && this.member.idCard.length > 0) {
+                    //把后端返回的身份证赋值给一个临时变量，防止把回显的数据给改了
+                    let s = "";
+                    s = s + this.member.idCard;
+
+                    //对身份证进行隐藏处理
+                    this.hideIdCard = s.substr(0, 6) + "****" + s.substr(s.length - 4, s.length - 1);
+
+                }
+
+                //处理邮箱
+                if (this.member.email != null && this.member.email.length > 0) {
+                    //把后端返回的邮箱赋值给一个临时变量，防止把回显的数据给改了
+                    let s = "";
+                    s = s + this.member.email;
+
+                    //对邮箱进行隐藏处理
+                    this.hideEmail = s.substr(0, 3) + "****" + s.split("@")[1];
+                }
+            },
+
+        },
+
+        //回显会员信息
+        mounted() {
+            axios.post("/member/playBackMemberMessage").then((response) => {
+                this.member = response.data;
+                console.log(this.member)
+                //对隐私数据进行隐藏处理
+                this.processCode();
+                this.finditem();
+            });
+        }
+    })
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>
+
+
+

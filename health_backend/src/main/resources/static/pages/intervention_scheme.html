@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>体检预约与报告管理系统</title>
+    <meta name="description" content="体检预约与报告管理系统">
+    <meta name="keywords" content="体检预约与报告管理系统">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="stylesheet" href="../plugins/elementui/index.css">
+    <link rel="stylesheet" href="../plugins/font-awesome/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin-theme.css?v=20261223v5">
+    <link rel="stylesheet" href="../css/admin-embedded.css?v=20261223v5">
+    <script>if(window.self!==window.top){document.documentElement.classList.add("in-iframe");}</script>
+</head>
+<body class="hold-transition admin-page">
+<div id="app">
+    <div class="content-header">
+        <h1>干预方案库
+            <small>维护标准化干预模板，供管理师复用</small>
+        </h1>
+        <el-breadcrumb separator-class="el-icon-arrow-right" class="breadcrumb">
+            <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item>健康干预</el-breadcrumb-item>
+            <el-breadcrumb-item>干预方案库</el-breadcrumb-item>
+        </el-breadcrumb>
+    </div>
+    <div class="app-container">
+        <div class="box">
+            <div class="panel">
+                <el-input v-model="pagination.queryString" placeholder="方案标题 / 关键词 / 人群" style="width: 260px;"></el-input>
+                <el-button type="primary" icon="el-icon-search" @click="handleCurrentChange(1)">查询</el-button>
+                <el-button type="success" icon="el-icon-plus" @click="openCreate">新建方案</el-button>
+            </div>
+            <el-table :data="dataList" stripe>
+                <el-table-column type="index" label="序号" width="70"></el-table-column>
+                <el-table-column prop="title" label="方案标题" min-width="180"></el-table-column>
+                <el-table-column prop="keyword" label="关键词" min-width="140"></el-table-column>
+                <el-table-column prop="people" label="适用人群" min-width="140"></el-table-column>
+                <el-table-column prop="goal" label="方案目标" min-width="180"></el-table-column>
+                <el-table-column label="状态" width="110"><template slot-scope="scope"><el-tag type="success" v-if="String(scope.row.statue) === '1'">启用</el-tag><el-tag type="info" v-else>未启用</el-tag></template></el-table-column>
+                <el-table-column prop="remarks" label="备注" min-width="180"></el-table-column>
+                <el-table-column label="操作" width="180" fixed="right"><template slot-scope="scope"><el-button type="primary" size="mini" @click="openEdit(scope.row)">编辑</el-button><el-button type="danger" size="mini" @click="remove(scope.row)">删除</el-button></template></el-table-column>
+            </el-table>
+            <div class="pagination-container">
+                <el-pagination class="pagiantion" @current-change="handleCurrentChange" :current-page="pagination.currentPage" :page-size="pagination.pageSize" layout="total, prev, pager, next, jumper" :total="pagination.total"></el-pagination>
+            </div>
+            <el-dialog :title="dialogMode === 'create' ? '新增干预方案' : '编辑干预方案'" :visible.sync="dialogVisible" width="720px">
+                <el-form label-width="90px">
+                    <el-form-item label="方案标题"><el-input v-model="form.title"></el-input></el-form-item>
+                    <el-form-item label="关键词"><el-input v-model="form.keyword"></el-input></el-form-item>
+                    <el-form-item label="适用人群"><el-input v-model="form.people"></el-input></el-form-item>
+                    <el-form-item label="方案目标"><el-input type="textarea" :rows="3" v-model="form.goal"></el-input></el-form-item>
+                    <el-form-item label="状态"><el-select v-model="form.statue" style="width: 180px;"><el-option label="启用" :value="1"></el-option><el-option label="未启用" :value="2"></el-option></el-select></el-form-item>
+                    <el-form-item label="备注"><el-input type="textarea" :rows="3" v-model="form.remarks"></el-input></el-form-item>
+                </el-form>
+                <span slot="footer" class="dialog-footer"><el-button @click="dialogVisible = false">取消</el-button><el-button type="primary" @click="save">保存</el-button></span>
+            </el-dialog>
+        </div>
+    </div>
+</div>
+<script src="../js/vue.js"></script>
+<script src="../plugins/elementui/index.js"></script>
+<script src="../js/axios-0.18.0.js"></script>
+<script>
+new Vue({
+    el: '#app',
+    data: {
+        pagination: { currentPage: 1, pageSize: 10, total: 0, queryString: '' },
+        dataList: [],
+        dialogVisible: false,
+        dialogMode: 'create',
+        form: { title: '', keyword: '', people: '', goal: '', statue: 1, remarks: '' }
+    },
+    methods: {
+        findPage() {
+            axios.post('/scheme/findPage', { currentPage: this.pagination.currentPage, pageSize: this.pagination.pageSize, queryString: this.pagination.queryString }).then((res) => {
+                this.pagination.total = res.data.total || 0;
+                this.dataList = res.data.rows || [];
+            }).catch(() => this.$message.error('查询失败'));
+        },
+        handleCurrentChange(page) { this.pagination.currentPage = page; this.findPage(); },
+        openCreate() {
+            this.dialogMode = 'create';
+            this.form = { title: '', keyword: '', people: '', goal: '', statue: 1, remarks: '' };
+            this.dialogVisible = true;
+        },
+        openEdit(row) {
+            axios.get('/scheme/findSchemeById', { params: { id: row.id } }).then((res) => {
+                if (res.data && res.data.flag) {
+                    this.dialogMode = 'edit';
+                    this.form = Object.assign({ statue: 1 }, res.data.data || {});
+                    this.dialogVisible = true;
+                } else {
+                    this.$message.error((res.data && res.data.message) || '查询失败');
+                }
+            }).catch(() => this.$message.error('网络异常'));
+        },
+        save() {
+            if (!this.form.title || !this.form.keyword) { this.$message.warning('标题和关键词不能为空'); return; }
+            const url = this.dialogMode === 'create' ? '/scheme/add' : '/scheme/edit';
+            axios.post(url, this.form).then((res) => {
+                if (res.data && res.data.flag) {
+                    this.$message.success(res.data.message || '保存成功');
+                    this.dialogVisible = false;
+                    this.findPage();
+                } else {
+                    this.$message.error((res.data && res.data.message) || '保存失败');
+                }
+            }).catch(() => this.$message.error('网络异常'));
+        },
+        remove(row) {
+            this.$confirm('删除后无法恢复，是否继续？', '提示', { type: 'warning' }).then(() => {
+                axios.get('/scheme/delete', { params: { id: row.id } }).then((res) => {
+                    if (res.data && res.data.flag) {
+                        this.$message.success(res.data.message || '删除成功');
+                        this.findPage();
+                    } else {
+                        this.$message.error((res.data && res.data.message) || '删除失败');
+                    }
+                }).catch(() => this.$message.error('网络异常'));
+            }).catch(() => {});
+        }
+    },
+    mounted() { this.findPage(); }
+});
+</script>
+</body>
+</html>
+

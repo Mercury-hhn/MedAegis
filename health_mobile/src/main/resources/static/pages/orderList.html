@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="description" content="预约记录查询">
+    <link rel="icon" href="../img/asset-favico.ico">
+    <title>预约记录查询</title>
+    <link rel="stylesheet" href="../plugins/elementui/index.css"/>
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <script src="../plugins/jquery/dist/jquery.min.js"></script>
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+    <script src="../plugins/elementui/index.js"></script>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+</head>
+<body class="wb-native-page">
+<div id="app" class="app">
+    <div class="contentBox">
+        <section class="form-info">
+            <div class="panel-eyebrow">筛选条件</div>
+            <h2 class="panel-title">查询预约记录</h2>
+            <p class="panel-subtitle">按日期和套餐名称查询当前会员的预约记录。</p>
+            <form class="info-form" @submit.prevent="findSetmealByIdAndDate">
+                <div class="input-row">
+                    <label for="startDate">起始日期</label>
+                    <input id="startDate" v-model="queryCondition.startDate" type="date" class="input-clear">
+                </div>
+                <div class="input-row">
+                    <label for="endDate">截止日期</label>
+                    <input id="endDate" v-model="queryCondition.endDate" type="date" class="input-clear">
+                </div>
+                <div class="input-row">
+                    <label for="setmealName">套餐名称</label>
+                    <input id="setmealName" v-model.trim="queryCondition.setmealName" type="text" class="input-clear" placeholder="请输入套餐名称">
+                </div>
+                <button type="submit" class="primary-cta">查询</button>
+            </form>
+        </section>
+
+        <section class="list-column1">
+            <div class="panel-eyebrow">记录列表</div>
+            <h2 class="panel-title">预约记录</h2>
+            <p class="panel-subtitle">查看套餐信息、预约日期和当前处理状态。</p>
+            <ul class="list" v-if="orderAndSetmealList.length">
+                <li class="list-item" v-for="order in orderAndSetmealList" :key="order.orderId">
+                    <a class="link-page" :href="'order_detail.html?orderId=' + order.orderId">
+                        <img class="img-object" :src="coverOf(order.setmealImg)" alt="套餐图片">
+                        <div class="item-body">
+                            <h4 class="ellipsis item-title">{{ order.setmealName }}</h4>
+                            <p class="ellipsis-more item-desc">{{ order.setmealRemark }}</p>
+                            <p class="item-keywords">
+                                <span>{{ order.setmealSex == '0' ? '性别不限' : order.setmealSex == '1' ? '男性' : '女性' }}</span>
+                                <span>适用年龄：{{ order.setmealAge }} 岁</span>
+                                <span>价格：{{ order.setmealPrice }} 元</span>
+                            </p>
+                            <p>预约日期：{{ order.orderDate }}</p>
+                            <p>处理状态：{{ order.orderStatus }}</p>
+                            <p v-if="order.rescheduleCount">改期次数：{{ order.rescheduleCount }}</p>
+                        </div>
+                    </a>
+                </li>
+            </ul>
+            <div class="system-note" v-else>当前账号暂无预约记录。</div>
+        </section>
+    </div>
+</div>
+<script>
+new Vue({
+    el: '#app',
+    data: {
+        orderAndSetmealList: [],
+        queryCondition: {}
+    },
+    methods: {
+        coverOf: function (img) {
+            return '/images/' + (img ? img : 'nopicture.jpg');
+        },
+        findSetmealByIdAndDate: function () {
+            var vm = this;
+            axios.post('/order/findSetmealByIdAndDate', this.queryCondition).then(function (response) {
+                if (response.data.flag) {
+                    vm.orderAndSetmealList = response.data.data || [];
+                    vm.$message({ type: 'success', message: response.data.message || '查询完成' });
+                } else {
+                    vm.$message.error(response.data.message || '查询失败');
+                }
+            });
+        },
+        loadOrders: function () {
+            var vm = this;
+            axios.post('/order/findAll4OrderAndSetmeal').then(function (response) {
+                if (response.data.flag) {
+                    vm.orderAndSetmealList = response.data.data || [];
+                } else {
+                    vm.$message.error(response.data.message || '查询失败');
+                }
+            });
+        }
+    },
+    mounted: function () {
+        this.loadOrders();
+    }
+});
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>
+
+
+

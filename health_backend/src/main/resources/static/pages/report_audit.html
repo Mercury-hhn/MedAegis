@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>体检预约与报告管理系统</title>
+    <meta name="description" content="体检预约与报告管理系统">
+    <meta name="keywords" content="体检预约与报告管理系统">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="stylesheet" href="../plugins/elementui/index.css">
+    <link rel="stylesheet" href="../plugins/font-awesome/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin-theme.css?v=20261223v5">
+    <link rel="stylesheet" href="../css/admin-embedded.css?v=20261223v5">
+    <style>
+        .panel { display:flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+        .hint { color: #6b7280; font-size: 12px; margin-top: 6px; }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    </style>
+    <script>if(window.self!==window.top){document.documentElement.classList.add("in-iframe");}</script>
+</head>
+<body class="hold-transition admin-page">
+<div id="app">
+    <div class="content-header">
+        <h1>报告管理
+            <small>审核 / 签名 / 留痕</small>
+        </h1>
+        <el-breadcrumb separator-class="el-icon-arrow-right" class="breadcrumb">
+            <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item>报告管理</el-breadcrumb-item>
+            <el-breadcrumb-item>审核与留痕</el-breadcrumb-item>
+        </el-breadcrumb>
+    </div>
+
+    <div class="app-container">
+        <div class="box">
+            <div class="panel">
+                <el-select v-model="filters.auditStatus" placeholder="审核状态" style="width: 140px;">
+                    <el-option label="全部" value=""></el-option>
+                    <el-option label="待审核" value="PENDING"></el-option>
+                    <el-option label="已通过" value="APPROVED"></el-option>
+                    <el-option label="已驳回" value="REJECTED"></el-option>
+                </el-select>
+                <el-select v-model="filters.reportStatus" placeholder="报告状态" style="width: 140px;">
+                    <el-option label="全部" value=""></el-option>
+                    <el-option label="GENERATED" value="GENERATED"></el-option>
+                    <el-option label="PUBLISHED" value="PUBLISHED"></el-option>
+                    <el-option label="INVALID" value="INVALID"></el-option>
+                    <el-option label="RESENT" value="RESENT"></el-option>
+                </el-select>
+                <el-date-picker
+                        v-model="filters.dateRange"
+                        type="daterange"
+                        range-separator="至"
+                        start-placeholder="开始日期"
+                        end-placeholder="结束日期"
+                        value-format="yyyy-MM-dd">
+                </el-date-picker>
+                <el-input v-model="filters.keyword" placeholder="报告号/关键指标/异常摘要" style="width: 280px;"></el-input>
+                <el-button type="primary" icon="el-icon-search" @click="load">查询</el-button>
+            </div>
+            <div class="hint">说明：生成报告后默认进入“待审核”。审核通过将发布报告并生成随访任务（中/高风险）。PDF 预览会打水印并记录访问日志。</div>
+
+            <el-table :data="rows" stripe style="width: 100%; margin-top: 12px;">
+                <el-table-column prop="reportNo" label="报告号" width="180">
+                    <template slot-scope="scope"><span class="mono">{{scope.row.reportNo}}</span></template>
+                </el-table-column>
+                <el-table-column prop="reportDate" label="日期" width="110"></el-table-column>
+                <el-table-column prop="institutionName" label="机构" min-width="140"></el-table-column>
+                <el-table-column prop="riskLevel" label="风险" width="90"></el-table-column>
+                <el-table-column label="异常/总数" width="110">
+                    <template slot-scope="scope">{{scope.row.abnormalCount || 0}}/{{scope.row.indicatorCount || 0}}</template>
+                </el-table-column>
+                <el-table-column prop="reportStatus" label="报告状态" width="110"></el-table-column>
+                <el-table-column prop="auditStatus" label="审核状态" width="100">
+                    <template slot-scope="scope">
+                        <el-tag type="warning" v-if="!scope.row.auditStatus || scope.row.auditStatus==='PENDING'">待审核</el-tag>
+                        <el-tag type="success" v-else-if="scope.row.auditStatus==='APPROVED'">已通过</el-tag>
+                        <el-tag type="danger" v-else-if="scope.row.auditStatus==='REJECTED'">已驳回</el-tag>
+                        <el-tag v-else>{{scope.row.auditStatus}}</el-tag>
+                    </template>
+                </el-table-column>
+                <el-table-column prop="auditor" label="审核人" width="120"></el-table-column>
+                <el-table-column prop="signature" label="签名" width="120"></el-table-column>
+                <el-table-column prop="auditTime" label="审核时间" width="180"></el-table-column>
+                <el-table-column label="操作" width="340" fixed="right">
+                    <template slot-scope="scope">
+                        <el-button size="mini" type="success"
+                                   :disabled="scope.row.auditStatus==='APPROVED'"
+                                   @click="openApprove(scope.row)">通过</el-button>
+                        <el-button size="mini" type="danger" @click="openReject(scope.row)">驳回</el-button>
+                        <el-button size="mini" type="primary" @click="openPdf(scope.row, 0)">PDF预览</el-button>
+                        <el-button size="mini" type="warning" @click="openPdf(scope.row, 1)">下载</el-button>
+                        <el-button size="mini" type="info" @click="openLogs(scope.row)">留痕</el-button>
+                    </template>
+                </el-table-column>
+            </el-table>
+
+            <el-dialog title="审核通过" :visible.sync="approveDialog.visible" width="40%">
+                <el-form label-width="80px">
+                    <el-form-item label="签名">
+                        <el-input v-model="approveDialog.signature" placeholder="默认使用当前登录用户名"></el-input>
+                    </el-form-item>
+                    <el-form-item label="备注">
+                        <el-input type="textarea" :rows="3" v-model="approveDialog.remark" placeholder="可选：审核说明"></el-input>
+                    </el-form-item>
+                </el-form>
+                <span slot="footer" class="dialog-footer">
+                    <el-button @click="approveDialog.visible=false">取消</el-button>
+                    <el-button type="primary" @click="submitApprove">确定</el-button>
+                </span>
+            </el-dialog>
+
+            <el-dialog title="驳回" :visible.sync="rejectDialog.visible" width="40%">
+                <el-form label-width="80px">
+                    <el-form-item label="原因">
+                        <el-input type="textarea" :rows="3" v-model="rejectDialog.remark" placeholder="必填：驳回原因"></el-input>
+                    </el-form-item>
+                </el-form>
+                <span slot="footer" class="dialog-footer">
+                    <el-button @click="rejectDialog.visible=false">取消</el-button>
+                    <el-button type="danger" @click="submitReject">驳回</el-button>
+                </span>
+            </el-dialog>
+
+            <el-dialog title="访问/下载留痕" :visible.sync="logsDialog.visible" width="60%">
+                <el-table :data="logsDialog.rows" stripe>
+                    <el-table-column prop="createdTime" label="时间" width="180"></el-table-column>
+                    <el-table-column prop="action" label="动作" width="120"></el-table-column>
+                    <el-table-column prop="channel" label="渠道" width="90"></el-table-column>
+                    <el-table-column prop="role" label="角色" width="90"></el-table-column>
+                    <el-table-column prop="operator" label="操作者" width="140"></el-table-column>
+                    <el-table-column prop="remark" label="备注" min-width="220"></el-table-column>
+                </el-table>
+                <span slot="footer" class="dialog-footer">
+                    <el-button @click="logsDialog.visible=false">关闭</el-button>
+                </span>
+            </el-dialog>
+        </div>
+    </div>
+</div>
+
+<script src="../js/vue.js"></script>
+<script src="../plugins/elementui/index.js"></script>
+<script src="../js/axios-0.18.0.js"></script>
+<script>
+    new Vue({
+        el: '#app',
+        data: {
+            filters: { auditStatus: 'PENDING', reportStatus: 'GENERATED', dateRange: [], keyword: '' },
+            rows: [],
+            approveDialog: { visible: false, reportId: null, signature: '', remark: '' },
+            rejectDialog: { visible: false, reportId: null, remark: '' },
+            logsDialog: { visible: false, reportId: null, rows: [] }
+        },
+        methods: {
+            load() {
+                const startDate = this.filters.dateRange && this.filters.dateRange.length > 0 ? this.filters.dateRange[0] : '';
+                const endDate = this.filters.dateRange && this.filters.dateRange.length > 1 ? this.filters.dateRange[1] : '';
+                axios.get('/report/health/audit/list', { params: {
+                        auditStatus: this.filters.auditStatus || '',
+                        reportStatus: this.filters.reportStatus || '',
+                        startDate, endDate,
+                        keyword: this.filters.keyword || ''
+                    }}).then((res) => {
+                    if (res.data && res.data.flag) {
+                        this.rows = res.data.data || [];
+                    } else {
+                        this.$message.error((res.data && res.data.message) || '查询失败');
+                    }
+                }).catch(() => this.$message.error('网络异常'));
+            },
+            openApprove(row) {
+                this.approveDialog.visible = true;
+                this.approveDialog.reportId = row.reportId;
+                this.approveDialog.signature = row.signature || '';
+                this.approveDialog.remark = '';
+            },
+            submitApprove() {
+                axios.get('/report/health/audit/approve', { params: {
+                        reportId: this.approveDialog.reportId,
+                        signature: this.approveDialog.signature,
+                        remark: this.approveDialog.remark
+                    }}).then((res) => {
+                    if (res.data && res.data.flag) {
+                        this.$message.success('审核通过');
+                        this.approveDialog.visible = false;
+                        this.load();
+                    } else {
+                        this.$message.error((res.data && res.data.message) || '操作失败');
+                    }
+                }).catch(() => this.$message.error('网络异常'));
+            },
+            openReject(row) {
+                this.rejectDialog.visible = true;
+                this.rejectDialog.reportId = row.reportId;
+                this.rejectDialog.remark = '';
+            },
+            submitReject() {
+                if (!this.rejectDialog.remark) {
+                    this.$message.warning('请填写驳回原因');
+                    return;
+                }
+                axios.get('/report/health/audit/reject', { params: {
+                        reportId: this.rejectDialog.reportId,
+                        remark: this.rejectDialog.remark
+                    }}).then((res) => {
+                    if (res.data && res.data.flag) {
+                        this.$message.success('已驳回');
+                        this.rejectDialog.visible = false;
+                        this.load();
+                    } else {
+                        this.$message.error((res.data && res.data.message) || '操作失败');
+                    }
+                }).catch(() => this.$message.error('网络异常'));
+            },
+            openLogs(row) {
+                this.logsDialog.reportId = row.reportId;
+                axios.get('/report/health/accessLogs', { params: { reportId: row.reportId }}).then((res) => {
+                    if (res.data && res.data.flag) {
+                        this.logsDialog.rows = res.data.data || [];
+                        this.logsDialog.visible = true;
+                    } else {
+                        this.$message.error((res.data && res.data.message) || '查询失败');
+                    }
+                }).catch(() => this.$message.error('网络异常'));
+            },
+            openPdf(row, download) {
+                if (!row || !row.reportId) {
+                    this.$message.warning('reportId为空');
+                    return;
+                }
+                const url = '/report/health/pdf?reportId=' + row.reportId + '&download=' + (download ? 1 : 0);
+                window.open(url, '_blank');
+            }
+        },
+        mounted() {
+            this.load();
+        }
+    });
+</script>
+</body>
+</html>
+
+

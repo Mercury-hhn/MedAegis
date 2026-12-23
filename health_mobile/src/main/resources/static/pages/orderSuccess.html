@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="icon" href="../img/asset-favico.ico">
+    <title>预约成功</title>
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+</head>
+<body class="wb-native-page">
+<div id="app" class="wb-system-main wb-assistant-shell">
+    <section class="wb-hero-grid">
+        <section class="wb-hero-panel">
+            <div class="wb-section-head">
+                <div>
+                    <span class="wb-kicker">预约成功</span>
+                    <h1 class="wb-panel-title">预约已提交成功</h1>
+                    <p class="wb-panel-copy">系统已生成预约签到码，到院出示即可核验；建议查看预约详情确认检前空腹与携带证件提醒。</p>
+                </div>
+                <span class="wb-count-chip">{{ detail ? '预约成功' : '加载中' }}</span>
+            </div>
+            <div class="wb-property-grid" style="margin-top: 18px;" v-if="detail">
+                <article class="wb-property-row">
+                    <span>体检人</span>
+                    <strong>{{ detail.patientName || detail.name || '--' }}</strong>
+                </article>
+                <article class="wb-property-row">
+                    <span>预约日期</span>
+                    <strong>{{ formatDate(detail.orderDate) }}</strong>
+                </article>
+                <article class="wb-property-row">
+                    <span>预约时段</span>
+                    <strong>{{ detail.appointmentSlot || '待分配' }}</strong>
+                </article>
+                <article class="wb-property-row">
+                    <span>预约状态</span>
+                    <strong>{{ detail.orderStatus || '未到诊' }}</strong>
+                </article>
+            </div>
+            <div class="wb-card-actions" style="margin-top: 18px;">
+                <a class="wb-button" :href="'/pages/order_detail.html?orderId=' + orderId">查看预约详情</a>
+                <a class="wb-button-secondary" href="/pages/orderList.html">我的预约</a>
+                <a class="wb-button-secondary" href="/pages/consult_center.html">联系健康管理师</a>
+            </div>
+        </section>
+
+        <section class="wb-side-panel" v-if="detail">
+            <article class="wb-data-card">
+                <span class="wb-stat-label">电子签到码</span>
+                <strong>{{ detail.appointmentCode || '--' }}</strong>
+                <p>到院可直接出示预约码完成签到。</p>
+            </article>
+            <article class="wb-data-card">
+                <span class="wb-stat-label">体检机构</span>
+                <strong>{{ detail.addressName || '待确认' }}</strong>
+                <p>{{ detail.addressPhone || '联系电话待补充' }}</p>
+            </article>
+            <article class="wb-data-card">
+                <span class="wb-stat-label">预约套餐</span>
+                <strong>{{ detail.setmealName || '体检套餐' }}</strong>
+                <p>{{ detail.setmealRemark || '详情页可继续查看套餐说明。' }}</p>
+            </article>
+        </section>
+    </section>
+
+    <section class="wb-panel" v-if="detail">
+        <div class="wb-section-head">
+            <div>
+                <span class="wb-kicker">到检清单</span>
+                <h2 class="wb-panel-title">到检提醒清单</h2>
+                <p class="wb-panel-copy">该提醒会在预约详情中继续保留，避免用户只在成功页看到一次。</p>
+            </div>
+        </div>
+        <div class="wb-property-grid">
+            <article class="wb-property-row" v-for="(item, index) in checklist" :key="index">
+                <span>提醒 {{ index + 1 }}</span>
+                <strong>{{ item }}</strong>
+            </article>
+        </div>
+    </section>
+</div>
+<script>
+new Vue({
+    el: '#app',
+    data: {
+        orderId: getUrlParam('orderId'),
+        detail: null
+    },
+    computed: {
+        checklist: function () {
+            if (!this.detail) {
+                return [];
+            }
+            return [
+                '预约到检时间：' + this.formatDate(this.detail.orderDate) + ' ' + (this.detail.appointmentSlot || '请按预约时段到院'),
+                '请在体检前一晚 22:00 后避免进食，保持空腹。',
+                '携带身份证原件，并准备预约码 ' + (this.detail.appointmentCode || '--') + ' 用于签到。',
+                '到检机构：' + (this.detail.addressName || '体检机构') + '，' + (this.detail.detailAddress || '地址待补充'),
+                '联系电话：' + (this.detail.addressPhone || '待补充')
+            ];
+        }
+    },
+    methods: {
+        loadDetail: function () {
+            if (!this.orderId) {
+                return;
+            }
+            axios.post('/order/detail', null, { params: { orderId: this.orderId } }).then((res) => {
+                if (res.data && res.data.flag) {
+                    this.detail = res.data.data || {};
+                } else {
+                    alert((res.data && res.data.message) || '预约详情加载失败');
+                }
+            }).catch(() => {
+                alert('网络异常');
+            });
+        },
+        formatDate: function (value) {
+            return formatLocalDate(value);
+        }
+    },
+    mounted: function () {
+        this.loadDetail();
+    }
+});
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>
+
+
+

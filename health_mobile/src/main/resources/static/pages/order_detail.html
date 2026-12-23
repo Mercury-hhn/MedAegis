@@ -1,0 +1,544 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="icon" href="../img/asset-favico.ico">
+    <title>预约详情</title>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+    <script src="../plugins/healthmobile.js"></script>
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+</head>
+<body class="wb-native-page">
+<div id="app" class="app">
+    <div class="contentBox detail-shell">
+        <section class="page-hero" v-if="detail">
+            <span class="eyebrow">预约进度</span>
+            <h1>{{ detail.setmealName || '预约详情' }}</h1>
+            <p>查看预约码、到检提醒、进度时间轴、健康师建议和满意度评价。</p>
+            <div class="detail-highlight-grid">
+                <div class="detail-highlight">
+                    <strong>{{ detail.patientName || '--' }}</strong>
+                    <span>体检人</span>
+                </div>
+                <div class="detail-highlight">
+                    <strong>{{ detail.appointmentCode || '--' }}</strong>
+                    <span>电子签到码</span>
+                </div>
+                <div class="detail-highlight">
+                    <strong>{{ suggestionStatusText }}</strong>
+                    <span>建议状态</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel-shell message-notice-panel" v-if="notice.text" :class="notice.type === 'error' ? 'wb-feedback-shell is-error' : 'wb-feedback-shell is-success'">
+            <div class="section-title-row">
+                <div>
+                    <h2>{{ notice.type === 'error' ? '当前处理未完成' : '操作已完成' }}</h2>
+                    <p>{{ notice.text }}</p>
+                </div>
+                <button class="secondary-button" @click="clearNotice">关闭提示</button>
+            </div>
+        </section>
+
+        <section class="detail-card" v-if="detail">
+            <div class="section-title-row">
+                <div>
+                    <h2>{{ detail.setmealName || '体检套餐' }}</h2>
+                    <p>{{ detail.setmealRemark || '可继续查看预约机构、时段和后续报告。' }}</p>
+                </div>
+                <span class="status-pill" :class="orderStatusClass">{{ detail.orderStatus || '-' }}</span>
+            </div>
+            <div class="detail-grid">
+                <div class="detail-row-line">
+                    <span class="detail-label">预约日期</span>
+                    <span class="detail-value">{{ formatDate(detail.orderDate) }}</span>
+                </div>
+                <div class="detail-row-line">
+                    <span class="detail-label">预约时段</span>
+                    <span class="detail-value">{{ detail.appointmentSlot || '待分配' }}</span>
+                </div>
+                <div class="detail-row-line">
+                    <span class="detail-label">体检机构</span>
+                    <span class="detail-value">{{ detail.addressName || '待确认' }}</span>
+                </div>
+                <div class="detail-row-line">
+                    <span class="detail-label">机构地址</span>
+                    <span class="detail-value">{{ detail.detailAddress || '待补充' }}</span>
+                </div>
+                <div class="detail-row-line">
+                    <span class="detail-label">联系电话</span>
+                    <span class="detail-value">{{ detail.addressPhone || '待补充' }}</span>
+                </div>
+                <div class="detail-row-line" v-if="detail.patientName">
+                    <span class="detail-label">体检人信息</span>
+                    <span class="detail-value">{{ detail.patientName }}（{{ maskIdCard(detail.patientIdCard) }}）</span>
+                </div>
+                <div class="detail-row-line" v-if="detail.cancelTime">
+                    <span class="detail-label">取消记录</span>
+                    <span class="detail-value">{{ formatDateTime(detail.cancelTime) }} ｜ {{ detail.cancelReason || '未填写原因' }}</span>
+                </div>
+                <div class="detail-row-line" v-if="detail.rescheduleTime">
+                    <span class="detail-label">改期记录</span>
+                    <span class="detail-value">{{ formatDateTime(detail.rescheduleTime) }} ｜ {{ detail.rescheduleReason || '未填写原因' }} ｜ 第 {{ detail.rescheduleCount || 0 }} 次</span>
+                </div>
+            </div>
+            <div class="action-strip" style="margin-top: 14px;">
+                <button class="primary-button warm" v-if="canReschedule" @click="rescheduleOrder" :disabled="submitting">申请改期</button>
+                <button class="primary-button" v-else-if="detail.reportId" @click="openReport">查看报告</button>
+                <button class="primary-button" v-else @click="goConsult">咨询健康管理师</button>
+                <button class="secondary-button" v-if="canReschedule" @click="goConsult">咨询健康管理师</button>
+                <button class="secondary-button" v-else-if="detail.reportId" @click="goConsult">咨询健康管理师</button>
+                <a class="secondary-button wb-button-link" v-else href="/pages/orderList.html">回到预约列表</a>
+            </div>
+            <details class="wb-collapsible-panel" style="margin-top:14px;" v-if="canCancel || detail.reportId">
+                <summary>展开更多预约操作</summary>
+                <div class="action-strip">
+                    <button class="primary-button danger" v-if="canCancel" @click="cancelOrder" :disabled="submitting">取消预约</button>
+                    <button class="secondary-button" v-if="detail.reportId && !canReschedule" @click="openReport">查看报告</button>
+                    <a class="secondary-button wb-button-link" href="/pages/orderList.html">回到预约列表</a>
+                </div>
+            </details>
+        </section>
+
+        <section class="panel-shell" v-if="detail">
+            <div class="section-title-row">
+                <div>
+                    <h2>预约进度时间轴</h2>
+                    <p>把“已预约、待到检、已到诊、已出报告、已解读”串成完整闭环。</p>
+                </div>
+            </div>
+            <div class="wb-timeline">
+                <article class="wb-timeline-item" v-for="item in timelineSteps" :key="item.key">
+                    <div class="wb-timeline-step" :style="{background: item.active ? '#2b4acb' : '#e2e8f0', color: item.active ? '#fff' : '#64748b'}">{{ item.index }}</div>
+                    <div>
+                        <div class="wb-card-kicker">{{ item.label }}</div>
+                        <h3 class="wb-stream-title">{{ item.title }}</h3>
+                        <p>{{ item.desc }}</p>
+                    </div>
+                    <span class="status-pill" :class="item.active ? 'approved' : 'pending'">{{ item.active ? '已达成' : '待完成' }}</span>
+                </article>
+            </div>
+        </section>
+
+        <section class="panel-shell" v-if="detail">
+            <details class="wb-collapsible-panel" :open="detail.orderStatus === '未到诊'">
+                <summary>到检提醒清单（{{ appointmentChecklist.length }} 项）</summary>
+                <div class="section-title-row">
+                    <div>
+                        <h2>到检提醒清单</h2>
+                        <p>签到码、机构地址、联系电话和空腹提醒会在整个预约闭环中持续展示。</p>
+                    </div>
+                </div>
+                <div class="detail-card">
+                    <div class="detail-grid">
+                        <div class="detail-row-line" v-for="(item, index) in appointmentChecklist" :key="index">
+                            <span class="detail-label">提醒 {{ index + 1 }}</span>
+                            <span class="detail-value">{{ item }}</span>
+                        </div>
+                    </div>
+                </div>
+            </details>
+        </section>
+
+        <section class="panel-shell" v-if="detail">
+            <details class="wb-collapsible-panel" :open="detail.suggestionStatus === 'REJECTED'">
+                <summary>健康师建议（{{ suggestionStatusText }}）</summary>
+                <div class="section-title-row">
+                    <div>
+                        <h2>健康师建议</h2>
+                        <p>保留审核状态逻辑，对待审核和驳回态做明确提示。</p>
+                    </div>
+                    <span class="status-pill" :class="suggestionStatusClass">{{ suggestionStatusText }}</span>
+                </div>
+                <div class="detail-card" v-if="isSuggestionApproved">
+                    <div class="detail-grid">
+                        <div class="detail-row-line">
+                            <span class="detail-label">健康师</span>
+                            <span class="detail-value">{{ detail.healthName || '暂无' }}</span>
+                        </div>
+                        <div class="detail-row-line">
+                            <span class="detail-label">建议</span>
+                            <span class="detail-value">{{ detail.suggestion || '暂无' }}</span>
+                        </div>
+                        <div class="detail-row-line">
+                            <span class="detail-label">建议运动</span>
+                            <span class="detail-value">{{ detail.sport || '暂无' }}</span>
+                        </div>
+                        <div class="detail-row-line">
+                            <span class="detail-label">建议饮食</span>
+                            <span class="detail-value">{{ detail.food || '暂无' }}</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="empty-panel" v-else-if="detail.suggestionStatus === 'REJECTED'">
+                    该建议已被驳回，请联系健康师重新提交。<br>
+                    <span v-if="detail.suggestionAuditRemark">驳回原因：{{ detail.suggestionAuditRemark }}</span>
+                </div>
+                <div class="empty-panel" v-else>
+                    建议审核中，通过后可见。
+                </div>
+            </details>
+        </section>
+
+        <section class="panel-shell" v-if="detail" ref="feedbackSection">
+            <details class="wb-collapsible-panel" :open="!!feedback.score">
+                <summary>满意度评价（{{ feedbackSummary.feedbackCount || 0 }} 人评价）</summary>
+                <div class="section-title-row">
+                    <div>
+                        <h2>满意度评价</h2>
+                        <p>支持对预约服务进行 1-5 分评分，并记录留言。</p>
+                    </div>
+                    <span class="count-badge">{{ feedbackSummary.feedbackCount || 0 }} 人评价</span>
+                </div>
+                <div class="detail-card">
+                    <div class="detail-grid">
+                        <div class="detail-row-line">
+                            <span class="detail-label">平均分</span>
+                            <span class="detail-value">{{ feedbackSummary.avgScore || '--' }}</span>
+                        </div>
+                        <div class="detail-row-line">
+                            <span class="detail-label">我的评分</span>
+                            <span class="detail-value">{{ feedback.score || '未评价' }}</span>
+                        </div>
+                    </div>
+                    <div class="action-strip" style="margin-top: 14px;">
+                        <button class="secondary-button" v-for="n in 5" :key="'score-' + n" @click="feedback.score = n" :style="{borderColor: feedback.score === n ? '#2b4acb' : '', color: feedback.score === n ? '#2b4acb' : ''}">
+                            {{ n }} 分
+                        </button>
+                    </div>
+                    <textarea v-model="feedback.comment" rows="3" placeholder="写下你对预约流程、提醒信息或健康师服务的评价" style="margin-top:14px;"></textarea>
+                    <div class="action-strip" style="margin-top: 14px;">
+                        <button class="secondary-button" @click="loadFeedback">刷新评价</button>
+                        <button class="primary-button" @click="saveFeedback" :disabled="savingFeedback || !feedback.score">{{ savingFeedback ? '保存中...' : '保存评价' }}</button>
+                    </div>
+                </div>
+            </details>
+        </section>
+
+        <section class="detail-card" v-if="!detail && !loading">
+            <div class="empty-panel">未找到订单信息</div>
+        </section>
+    </div>
+</div>
+
+<script>
+new Vue({
+    el: '#app',
+    data: {
+        orderId: getUrlParam('orderId'),
+        detail: null,
+        loading: false,
+        submitting: false,
+        feedback: {
+            score: null,
+            comment: ''
+        },
+        feedbackSummary: {},
+        savingFeedback: false,
+        notice: {
+            type: '',
+            text: ''
+        }
+    },
+    computed: {
+        canCancel: function () {
+            if (!this.detail) return false;
+            if (this.detail.orderStatus !== '未到诊') return false;
+            var d = new Date(this.detail.orderDate);
+            if (isNaN(d.getTime())) return false;
+            var today = new Date();
+            today.setHours(0, 0, 0, 0);
+            d.setHours(0, 0, 0, 0);
+            return d >= today;
+        },
+        canReschedule: function () {
+            if (!this.canCancel) return false;
+            var count = this.detail && this.detail.rescheduleCount != null ? Number(this.detail.rescheduleCount) : 0;
+            if (!isFinite(count)) count = 0;
+            return count < 1;
+        },
+        isSuggestionApproved: function () {
+            if (!this.detail) return false;
+            var s = this.detail.suggestionStatus;
+            return (!s) || s === 'APPROVED';
+        },
+        suggestionStatusText: function () {
+            if (!this.detail || !this.detail.suggestionStatus) return '已通过';
+            var s = this.detail.suggestionStatus;
+            if (s === 'PENDING') return '待审核';
+            if (s === 'APPROVED') return '已通过';
+            if (s === 'REJECTED') return '已驳回';
+            return s;
+        },
+        suggestionStatusClass: function () {
+            if (!this.detail || !this.detail.suggestionStatus || this.detail.suggestionStatus === 'APPROVED') return 'approved';
+            if (this.detail.suggestionStatus === 'REJECTED') return 'rejected';
+            return 'pending';
+        },
+        orderStatusClass: function () {
+            var status = this.detail && this.detail.orderStatus ? this.detail.orderStatus : '';
+            if (status === '已取消') return 'cancelled';
+            if (status === '已到诊') return 'done';
+            return 'pending';
+        },
+        appointmentChecklist: function () {
+            if (!this.detail) {
+                return [];
+            }
+            return [
+                '到检时间：' + this.formatDate(this.detail.orderDate) + ' ' + (this.detail.appointmentSlot || '请按预约时段到检'),
+                '请携带身份证原件，并准备预约码 ' + (this.detail.appointmentCode || '--') + ' 用于签到。',
+                '体检前一晚 22:00 后避免进食，晨起保持空腹。',
+                '体检机构：' + (this.detail.addressName || '待确认') + '，' + (this.detail.detailAddress || '地址待补充'),
+                '联系电话：' + (this.detail.addressPhone || '待补充')
+            ];
+        },
+        timelineSteps: function () {
+            var hasReport = !!(this.detail && this.detail.reportId);
+            var interpreted = !!(this.detail && (this.detail.interpreted === 1 || this.detail.interpreted === true || this.detail.interpreted === '1'));
+            return [
+                { key: 'created', index: 1, label: '已预约', title: '预约已创建', desc: '系统已生成预约信息和签到码。', active: !!this.detail },
+                { key: 'waiting', index: 2, label: '待到检', title: '等待到院体检', desc: '按预约日期和时段到院签到。', active: !!this.detail && this.detail.orderStatus !== '已取消' },
+                { key: 'checked', index: 3, label: '已到诊', title: '已完成到检', desc: '体检机构已确认到诊。', active: !!this.detail && this.detail.orderStatus === '已到诊' },
+                { key: 'reported', index: 4, label: '已出报告', title: '报告已生成', desc: hasReport ? '可进入报告详情继续查看。' : '报告生成后会自动更新。', active: hasReport },
+                { key: 'interpreted', index: 5, label: '已解读', title: '健康师已解读', desc: interpreted ? '报告解读已完成。' : '可在报告页留言或咨询健康管理师。', active: interpreted }
+            ];
+        }
+    },
+    methods: {
+        setNotice: function (type, text) {
+            this.notice.type = type || 'success';
+            this.notice.text = text || '';
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        },
+        clearNotice: function () {
+            this.notice.type = '';
+            this.notice.text = '';
+        },
+        load: function () {
+            if (!this.orderId) return;
+            this.loading = true;
+            axios.post('/order/detail', null, { params: { orderId: this.orderId } }).then((res) => {
+                if (res.data && res.data.flag) {
+                    this.detail = res.data.data || {};
+                    this.loadFeedback();
+                } else {
+                    this.setNotice('error', (res.data && res.data.message) || '预约详情加载失败，请稍后重试。');
+                }
+            }).catch(() => {
+                this.setNotice('error', '网络异常，当前无法加载预约详情。');
+            }).finally(() => {
+                this.loading = false;
+            });
+        },
+        loadFeedback: function () {
+            if (!this.orderId) return;
+            axios.post('/feedback/detail', null, { params: { bizType: 'ORDER', bizId: this.orderId } }).then((res) => {
+                if (res.data && res.data.flag) {
+                    var data = res.data.data || {};
+                    var current = data.current || {};
+                    this.feedback.score = current.score || null;
+                    this.feedback.comment = current.comment || '';
+                    this.feedbackSummary = data.summary || {};
+                }
+            });
+        },
+        selectRescheduleSlot: function (slotOptions) {
+            var enabledOptions = Array.isArray(slotOptions) ? slotOptions.filter(function (item) {
+                return item && (item.enabled === true || item.enabled === 'true' || Number(item.remain || 0) > 0);
+            }) : [];
+            if (!enabledOptions.length) {
+                this.setNotice('error', '所选日期暂无可用时段，请更换日期。');
+                return '';
+            }
+            var defaultChoice = '1';
+            var currentSlot = this.detail && this.detail.appointmentSlot ? String(this.detail.appointmentSlot).trim() : '';
+            for (var i = 0; i < enabledOptions.length; i++) {
+                if (String(enabledOptions[i].label || '').trim() === currentSlot) {
+                    defaultChoice = String(i + 1);
+                    break;
+                }
+            }
+            var promptText = '请选择新的预约时段（输入序号或直接输入完整时段）\n'
+                + enabledOptions.map(function (item, index) {
+                    return (index + 1) + '. ' + item.label + '（剩余 ' + Number(item.remain || 0) + '）';
+                }).join('\n');
+            var choice = prompt(promptText, defaultChoice);
+            if (choice === null) {
+                return '';
+            }
+            choice = String(choice).trim();
+            if (!choice) {
+                this.setNotice('error', '请选择新的预约时段。');
+                return '';
+            }
+            if (/^\d+$/.test(choice)) {
+                var index = Number(choice) - 1;
+                if (index >= 0 && index < enabledOptions.length) {
+                    return enabledOptions[index].label;
+                }
+            }
+            for (var j = 0; j < enabledOptions.length; j++) {
+                var option = enabledOptions[j];
+                if (choice === String(option.label || '').trim() || choice === String(option.code || '').trim()) {
+                    return option.label;
+                }
+            }
+            this.setNotice('error', '输入的时段无效，请按序号或完整时段名称选择。');
+            return '';
+        },
+        saveFeedback: function () {
+            if (!this.feedback.score) {
+                this.setNotice('error', '请先选择评分，再保存当前评价。');
+                return;
+            }
+            this.savingFeedback = true;
+            axios.post('/feedback/save', {
+                bizType: 'ORDER',
+                bizId: Number(this.orderId),
+                score: this.feedback.score,
+                comment: this.feedback.comment
+            }).then((res) => {
+                if (res.data && res.data.flag) {
+                    this.setNotice('success', '预约评价已保存。');
+                    this.loadFeedback();
+                } else {
+                    this.setNotice('error', (res.data && res.data.message) || '评价保存失败，请稍后重试。');
+                }
+            }).catch(() => {
+                this.setNotice('error', '网络异常，当前无法保存评价。');
+            }).finally(() => {
+                this.savingFeedback = false;
+            });
+        },
+        cancelOrder: function () {
+            if (!this.orderId) return;
+            if (!confirm('确认取消该预约？')) return;
+            var reason = prompt('取消原因（可选）', '') || '';
+            this.submitting = true;
+            axios.post('/order/cancel', { orderId: this.orderId, reason: reason }).then((res) => {
+                if (res.data && res.data.flag) {
+                    this.setNotice('success', '预约已取消。');
+                    this.load();
+                } else {
+                    this.setNotice('error', (res.data && res.data.message) || '取消失败，请稍后重试。');
+                }
+            }).catch(() => {
+                this.setNotice('error', '网络异常，当前无法取消预约。');
+            }).finally(() => {
+                this.submitting = false;
+            });
+        },
+        rescheduleOrder: function () {
+            if (!this.orderId) return;
+            if (!confirm('确认改期该预约？')) return;
+            var defaultDate = this.detail && this.detail.orderDate ? this.formatDate(this.detail.orderDate) : '';
+            var newOrderDate = prompt('请输入新的预约日期（YYYY-MM-DD）', defaultDate) || '';
+            newOrderDate = String(newOrderDate).trim();
+            if (!newOrderDate) return;
+            this.submitting = true;
+            axios.post('/order/slotOptions', null, {
+                params: {
+                    orderDate: newOrderDate,
+                    addressId: this.detail && this.detail.addressId ? this.detail.addressId : ''
+                }
+            }).then((slotRes) => {
+                if (!slotRes.data || !slotRes.data.flag) {
+                    this.setNotice('error', (slotRes.data && slotRes.data.message) || '时段查询失败，请稍后重试。');
+                    return;
+                }
+                var selectedSlot = this.selectRescheduleSlot(slotRes.data.data || []);
+                if (!selectedSlot) {
+                    return;
+                }
+                var reason = prompt('改期原因（可选）', '') || '';
+                return axios.post('/order/reschedule', {
+                    orderId: this.orderId,
+                    newOrderDate: newOrderDate,
+                    appointmentSlot: selectedSlot,
+                    reason: reason
+                }).then((res) => {
+                    if (res.data && res.data.flag) {
+                        this.setNotice('success', '改期成功，已调整到 ' + selectedSlot + '。');
+                        this.load();
+                    } else {
+                        this.setNotice('error', (res.data && res.data.message) || '改期失败，请稍后重试。');
+                    }
+                });
+            }).catch(() => {
+                this.setNotice('error', '网络异常，当前无法完成改期。');
+            }).finally(() => {
+                this.submitting = false;
+            });
+        },
+        openReport: function () {
+            if (this.detail && this.detail.reportId) {
+                window.location.href = '/pages/health_report_detail.html?reportId=' + this.detail.reportId;
+                return;
+            }
+            window.location.href = '/pages/health_report_list.html';
+        },
+        goConsult: function () {
+            window.location.href = '/pages/consult_center.html';
+        },
+        parseDateValue: function (value) {
+            if (!value) return null;
+            if (Object.prototype.toString.call(value) === '[object Date]' && !isNaN(value.getTime())) {
+                return value;
+            }
+            var text = String(value).trim();
+            if (!text) return null;
+            var normalized = text.replace(/([+-]\d{2})(\d{2})$/, '$1:$2');
+            var date = new Date(normalized);
+            if (!isNaN(date.getTime())) {
+                return date;
+            }
+            if (/^\d{4}-\d{2}-\d{2}$/.test(text)) {
+                date = new Date(text + 'T00:00:00');
+                if (!isNaN(date.getTime())) {
+                    return date;
+                }
+            }
+            return null;
+        },
+        formatDate: function (value) {
+            if (!value) return '-';
+            var date = this.parseDateValue(value);
+            if (!date) return String(value).substring(0, 10);
+            var month = String(date.getMonth() + 1).padStart(2, '0');
+            var day = String(date.getDate()).padStart(2, '0');
+            return date.getFullYear() + '-' + month + '-' + day;
+        },
+        formatDateTime: function (value) {
+            if (!value) return '-';
+            var date = this.parseDateValue(value);
+            if (!date) return String(value).replace('T', ' ').substring(0, 19);
+            var month = String(date.getMonth() + 1).padStart(2, '0');
+            var day = String(date.getDate()).padStart(2, '0');
+            var hours = String(date.getHours()).padStart(2, '0');
+            var minutes = String(date.getMinutes()).padStart(2, '0');
+            var seconds = String(date.getSeconds()).padStart(2, '0');
+            return date.getFullYear() + '-' + month + '-' + day + ' ' + hours + ':' + minutes + ':' + seconds;
+        },
+        maskIdCard: function (value) {
+            if (!value) return '-';
+            var s = String(value);
+            if (s.length < 8) return s;
+            return s.substr(0, 3) + '****' + s.substr(s.length - 4);
+        }
+    },
+    mounted: function () {
+        this.load();
+    }
+});
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>
+
+

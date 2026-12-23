@@ -1,0 +1,223 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>体检预约与报告管理系统</title>
+    <meta name="description" content="体检预约与报告管理系统">
+    <meta name="keywords" content="体检预约与报告管理系统">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="stylesheet" href="../plugins/elementui/index.css">
+    <link rel="stylesheet" href="../plugins/font-awesome/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin-theme.css?v=20261223v5">
+    <link rel="stylesheet" href="../css/admin-embedded.css?v=20261223v5">
+    <style>
+        .panel { display:flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+        .hint { color: #6b7280; font-size: 12px; margin-top: 6px; }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+        .reply-item{ padding: 8px 10px; border-radius: 8px; margin: 8px 0; background: #f9fafb; border: 1px solid #eee; }
+        .reply-meta{ color:#6b7280; font-size: 12px; margin-bottom: 4px; }
+        .reply-role{ font-weight: 700; }
+    </style>
+    <script>if(window.self!==window.top){document.documentElement.classList.add("in-iframe");}</script>
+</head>
+<body class="hold-transition admin-page">
+<div id="app">
+    <div class="content-header">
+        <h1>报告管理
+            <small>解读与反馈（B5）</small>
+        </h1>
+        <el-breadcrumb separator-class="el-icon-arrow-right" class="breadcrumb">
+            <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item>报告管理</el-breadcrumb-item>
+            <el-breadcrumb-item>报告解读</el-breadcrumb-item>
+        </el-breadcrumb>
+    </div>
+
+    <div class="app-container">
+        <div class="box">
+            <div class="panel">
+                <el-select v-model="filters.reportStatus" placeholder="报告状态" style="width: 140px;">
+                    <el-option label="全部" value=""></el-option>
+                    <el-option label="PUBLISHED" value="PUBLISHED"></el-option>
+                    <el-option label="GENERATED" value="GENERATED"></el-option>
+                    <el-option label="RESENT" value="RESENT"></el-option>
+                </el-select>
+                <el-select v-model="filters.auditStatus" placeholder="审核状态" style="width: 140px;">
+                    <el-option label="全部" value=""></el-option>
+                    <el-option label="待审核" value="PENDING"></el-option>
+                    <el-option label="已通过" value="APPROVED"></el-option>
+                    <el-option label="已驳回" value="REJECTED"></el-option>
+                </el-select>
+                <el-date-picker
+                        v-model="filters.dateRange"
+                        type="daterange"
+                        range-separator="至"
+                        start-placeholder="开始日期"
+                        end-placeholder="结束日期"
+                        value-format="yyyy-MM-dd">
+                </el-date-picker>
+                <el-input v-model="filters.keyword" placeholder="报告号/关键指标/异常摘要" style="width: 280px;"></el-input>
+                <el-button type="primary" icon="el-icon-search" @click="load">查询</el-button>
+            </div>
+            <div class="hint">说明：解读内容为管理端录入；会员端可反馈提问，管理师在此回复，形成闭环。</div>
+
+            <el-table :data="rows" stripe style="width: 100%; margin-top: 12px;">
+                <el-table-column prop="reportNo" label="报告号" width="180">
+                    <template slot-scope="scope"><span class="mono">{{scope.row.reportNo}}</span></template>
+                </el-table-column>
+                <el-table-column prop="reportDate" label="日期" width="110"></el-table-column>
+                <el-table-column prop="institutionName" label="机构" min-width="140"></el-table-column>
+                <el-table-column prop="riskLevel" label="风险" width="90"></el-table-column>
+                <el-table-column label="异常/总数" width="110">
+                    <template slot-scope="scope">{{scope.row.abnormalCount || 0}}/{{scope.row.indicatorCount || 0}}</template>
+                </el-table-column>
+                <el-table-column prop="reportStatus" label="报告状态" width="110"></el-table-column>
+                <el-table-column prop="auditStatus" label="审核" width="100">
+                    <template slot-scope="scope">
+                        <el-tag type="warning" v-if="!scope.row.auditStatus || scope.row.auditStatus==='PENDING'">待审核</el-tag>
+                        <el-tag type="success" v-else-if="scope.row.auditStatus==='APPROVED'">已通过</el-tag>
+                        <el-tag type="danger" v-else-if="scope.row.auditStatus==='REJECTED'">已驳回</el-tag>
+                        <el-tag v-else>{{scope.row.auditStatus}}</el-tag>
+                    </template>
+                </el-table-column>
+                <el-table-column label="操作" width="160" fixed="right">
+                    <template slot-scope="scope">
+                        <el-button size="mini" type="primary" @click="openDialog(scope.row)">解读/反馈</el-button>
+                    </template>
+                </el-table-column>
+            </el-table>
+
+            <el-dialog title="报告解读与反馈" :visible.sync="dialog.visible" width="860px">
+                <div v-if="dialog.report">
+                    <p style="margin:0 0 8px 0;">
+                        <b>报告号：</b><span class="mono">{{dialog.report.reportNo}}</span>
+                        <span style="margin-left:12px;"><b>日期：</b>{{dialog.report.reportDate}}</span>
+                        <span style="margin-left:12px;"><b>风险：</b>{{dialog.report.riskLevel}}</span>
+                    </p>
+                    <el-form label-width="90px">
+                        <el-form-item label="解读内容">
+                            <el-input type="textarea" :rows="5" v-model="dialog.content"
+                                      placeholder="请填写体检报告解读（面向用户的解释与建议要点）"></el-input>
+                        </el-form-item>
+                    </el-form>
+                    <div style="display:flex; gap:10px; margin-bottom: 12px;">
+                        <el-button type="primary" @click="saveInterpretation">保存解读</el-button>
+                        <el-button @click="reloadDetail">刷新反馈</el-button>
+                    </div>
+
+                    <h4 style="margin: 8px 0;">反馈/答疑</h4>
+                    <div v-if="dialog.replies.length === 0" class="hint">暂无反馈。</div>
+                    <div v-for="r in dialog.replies" :key="r.id" class="reply-item">
+                        <div class="reply-meta">
+                            <span class="reply-role">{{r.senderRole}}</span>
+                            <span style="margin-left:6px;">{{r.senderName || '-'}}</span>
+                            <span style="margin-left:10px;">{{formatDateTime(r.createdTime)}}</span>
+                        </div>
+                        <div>{{r.content}}</div>
+                    </div>
+
+                    <el-form label-width="90px" style="margin-top: 10px;">
+                        <el-form-item label="管理师回复">
+                            <el-input type="textarea" :rows="3" v-model="dialog.replyContent" placeholder="输入回复内容"></el-input>
+                        </el-form-item>
+                    </el-form>
+                </div>
+
+                <span slot="footer" class="dialog-footer">
+                    <el-button @click="dialog.visible=false">关闭</el-button>
+                    <el-button type="success" @click="sendReply" :disabled="!dialog.replyContent">发送回复</el-button>
+                </span>
+            </el-dialog>
+        </div>
+    </div>
+</div>
+
+<script src="../js/vue.js"></script>
+<script src="../plugins/elementui/index.js"></script>
+<script src="../js/axios-0.18.0.js"></script>
+<script>
+    new Vue({
+        el: '#app',
+        data: {
+            filters: { reportStatus: 'PUBLISHED', auditStatus: 'APPROVED', dateRange: [], keyword: '' },
+            rows: [],
+            dialog: { visible: false, reportId: null, report: null, content: '', replies: [], replyContent: '' }
+        },
+        methods: {
+            load() {
+                const startDate = this.filters.dateRange && this.filters.dateRange.length > 0 ? this.filters.dateRange[0] : '';
+                const endDate = this.filters.dateRange && this.filters.dateRange.length > 1 ? this.filters.dateRange[1] : '';
+                axios.get('/report/health/audit/list', { params: {
+                        auditStatus: this.filters.auditStatus || '',
+                        reportStatus: this.filters.reportStatus || '',
+                        startDate, endDate,
+                        keyword: this.filters.keyword || ''
+                    }}).then((res) => {
+                    if (res.data && res.data.flag) {
+                        this.rows = res.data.data || [];
+                    } else {
+                        this.$message.error((res.data && res.data.message) || '查询失败');
+                    }
+                }).catch(() => this.$message.error('网络异常'));
+            },
+            openDialog(row) {
+                this.dialog.visible = true;
+                this.dialog.reportId = row.reportId;
+                this.dialog.report = row;
+                this.dialog.content = '';
+                this.dialog.replies = [];
+                this.dialog.replyContent = '';
+                this.reloadDetail();
+            },
+            reloadDetail() {
+                if (!this.dialog.reportId) return;
+                axios.get('/report/interpretation/detail', { params: { reportId: this.dialog.reportId }}).then((res) => {
+                    if (res.data && res.data.flag) {
+                        const data = res.data.data || {};
+                        const it = data.interpretation;
+                        this.dialog.content = it && it.content ? it.content : '';
+                        this.dialog.replies = data.replies || [];
+                    } else {
+                        this.$message.error((res.data && res.data.message) || '加载失败');
+                    }
+                }).catch(() => this.$message.error('网络异常'));
+            },
+            saveInterpretation() {
+                axios.get('/report/interpretation/save', { params: { reportId: this.dialog.reportId, content: this.dialog.content }}).then((res) => {
+                    if (res.data && res.data.flag) {
+                        this.$message.success('保存成功');
+                        this.reloadDetail();
+                    } else {
+                        this.$message.error((res.data && res.data.message) || '保存失败');
+                    }
+                }).catch(() => this.$message.error('网络异常'));
+            },
+            sendReply() {
+                if (!this.dialog.replyContent) return;
+                axios.get('/report/interpretation/reply', { params: { reportId: this.dialog.reportId, content: this.dialog.replyContent }}).then((res) => {
+                    if (res.data && res.data.flag) {
+                        this.$message.success('回复成功');
+                        this.dialog.replyContent = '';
+                        this.reloadDetail();
+                    } else {
+                        this.$message.error((res.data && res.data.message) || '回复失败');
+                    }
+                }).catch(() => this.$message.error('网络异常'));
+            },
+            formatDateTime(value) {
+                if (!value) return '-';
+                return String(value).replace('T', ' ').substring(0, 19);
+            }
+        },
+        mounted() {
+            this.load();
+        }
+    });
+</script>
+</body>
+</html>
+
+
+

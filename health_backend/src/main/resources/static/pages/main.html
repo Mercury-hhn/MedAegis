@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>HealthBoot 临床运营与 AI 治理中台</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c1b36'/%3E%3Cpath d='M5 16h5l3-8 4 16 3-8h7' fill='none' stroke='%23ffffff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="../css/admin-shell-rebuild.css?v=20261223v5">
+</head>
+<body>
+<div id="app" v-cloak class="saas-shell">
+    <div class="saas-overlay" :class="{ active: sidebarOpen }" @click="sidebarOpen = false"></div>
+
+    <!-- Precision Porcelain Left Navigation Rail -->
+    <aside class="saas-sidebar" :class="{ open: sidebarOpen }" aria-label="系统主导航">
+        <div class="sidebar-brand" @click="openOverview()">
+            <div class="brand-mark" aria-hidden="true">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+                </svg>
+            </div>
+            <div class="brand-text">
+                <strong>HealthBoot</strong>
+                <span>临床运营与 AI 治理中台</span>
+            </div>
+        </div>
+
+        <nav class="sidebar-scroll">
+            <button type="button" class="sidebar-home-btn" :class="{ 'is-selected': selectedKey === 'overview' }" @click="openOverview()">
+                <span class="nav-group-icon" :style="{ background: selectedKey === 'overview' ? 'var(--hb-primary-soft)' : '', color: selectedKey === 'overview' ? 'var(--hb-primary)' : '' }" aria-hidden="true">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="3" width="7" height="7" rx="1.5"></rect><rect x="14" y="14" width="7" height="7" rx="1.5"></rect><rect x="3" y="14" width="7" height="7" rx="1.5"></rect></svg>
+                </span>
+                <span>工作台总览</span>
+            </button>
+
+            <div class="sidebar-divider"></div>
+
+            <div class="nav-group-block" v-for="menu in menuList" :key="menuKey(menu)">
+                <button type="button" class="nav-group-btn" :class="{ 'is-active': isMenuGroupActive(menu) }" @click="toggleGroup(menu)">
+                    <span class="nav-group-left">
+                        <span class="nav-group-icon" aria-hidden="true" v-html="groupSvg(menu.name)"></span>
+                        <span>{{ menu.name }}</span>
+                    </span>
+                    <svg class="nav-chevron" :class="{ 'is-open': isGroupOpen(menu) }" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="9 18 15 12 9 6"></polyline>
+                    </svg>
+                </button>
+                <div class="nav-children" v-show="isGroupOpen(menu)">
+                    <button type="button"
+                            class="nav-leaf-btn"
+                            v-for="child in getMenuLeaves(menu)"
+                            :key="menuKey(child)"
+                            :class="{ 'is-selected': isSelected(child) }"
+                            @click="selectMenu(child, menu)">
+                        <span>{{ child.name }}</span>
+                    </button>
+                </div>
+            </div>
+        </nav>
+
+        <div class="sidebar-footer">
+            <span class="sidebar-env-tag">
+                <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                <span>全链路在线</span>
+            </span>
+            <span class="hb-tabular">{{ leafCount }} 项功能</span>
+        </div>
+    </aside>
+
+    <!-- Right Workspace Column -->
+    <div class="saas-workspace">
+        <header class="saas-topbar">
+            <div class="topbar-left">
+                <button type="button" class="mobile-menu-btn" aria-label="展开菜单" @click="sidebarOpen = !sidebarOpen">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="3" y1="12" x2="21" y2="12"></line><line x1="3" y1="6" x2="21" y2="6"></line><line x1="3" y1="18" x2="21" y2="18"></line></svg>
+                </button>
+                <div class="topbar-crumb" aria-label="当前位置">
+                    <span class="topbar-crumb-parent" v-if="currentParentTitle">{{ currentParentTitle }}</span>
+                    <span class="topbar-crumb-sep" v-if="currentParentTitle">/</span>
+                    <span class="topbar-crumb-current">{{ currentTitle || '工作台总览' }}</span>
+                </div>
+                <span class="topbar-state-pill" v-if="frameLoading">加载中</span>
+            </div>
+
+            <div class="topbar-right">
+                <button type="button" class="cmd-trigger-btn" @click="openCmdPalette" aria-label="快捷检索菜单">
+                    <span style="display:inline-flex;align-items:center;gap:6px;">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                        <span>快速跳转功能...</span>
+                    </span>
+                    <kbd>Ctrl K</kbd>
+                </button>
+                <button type="button" class="icon-action-btn" :disabled="!currentUrl" @click="reloadFrame" title="刷新当前页">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path></svg>
+                    <span>刷新</span>
+                </button>
+                <button type="button" class="icon-action-btn" :disabled="!currentUrl" @click="openInNewTab" title="新窗口打开">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"></path><polyline points="15 3 21 3 21 9"></polyline><line x1="10" y1="14" x2="21" y2="3"></line></svg>
+                    <span>独立窗口</span>
+                </button>
+
+                <div class="user-menu-wrap" @click.stop>
+                    <button type="button" class="user-trigger" @click="userMenuOpen = !userMenuOpen">
+                        <span class="user-avatar">{{ userInitials }}</span>
+                        <span>{{ username || '管理员' }}</span>
+                        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                    </button>
+                    <div class="user-dropdown" :class="{ open: userMenuOpen }">
+                        <button type="button" @click="openPasswordDialog">修改密码</button>
+                        <button type="button" class="is-danger" @click="logout">退出登录</button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <main class="saas-stage">
+            <iframe v-if="currentUrl" ref="workspaceFrame" name="right" :src="currentUrl" @load="handleFrameLoad" title="业务内容工作区"></iframe>
+            <div v-else class="saas-empty">暂无可访问的业务模块，请检查当前账号权限配置。</div>
+        </main>
+    </div>
+
+    <!-- Ctrl+K Command Palette -->
+    <div class="modal-backdrop" v-if="cmdOpen" @click.self="cmdOpen = false">
+        <div class="cmd-card" role="dialog" aria-modal="true" aria-label="功能快速跳转">
+            <div class="cmd-input-row">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#647188" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input ref="cmdInput" v-model.trim="cmdQuery" type="text" placeholder="搜索菜单名称（如：AI 治理、会员、预约设置、报告）...">
+                <button type="button" class="icon-action-btn" style="height:26px;font-size:11.5px;" @click="cmdOpen = false">Esc</button>
+            </div>
+            <div class="cmd-list">
+                <button type="button" class="cmd-item" v-for="item in filteredCmdItems" :key="item.key" @click="runCmdItem(item)">
+                    <strong>{{ item.name }}</strong>
+                    <small>{{ item.group }}</small>
+                </button>
+                <div v-if="!filteredCmdItems.length" style="padding:20px;text-align:center;font-size:13px;color:var(--hb-ink-muted);">未匹配到对应功能模块</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Password Modal -->
+    <div class="modal-backdrop" v-if="passwordDialogVisible" @click.self="closePasswordDialog">
+        <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="pwdModalTitle">
+            <h3 id="pwdModalTitle">修改登录密码</h3>
+            <p>密码更新成功后将自动退出当前会话，请使用新密码重新登录。</p>
+            <form class="modal-form" @submit.prevent="submitPasswordChange">
+                <div class="modal-field">
+                    <label for="newPassword">新密码</label>
+                    <input id="newPassword" v-model.trim="passwordForm.password" type="password" placeholder="请输入新密码">
+                </div>
+                <div class="modal-field">
+                    <label for="confirmPassword">确认新密码</label>
+                    <input id="confirmPassword" v-model.trim="passwordForm.senPassword" type="password" placeholder="请再次输入新密码">
+                </div>
+                <div class="modal-message">{{ passwordMessage }}</div>
+                <div class="modal-actions">
+                    <button type="button" class="btn-secondary" @click="closePasswordDialog">取消</button>
+                    <button type="submit" class="btn-primary" :disabled="submittingPassword">{{ submittingPassword ? '提交中...' : '保存密码' }}</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script src="../js/vue.js"></script>
+<script src="../js/axios-0.18.0.js"></script>
+<script>
+new Vue({
+    el: '#app',
+    data: {
+        username: '',
+        menuList: [],
+        expandedMenus: {},
+        currentTitle: '工作台总览',
+        currentParentTitle: '首页',
+        currentUrl: '',
+        currentBaseUrl: '',
+        currentAbsoluteUrl: '',
+        selectedKey: 'overview',
+        sidebarOpen: false,
+        isCompact: false,
+        userMenuOpen: false,
+        frameLoading: false,
+        cmdOpen: false,
+        cmdQuery: '',
+        passwordDialogVisible: false,
+        passwordForm: { password: '', senPassword: '' },
+        passwordMessage: '',
+        submittingPassword: false,
+        storageKey: 'healthboot.backend.lastMenu.v5'
+    },
+    computed: {
+        leafCount: function () {
+            var total = 0;
+            for (var i = 0; i < this.menuList.length; i++) {
+                total += this.getMenuLeaves(this.menuList[i]).length;
+            }
+            return total;
+        },
+        userInitials: function () {
+            var text = this.username || 'HB';
+            return text.substring(0, 2).toUpperCase();
+        },
+        allCmdItems: function () {
+            var items = [{ key: 'overview', name: '工作台总览', group: '首页', isOverview: true }];
+            for (var i = 0; i < this.menuList.length; i++) {
+                var g = this.menuList[i];
+                var leaves = this.getMenuLeaves(g);
+                for (var j = 0; j < leaves.length; j++) {
+                    items.push({ key: this.menuKey(leaves[j]), name: leaves[j].name, group: g.name, leaf: leaves[j], parent: g });
+                }
+            }
+            return items;
+        },
+        filteredCmdItems: function () {
+            var q = (this.cmdQuery || '').toLowerCase();
+            if (!q) return this.allCmdItems.slice(0, 12);
+            return this.allCmdItems.filter(function (it) {
+                return it.name.toLowerCase().indexOf(q) >= 0 || it.group.toLowerCase().indexOf(q) >= 0;
+            }).slice(0, 12);
+        }
+    },
+    mounted: function () {
+        this.handleResize();
+        window.addEventListener('resize', this.handleResize);
+        window.addEventListener('message', this.handleChildMessage);
+        document.addEventListener('click', this.handleDocumentClick);
+        document.addEventListener('keydown', this.handleKeydown);
+        this.fetchUsername();
+        this.fetchMenus();
+    },
+    beforeDestroy: function () {
+        window.removeEventListener('resize', this.handleResize);
+        window.removeEventListener('message', this.handleChildMessage);
+        document.removeEventListener('click', this.handleDocumentClick);
+        document.removeEventListener('keydown', this.handleKeydown);
+    },
+    methods: {
+        groupSvg: function (name) {
+            var text = String(name || '');
+            if (text.indexOf('会员') >= 0) {
+                return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle><path d="M23 21v-2a4 4 0 0 0-3-3.87"></path><path d="M16 3.13a4 4 0 0 1 0 7.75"></path></svg>';
+            }
+            if (text.indexOf('预约') >= 0) {
+                return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>';
+            }
+            if (text.indexOf('统计') >= 0 || text.indexOf('评估') >= 0 || text.indexOf('报告') >= 0) {
+                return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="18" y1="20" x2="18" y2="10"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="6" y1="20" x2="6" y2="14"></line></svg>';
+            }
+            if (text.indexOf('系统') >= 0 || text.indexOf('设置') >= 0) {
+                return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"></circle><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"></path></svg>';
+            }
+            if (text.indexOf('机构') >= 0) {
+                return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>';
+            }
+            return '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"></path><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"></path></svg>';
+        },
+        openCmdPalette: function () {
+            this.cmdOpen = true;
+            this.cmdQuery = '';
+            this.$nextTick(() => { if (this.$refs.cmdInput) this.$refs.cmdInput.focus(); });
+        },
+        runCmdItem: function (item) {
+            this.cmdOpen = false;
+            if (item.isOverview) { this.openOverview(); return; }
+            this.selectMenu(item.leaf, item.parent);
+        },
+        openOverview: function () {
+            this.selectedKey = 'overview';
+            this.currentTitle = '工作台总览';
+            this.currentParentTitle = '首页';
+            this.currentBaseUrl = 'workspace_overview.html';
+            this.currentAbsoluteUrl = this.toAbsoluteUrl('workspace_overview.html');
+            this.currentUrl = this.appendCacheBuster('workspace_overview.html');
+            this.frameLoading = true;
+            this.sidebarOpen = false;
+            window.localStorage.setItem(this.storageKey, 'overview');
+        },
+        handleChildMessage: function (evt) {
+            if (!evt || !evt.data || evt.data.type !== 'hb-nav' || !evt.data.url) return;
+            var targetUrl = evt.data.url;
+            for (var i = 0; i < this.menuList.length; i++) {
+                var g = this.menuList[i];
+                var leaves = this.getMenuLeaves(g);
+                for (var j = 0; j < leaves.length; j++) {
+                    if (leaves[j].linkUrl && leaves[j].linkUrl.indexOf(targetUrl) >= 0) {
+                        this.selectMenu(leaves[j], g);
+                        return;
+                    }
+                }
+            }
+            this.selectedKey = 'custom-' + targetUrl;
+            this.currentTitle = evt.data.title || targetUrl;
+            this.currentParentTitle = evt.data.parentTitle || '工作台';
+            this.currentBaseUrl = targetUrl;
+            this.currentAbsoluteUrl = this.toAbsoluteUrl(targetUrl);
+            this.currentUrl = this.appendCacheBuster(targetUrl);
+            this.frameLoading = true;
+        },
+        fetchUsername: function () {
+            var vm = this;
+            axios.get('/user/getUsername').then(function (res) {
+                if (res.data && res.data.flag) vm.username = res.data.data || '';
+            });
+        },
+        fetchMenus: function () {
+            var vm = this;
+            axios.get('/user/getAllMenus').then(function (res) {
+                if (!(res.data && res.data.flag)) return;
+                vm.menuList = vm.normalizeMenuArray(res.data.data);
+                if (vm.menuList.length) vm.$set(vm.expandedMenus, vm.menuKey(vm.menuList[0]), true);
+                if (!vm.restoreLastMenu()) vm.openOverview();
+            });
+        },
+        normalizeMenuArray: function (data) {
+            var vm = this;
+            return this.toArray(data).map(function (menu) { return vm.normalizeMenu(menu); }).sort(function (a, b) { return vm.sortByPriority(a, b); });
+        },
+        normalizeMenu: function (menu) {
+            var vm = this;
+            return {
+                id: menu && menu.id ? menu.id : '',
+                name: menu && menu.name ? menu.name : '未命名菜单',
+                linkUrl: menu && menu.linkUrl ? menu.linkUrl : '',
+                path: menu && menu.path ? menu.path : '',
+                priority: menu && menu.priority ? menu.priority : 0,
+                children: this.toArray(menu && menu.children).map(function (c) { return vm.normalizeMenu(c); }).sort(function (a, b) { return vm.sortByPriority(a, b); })
+            };
+        },
+        toArray: function (value) {
+            if (!value) return [];
+            if (Array.isArray(value)) return value;
+            if (typeof value === 'object') return Object.keys(value).map(function (k) { return value[k]; });
+            return [];
+        },
+        sortByPriority: function (a, b) {
+            var pa = Number(a && a.priority ? a.priority : 0);
+            var pb = Number(b && b.priority ? b.priority : 0);
+            return pa !== pb ? pa - pb : String(a.path || a.name).localeCompare(String(b.path || b.name));
+        },
+        getMenuLeaves: function (menu) {
+            if (!menu) return [];
+            var result = [];
+            if (menu.children && menu.children.length) {
+                for (var i = 0; i < menu.children.length; i++) {
+                    var child = menu.children[i];
+                    if (child.linkUrl) result.push(child);
+                    else result = result.concat(this.getMenuLeaves(child));
+                }
+            } else if (menu.linkUrl) result.push(menu);
+            return result;
+        },
+        menuKey: function (menu) {
+            return String((menu && (menu.id || menu.path || menu.linkUrl || menu.name)) || '');
+        },
+        isGroupOpen: function (menu) { return !!this.expandedMenus[this.menuKey(menu)]; },
+        isMenuGroupActive: function (menu) {
+            var leaves = this.getMenuLeaves(menu);
+            for (var i = 0; i < leaves.length; i++) {
+                if (this.isSelected(leaves[i])) return true;
+            }
+            return false;
+        },
+        toggleGroup: function (menu) {
+            var key = this.menuKey(menu);
+            this.$set(this.expandedMenus, key, !this.expandedMenus[key]);
+        },
+        isSelected: function (menu) { return this.selectedKey === this.menuKey(menu); },
+        selectMenu: function (leaf, parent) {
+            if (!leaf || !leaf.linkUrl) return;
+            var key = this.menuKey(leaf);
+            this.selectedKey = key;
+            this.currentTitle = leaf.name || '';
+            this.currentParentTitle = parent && parent.name ? parent.name : '';
+            this.currentBaseUrl = leaf.linkUrl;
+            this.currentAbsoluteUrl = this.toAbsoluteUrl(leaf.linkUrl);
+            this.currentUrl = this.appendCacheBuster(leaf.linkUrl);
+            this.frameLoading = true;
+            this.sidebarOpen = false;
+            if (parent) this.$set(this.expandedMenus, this.menuKey(parent), true);
+            window.localStorage.setItem(this.storageKey, key);
+        },
+        restoreLastMenu: function () {
+            var savedKey = window.localStorage.getItem(this.storageKey);
+            if (!savedKey || savedKey === 'overview') return false;
+            for (var i = 0; i < this.menuList.length; i++) {
+                var menu = this.menuList[i];
+                var leaves = this.getMenuLeaves(menu);
+                for (var j = 0; j < leaves.length; j++) {
+                    if (this.menuKey(leaves[j]) === savedKey) {
+                        this.selectMenu(leaves[j], menu);
+                        return true;
+                    }
+                }
+            }
+            return false;
+        },
+        appendCacheBuster: function (url) {
+            var sep = url.indexOf('?') >= 0 ? '&' : '?';
+            return url + sep + '_v=20261223v5&_t=' + Date.now();
+        },
+        toAbsoluteUrl: function (url) {
+            try { return new URL(url, window.location.href).href; } catch (e) { return url; }
+        },
+        reloadFrame: function () {
+            if (!this.currentBaseUrl) return;
+            this.frameLoading = true;
+            this.currentUrl = this.appendCacheBuster(this.currentBaseUrl);
+        },
+        openInNewTab: function () {
+            if (this.currentAbsoluteUrl) window.open(this.currentAbsoluteUrl, '_blank', 'noopener');
+        },
+        handleFrameLoad: function () {
+            this.frameLoading = false;
+            try {
+                var doc = this.$refs.workspaceFrame && this.$refs.workspaceFrame.contentDocument;
+                if (doc) {
+                    if (doc.documentElement) doc.documentElement.classList.add('in-iframe');
+                    if (doc.body) doc.body.classList.add('in-iframe');
+                }
+            } catch (e) {}
+        },
+        openPasswordDialog: function () {
+            this.userMenuOpen = false;
+            this.passwordForm = { password: '', senPassword: '' };
+            this.passwordMessage = '';
+            this.passwordDialogVisible = true;
+        },
+        closePasswordDialog: function () { this.passwordDialogVisible = false; this.passwordMessage = ''; },
+        submitPasswordChange: function () {
+            if (!this.passwordForm.password || !this.passwordForm.senPassword) { this.passwordMessage = '请输入新密码并确认密码。'; return; }
+            if (this.passwordForm.password !== this.passwordForm.senPassword) { this.passwordMessage = '两次输入的密码不一致。'; return; }
+            this.submittingPassword = true;
+            axios.post('/user/editPassword', this.passwordForm).then((res) => {
+                if (res.data && res.data.flag) { window.location.href = '/logout.do'; }
+                else { this.passwordMessage = (res.data && res.data.message) || '密码修改失败。'; }
+            }).catch(() => { this.passwordMessage = '密码修改失败，请重试。'; }).finally(() => { this.submittingPassword = false; });
+        },
+        logout: function () {
+            window.localStorage.removeItem(this.storageKey);
+            window.location.href = '/logout.do';
+        },
+        handleResize: function () {
+            this.isCompact = window.innerWidth <= 1024;
+            if (!this.isCompact) this.sidebarOpen = false;
+        },
+        handleDocumentClick: function () { this.userMenuOpen = false; },
+        handleKeydown: function (e) {
+            if ((e.ctrlKey || e.metaKey) && String(e.key || '').toLowerCase() === 'k') {
+                e.preventDefault();
+                this.openCmdPalette();
+                return;
+            }
+            if (e.key === 'Escape') {
+                this.userMenuOpen = false;
+                this.sidebarOpen = false;
+                this.cmdOpen = false;
+                if (this.passwordDialogVisible) this.closePasswordDialog();
+            }
+        }
+    }
+});
+</script>
+</body>
+</html>

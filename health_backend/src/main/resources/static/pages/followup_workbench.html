@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>体检预约与报告管理系统</title>
+    <meta name="description" content="体检预约与报告管理系统">
+    <meta name="keywords" content="体检预约与报告管理系统">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="stylesheet" href="../plugins/elementui/index.css">
+    <link rel="stylesheet" href="../plugins/font-awesome/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin-theme.css?v=20261223v5">
+    <link rel="stylesheet" href="../css/admin-embedded.css?v=20261223v5">
+    <style>
+        .panel { display:flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+        .hint { color: #6b7280; font-size: 12px; margin: 8px 0 0; }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    </style>
+    <script>if(window.self!==window.top){document.documentElement.classList.add("in-iframe");}</script>
+</head>
+<body class="hold-transition admin-page">
+<div id="app">
+    <div class="content-header">
+        <h1>健康管理师工作台
+            <small>随访任务</small>
+        </h1>
+        <el-breadcrumb separator-class="el-icon-arrow-right" class="breadcrumb">
+            <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item>健康管理师</el-breadcrumb-item>
+            <el-breadcrumb-item>随访任务</el-breadcrumb-item>
+        </el-breadcrumb>
+    </div>
+
+    <div class="app-container">
+        <div class="box">
+            <div class="panel">
+                <el-select v-model="filters.status" placeholder="状态" style="width: 140px;">
+                    <el-option label="全部" value=""></el-option>
+                    <el-option label="待随访" value="PENDING"></el-option>
+                    <el-option label="已完成" value="DONE"></el-option>
+                </el-select>
+                <el-date-picker
+                        v-model="filters.dueRange"
+                        type="daterange"
+                        range-separator="至"
+                        start-placeholder="到期开始"
+                        end-placeholder="到期结束"
+                        value-format="yyyy-MM-dd">
+                </el-date-picker>
+                <el-input v-model="filters.keyword" placeholder="姓名/手机号/身份证/档案号" style="width: 280px;"></el-input>
+                <el-button type="primary" icon="el-icon-search" @click="load">查询</el-button>
+            </div>
+            <div class="hint">口径：任务来自“报告发布后自动生成（中/高风险）+ 手动补录”。AI 话术用于演示，不替代医疗诊断。</div>
+
+            <el-table :data="rows" stripe style="width: 100%; margin-top: 12px;">
+                <el-table-column prop="status" label="状态" width="90">
+                    <template slot-scope="scope">
+                        <el-tag type="warning" v-if="scope.row.status==='PENDING'">待随访</el-tag>
+                        <el-tag type="success" v-else-if="scope.row.status==='DONE'">已完成</el-tag>
+                        <el-tag v-else>{{scope.row.status || '-'}}</el-tag>
+                    </template>
+                </el-table-column>
+                <el-table-column prop="dueDate" label="到期日" width="110"></el-table-column>
+                <el-table-column prop="memberName" label="会员" width="110"></el-table-column>
+                <el-table-column prop="phoneNumber" label="手机号" width="120"></el-table-column>
+                <el-table-column prop="riskLevel" label="风险" width="90"></el-table-column>
+                <el-table-column prop="goal" label="目标" min-width="220"></el-table-column>
+                <el-table-column prop="reportId" label="报告ID" width="90">
+                    <template slot-scope="scope"><span class="mono">{{scope.row.reportId || '-'}}</span></template>
+                </el-table-column>
+                <el-table-column label="操作" width="220" fixed="right">
+                    <template slot-scope="scope">
+                        <el-button size="mini" @click="openAi(scope.row)">AI话术</el-button>
+                        <el-button size="mini" type="success" :disabled="scope.row.status==='DONE'" @click="openComplete(scope.row)">完成</el-button>
+                        <el-button size="mini" type="info" @click="openRecords(scope.row)">记录</el-button>
+                    </template>
+                </el-table-column>
+            </el-table>
+
+            <el-dialog title="AI 随访话术" :visible.sync="aiDialog.visible" width="60%">
+                <el-alert type="warning" :closable="false" title="提示：话术仅用于演示，实际随访请结合专业判断与患者情况。"></el-alert>
+                <el-input type="textarea" :rows="10" v-model="aiDialog.script" style="margin-top: 10px;"></el-input>
+                <span slot="footer" class="dialog-footer">
+                    <el-button @click="aiDialog.visible=false">关闭</el-button>
+                    <el-button type="primary" @click="copy(aiDialog.script)">复制</el-button>
+                </span>
+            </el-dialog>
+
+            <el-dialog title="完成随访" :visible.sync="completeDialog.visible" width="52%">
+                <el-form label-width="90px">
+                    <el-form-item label="评分">
+                        <el-input-number v-model="completeDialog.resultScore" :min="0" :max="100"></el-input-number>
+                    </el-form-item>
+                    <el-form-item label="等级">
+                        <el-select v-model="completeDialog.resultLevel" placeholder="可选">
+                            <el-option label="优" value="优"></el-option>
+                            <el-option label="良" value="良"></el-option>
+                            <el-option label="中" value="中"></el-option>
+                            <el-option label="差" value="差"></el-option>
+                        </el-select>
+                    </el-form-item>
+                    <el-form-item label="记录">
+                        <el-input type="textarea" :rows="5" v-model="completeDialog.note" placeholder="随访记录/建议/下一步计划"></el-input>
+                    </el-form-item>
+                    <el-form-item label="AI话术">
+                        <el-input type="textarea" :rows="4" v-model="completeDialog.aiScript" placeholder="可选：粘贴AI话术作为记录附件"></el-input>
+                    </el-form-item>
+                </el-form>
+                <span slot="footer" class="dialog-footer">
+                    <el-button @click="completeDialog.visible=false">取消</el-button>
+                    <el-button type="primary" @click="submitComplete">提交</el-button>
+                </span>
+            </el-dialog>
+
+            <el-dialog title="随访记录" :visible.sync="recordsDialog.visible" width="60%">
+                <el-table :data="recordsDialog.rows" stripe>
+                    <el-table-column prop="recordTime" label="时间" width="180"></el-table-column>
+                    <el-table-column prop="resultScore" label="评分" width="70"></el-table-column>
+                    <el-table-column prop="resultLevel" label="等级" width="70"></el-table-column>
+                    <el-table-column prop="note" label="记录" min-width="260"></el-table-column>
+                </el-table>
+                <span slot="footer" class="dialog-footer">
+                    <el-button @click="recordsDialog.visible=false">关闭</el-button>
+                </span>
+            </el-dialog>
+        </div>
+    </div>
+</div>
+
+<script src="../js/vue.js"></script>
+<script src="../plugins/elementui/index.js"></script>
+<script src="../js/axios-0.18.0.js"></script>
+<script>
+    new Vue({
+        el: '#app',
+        data: {
+            filters: {
+                status: '',
+                dueRange: [],
+                keyword: ''
+            },
+            rows: [],
+            aiDialog: { visible: false, script: '' },
+            completeDialog: { visible: false, taskId: null, resultScore: 80, resultLevel: '', note: '', aiScript: '' },
+            recordsDialog: { visible: false, taskId: null, rows: [] }
+        },
+        methods: {
+            load() {
+                const dueStart = this.filters.dueRange && this.filters.dueRange.length > 0 ? this.filters.dueRange[0] : '';
+                const dueEnd = this.filters.dueRange && this.filters.dueRange.length > 1 ? this.filters.dueRange[1] : '';
+                axios.get('/followup_task/myList', { params: {
+                        status: this.filters.status || '',
+                        dueStart, dueEnd,
+                        keyword: this.filters.keyword || ''
+                    }}).then((res) => {
+                    if (res.data && res.data.flag) {
+                        this.rows = res.data.data || [];
+                    } else {
+                        this.$message.error((res.data && res.data.message) || '查询失败');
+                    }
+                }).catch(() => this.$message.error('网络异常'));
+            },
+            openAi(row) {
+                if (!row || !row.taskId) return;
+                axios.get('/followup_task/aiScript', { params: { taskId: row.taskId }}).then((res) => {
+                    if (res.data && res.data.flag) {
+                        this.aiDialog.script = res.data.data || '';
+                        this.aiDialog.visible = true;
+                        this.completeDialog.aiScript = this.aiDialog.script;
+                    } else {
+                        this.$message.error((res.data && res.data.message) || '生成失败');
+                    }
+                }).catch(() => this.$message.error('网络异常'));
+            },
+            openComplete(row) {
+                this.completeDialog.visible = true;
+                this.completeDialog.taskId = row.taskId;
+                this.completeDialog.resultScore = 80;
+                this.completeDialog.resultLevel = '';
+                this.completeDialog.note = '';
+            },
+            submitComplete() {
+                axios.post('/followup_task/complete', null, { params: {
+                        taskId: this.completeDialog.taskId,
+                        resultScore: this.completeDialog.resultScore,
+                        resultLevel: this.completeDialog.resultLevel,
+                        note: this.completeDialog.note,
+                        aiScript: this.completeDialog.aiScript
+                    }}).then((res) => {
+                    if (res.data && res.data.flag) {
+                        this.$message.success('已完成');
+                        this.completeDialog.visible = false;
+                        this.load();
+                    } else {
+                        this.$message.error((res.data && res.data.message) || '提交失败');
+                    }
+                }).catch(() => this.$message.error('网络异常'));
+            },
+            openRecords(row) {
+                if (!row || !row.taskId) return;
+                this.recordsDialog.taskId = row.taskId;
+                axios.get('/followup_task/records', { params: { taskId: row.taskId }}).then((res) => {
+                    if (res.data && res.data.flag) {
+                        this.recordsDialog.rows = res.data.data || [];
+                        this.recordsDialog.visible = true;
+                    } else {
+                        this.$message.error((res.data && res.data.message) || '查询失败');
+                    }
+                }).catch(() => this.$message.error('网络异常'));
+            },
+            copy(text) {
+                try {
+                    const el = document.createElement('textarea');
+                    el.value = text || '';
+                    document.body.appendChild(el);
+                    el.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(el);
+                    this.$message.success('已复制');
+                } catch (e) {
+                    this.$message.warning('复制失败，请手动复制');
+                }
+            }
+        },
+        mounted() {
+            this.load();
+        }
+    });
+</script>
+</body>
+</html>
+
+
+

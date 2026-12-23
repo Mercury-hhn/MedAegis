@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="description" content="体检预约与报告管理系统我的收藏">
+    <title>我的收藏</title>
+    <link rel="icon" href="../img/asset-favico.ico">
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+</head>
+<body class="wb-native-page">
+<div id="app" class="wb-system-main wb-assistant-shell">
+    <section class="wb-hero-grid">
+        <section class="wb-hero-panel">
+            <div class="wb-section-head">
+                <div>
+                    <span class="wb-kicker">收藏中心</span>
+                    <h1 class="wb-panel-title">收藏与套餐对比</h1>
+                    <p class="wb-panel-copy">集中查看已收藏套餐、有效推荐，并支持 2-3 个套餐直接对比。</p>
+                </div>
+                <span class="wb-count-chip">{{ compareItems.length >= 2 ? '对比已开启' : '待选套餐' }}</span>
+            </div>
+            <div class="wb-property-grid" style="margin-top:18px;">
+                <article class="wb-property-row"><span>已收藏套餐</span><strong>{{ favoriteList.length }}</strong></article>
+                <article class="wb-property-row"><span>有效推荐</span><strong>{{ recommendList.length }}</strong></article>
+                <article class="wb-property-row"><span>已选对比</span><strong>{{ compareItems.length }}</strong></article>
+                <article class="wb-property-row"><span>下一步</span><strong>{{ compareItems.length >= 2 ? '查看差异' : '继续挑选' }}</strong></article>
+            </div>
+            <div class="wb-card-actions" style="margin-top:18px;">
+                <a class="wb-button" href="/pages/setmeal.html">进入套餐中心</a>
+                <a class="wb-button-secondary" href="/pages/orderList.html">查看预约记录</a>
+            </div>
+        </section>
+
+        <section class="wb-side-panel">
+            <article class="wb-data-card"><span class="wb-stat-label">收藏池</span><strong>{{ favoriteList.length ? '已建立' : '待建立' }}</strong><p>收藏的套餐可直接跳转详情或预约。</p></article>
+            <article class="wb-data-card"><span class="wb-stat-label">推荐过滤</span><strong>{{ invalidRecommendCount }}</strong><p>已自动过滤当前不可用的推荐数据。</p></article>
+            <article class="wb-data-card"><span class="wb-stat-label">对比上限</span><strong>3 个套餐</strong><p>建议先比较价格、适用人群和套餐说明。</p></article>
+        </section>
+    </section>
+
+    <section class="wb-panel" v-if="compareItems.length >= 2">
+        <div class="wb-section-head">
+            <div><span class="wb-kicker">对比看板</span><h2 class="wb-panel-title">套餐对比</h2><p class="wb-panel-copy">直观对比已收藏套餐的适用人群、价格区间与核心项目差异。</p></div>
+        </div>
+        <div class="wb-property-grid">
+            <article class="wb-property-row"><span>套餐</span><strong>{{ compareItems.map(function(item){return item.setmealName;}).join(' / ') }}</strong></article>
+            <article class="wb-property-row"><span>价格</span><strong>{{ compareItems.map(function(item){return displayPrice(item.setmealPrice);}).join(' / ') }}</strong></article>
+            <article class="wb-property-row"><span>适用人群</span><strong>{{ compareItems.map(function(item){return sexText(item.setmealSex);}).join(' / ') }}</strong></article>
+            <article class="wb-property-row"><span>参考年龄</span><strong>{{ compareItems.map(function(item){return item.setmealAge ? (item.setmealAge + ' 岁') : '不限';}).join(' / ') }}</strong></article>
+            <article class="wb-property-row"><span>套餐说明</span><strong>{{ compareItems.map(function(item){return item.setmealRemark || '暂无';}).join(' / ') }}</strong></article>
+        </div>
+    </section>
+
+    <section class="wb-list-split">
+        <section class="wb-list-card">
+            <div class="wb-section-head">
+                <div><span class="wb-kicker">已收藏套餐</span><h2 class="wb-panel-title">已收藏套餐</h2></div>
+                <span class="wb-count-chip">{{ favoriteList.length }} 项</span>
+            </div>
+            <div class="wb-report-list" v-if="favoriteList.length">
+                <article class="wb-report-item-shell" v-for="item in favoriteList" :key="item.favoriteId || item.setmealId">
+                    <span class="wb-card-kicker">已收藏 ｜ {{ sexText(item.setmealSex) }}</span>
+                    <h3>{{ item.setmealName }}</h3>
+                    <p>{{ item.setmealRemark || '当前套餐暂无补充说明。' }}</p>
+                    <div class="wb-report-meta-grid"><span>{{ item.setmealAge ? ('适用年龄 ' + item.setmealAge + ' 岁') : '年龄不限' }}</span><span>{{ displayPrice(item.setmealPrice) }}</span></div>
+                    <div class="wb-card-actions" style="margin-top:14px;">
+                        <button class="wb-button-secondary" type="button" @click="toggleCompare(item)">加入对比</button>
+                        <button class="wb-button-secondary" type="button" @click="toOrder(item.setmealId)">直接预约</button>
+                        <button class="wb-button" type="button" @click="toggleFavorite(item.setmealId)">取消收藏</button>
+                    </div>
+                </article>
+            </div>
+            <div class="wb-empty-note" v-else>当前还没有收藏套餐，可从推荐区或套餐中心补充候选。</div>
+        </section>
+
+        <section class="wb-list-card">
+            <div class="wb-section-head">
+                <div><span class="wb-kicker">推荐套餐</span><h2 class="wb-panel-title">有效推荐</h2></div>
+                <span class="wb-count-chip">{{ recommendList.length }} 项</span>
+            </div>
+            <div class="wb-report-list" v-if="recommendList.length">
+                <article class="wb-report-item-shell" v-for="item in recommendList" :key="item.setmealId">
+                    <span class="wb-card-kicker">推荐 ｜ {{ sexText(item.setmealSex) }}</span>
+                    <h3>{{ item.setmealName }}</h3>
+                    <p>{{ item.setmealRemark || '当前套餐暂无补充说明。' }}</p>
+                    <div class="wb-report-meta-grid"><span>{{ item.setmealAge ? ('适用年龄 ' + item.setmealAge + ' 岁') : '年龄不限' }}</span><span>{{ displayPrice(item.setmealPrice) }}</span></div>
+                    <div class="wb-card-actions" style="margin-top:14px;">
+                        <button class="wb-button-secondary" type="button" @click="toggleCompare(item)">加入对比</button>
+                        <button class="wb-button-secondary" type="button" @click="toOrder(item.setmealId)">进入预约</button>
+                        <button class="wb-button" type="button" @click="toggleFavorite(item.setmealId)">加入收藏</button>
+                    </div>
+                </article>
+            </div>
+            <div class="wb-empty-note" v-else>当前没有可用推荐项，建议直接去套餐中心查看完整列表。</div>
+        </section>
+    </section>
+</div>
+<script>
+new Vue({
+    el: '#app',
+    data: {favorites: [], recommends: [], compareSetmealIds: []},
+    computed: {
+        favoriteList: function () { return (this.favorites || []).filter(this.isValidSetmeal); },
+        recommendList: function () {
+            var favoriteIds = {}; for (var i = 0; i < this.favoriteList.length; i++) favoriteIds[String(this.favoriteList[i].setmealId)] = true;
+            var list = [];
+            for (var j = 0; j < (this.recommends || []).length; j++) {
+                var item = this.recommends[j];
+                if (!this.isValidSetmeal(item) || favoriteIds[String(item.setmealId)]) continue;
+                list.push(item);
+            }
+            return list;
+        },
+        compareItems: function () {
+            var all = this.favoriteList.concat(this.recommendList), chosen = [];
+            for (var i = 0; i < all.length; i++) {
+                if (this.compareSetmealIds.indexOf(String(all[i].setmealId)) >= 0) chosen.push(all[i]);
+            }
+            return chosen;
+        },
+        invalidRecommendCount: function () {
+            var count = 0; for (var i = 0; i < (this.recommends || []).length; i++) if (!this.isValidSetmeal(this.recommends[i])) count++;
+            return count;
+        }
+    },
+    methods: {
+        isValidSetmeal: function (item) {
+            if (!item || !item.setmealId) return false;
+            var name = item.setmealName == null ? '' : String(item.setmealName).trim();
+            var remark = item.setmealRemark == null ? '' : String(item.setmealRemark).trim();
+            var age = item.setmealAge == null ? '' : String(item.setmealAge).trim();
+            var price = Number(item.setmealPrice || 0);
+            if (!name) return false;
+            if (/^\d+$/.test(name) && !remark && price <= 0) return false;
+            return !!(remark || age || price > 0 || name);
+        },
+        sexText: function (value) { if (String(value) === '1') return '男性适用'; if (String(value) === '2') return '女性适用'; return '性别不限'; },
+        displayPrice: function (value) { var price = Number(value || 0); return price > 0 ? ('￥' + price) : '价格待确认'; },
+        loadFavorites: function () { axios.post('/favorite/myList').then((res) => { if (res.data && res.data.flag) this.favorites = res.data.data || []; }); },
+        loadRecommend: function () { axios.post('/favorite/recommend?limit=8').then((res) => { if (res.data && res.data.flag) this.recommends = res.data.data || []; }).catch(() => { this.recommends = []; }); },
+        toggleFavorite: function (setmealId) { axios.post('/favorite/toggle?setmealId=' + setmealId).then(() => { this.loadFavorites(); this.loadRecommend(); }); },
+        toggleCompare: function (item) {
+            var id = String(item.setmealId), index = this.compareSetmealIds.indexOf(id);
+            if (index >= 0) { this.compareSetmealIds.splice(index, 1); return; }
+            if (this.compareSetmealIds.length >= 3) { alert('最多选择 3 个套餐对比'); return; }
+            this.compareSetmealIds.push(id);
+        },
+        toOrder: function (setmealId) { window.location.href = '/pages/orderInfo.html?id=' + setmealId; }
+    },
+    mounted: function () { this.loadFavorites(); this.loadRecommend(); }
+});
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>
+
+
+

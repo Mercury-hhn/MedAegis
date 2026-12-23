@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="description" content="体检预约与报告管理系统档案详情">
+    <title>档案详情</title>
+    <link rel="icon" href="../img/asset-favico.ico">
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+</head>
+<body class="wb-native-page">
+<div id="app" class="wb-system-main wb-assistant-shell">
+    <section class="wb-hero-grid">
+        <section class="wb-hero-panel">
+            <div class="wb-section-head">
+                <div>
+                    <span class="wb-kicker">档案详情</span>
+                    <h1 class="wb-panel-title">{{ sectionTitle }}</h1>
+                    <p class="wb-panel-copy">{{ sectionDesc }}</p>
+                </div>
+                <span class="wb-count-chip">{{ sectionTag }}</span>
+            </div>
+            <div class="wb-property-grid" style="margin-top: 18px;">
+                <article class="wb-property-row">
+                    <span>当前会员</span>
+                    <strong>{{ member.name || '未命名会员' }}</strong>
+                </article>
+                <article class="wb-property-row">
+                    <span>档案号</span>
+                    <strong>{{ member.fileNumber || '待生成' }}</strong>
+                </article>
+                <article class="wb-property-row">
+                    <span>最近报告</span>
+                    <strong>{{ latestReportDate }}</strong>
+                </article>
+                <article class="wb-property-row">
+                    <span>结构化状态</span>
+                    <strong>{{ structuredState }}</strong>
+                </article>
+            </div>
+            <div class="wb-card-actions" style="margin-top: 18px;">
+                <a class="wb-button" href="/pages/health-record.html">返回档案工作台</a>
+                <a class="wb-button-secondary" href="/pages/member_detail.html">维护资料</a>
+            </div>
+        </section>
+
+        <section class="wb-side-panel">
+            <article class="wb-data-card">
+                <span class="wb-stat-label">家属成员</span>
+                <strong>{{ families.length }}</strong>
+                <p>已可联动报告的家庭成员数。</p>
+            </article>
+            <article class="wb-data-card">
+                <span class="wb-stat-label">报告记录</span>
+                <strong>{{ reports.length }}</strong>
+                <p>用于当前档案的报告样本数。</p>
+            </article>
+            <article class="wb-data-card">
+                <span class="wb-stat-label">当前重点</span>
+                <strong>{{ sectionFocus }}</strong>
+                <p>按当前详情类型聚焦展示，不再堆旧图标和假信息。</p>
+            </article>
+        </section>
+    </section>
+
+    <section class="wb-panel" v-if="section==='base' || section==='physical'">
+        <div class="wb-section-head">
+            <div>
+                <span class="wb-kicker">会员资料</span>
+                <h2 class="wb-panel-title">{{ section==='base' ? '基础资料' : '身体指标' }}</h2>
+                <p class="wb-panel-copy">这些字段直接来自当前会员资料，不再展示固定演示数据。</p>
+            </div>
+        </div>
+        <div class="wb-property-grid">
+            <article class="wb-property-row" v-for="item in primaryRows" :key="item.label">
+                <span>{{ item.label }}</span>
+                <strong>{{ item.value }}</strong>
+            </article>
+        </div>
+    </section>
+
+    <section class="wb-panel" v-if="section==='family'">
+        <div class="wb-section-head">
+            <div>
+                <span class="wb-kicker">家属记录</span>
+                <h2 class="wb-panel-title">家属与家庭信息</h2>
+                <p class="wb-panel-copy">优先展示当前账号下真实存在的家属数据，结构化家庭病史后续再补充到同一页。</p>
+            </div>
+            <a class="wb-inline-link" href="/pages/family_manage.html">进入家属管理</a>
+        </div>
+        <div class="wb-report-list" v-if="families.length">
+            <article class="wb-report-item-shell" v-for="item in families" :key="item.id">
+                <span class="wb-card-kicker">{{ item.relationship || '家属' }}</span>
+                <h3>{{ item.name || '未命名家属' }}</h3>
+                <p>{{ item.remark || '当前未填写额外说明。' }}</p>
+                <div class="wb-report-meta-grid">
+                    <span>{{ item.phone || '未填写电话' }}</span>
+                    <span>{{ maskIdCard(item.idCard) }}</span>
+                    <span>{{ item.updatedTime ? formatDate(item.updatedTime) : '未记录更新时间' }}</span>
+                </div>
+                <div class="wb-card-actions" style="margin-top: 14px;">
+                    <a class="wb-button-secondary" :href="'/pages/family_report_list.html?familyId=' + item.id">查看家属报告</a>
+                </div>
+            </article>
+        </div>
+        <div class="wb-status-note" v-else>当前账号尚未维护家属成员。后续如果补充结构化家族史，会继续并入这一页，而不是另开独立演示页。</div>
+    </section>
+
+    <section class="wb-panel" v-if="section==='history' || section==='allergy'">
+        <div class="wb-section-head">
+            <div>
+                <span class="wb-kicker">报告归档</span>
+                <h2 class="wb-panel-title">{{ section==='history' ? '病例与历史摘要' : '过敏与特殊备注' }}</h2>
+                        <p class="wb-panel-copy">根据当前会员资料和历史报告汇总展示可用健康信息。</p>
+            </div>
+            <a class="wb-inline-link" href="/pages/health_report_list.html">进入报告中心</a>
+        </div>
+        <div class="wb-report-list" v-if="reports.length">
+            <article class="wb-report-item-shell" v-for="report in reports.slice(0, 5)" :key="report.id">
+                <span class="wb-card-kicker">{{ formatDate(report.reportDate) }} ｜ {{ report.riskLevel || '未分级' }}</span>
+                <h3>{{ report.reportNo || ('报告 #' + report.id) }}</h3>
+                <p>{{ section==='history' ? (report.abnormalSummary || report.overallSummary || '暂无摘要') : (member.remark || '当前未记录过敏或特殊备注，可在个人资料中补充说明。') }}</p>
+                <div class="wb-report-meta-grid">
+                    <span>异常 {{ report.abnormalCount || 0 }}</span>
+                    <span>指标 {{ report.indicatorCount || 0 }}</span>
+                    <span>{{ report.institutionName || '未设置机构' }}</span>
+                </div>
+                <div class="wb-card-actions" style="margin-top: 14px;">
+                    <a class="wb-button-secondary" :href="'/pages/health_report_detail.html?reportId=' + report.id">查看报告详情</a>
+                </div>
+            </article>
+        </div>
+        <div class="wb-status-note" v-else>当前账号暂无可用于生成历史摘要的报告数据。</div>
+    </section>
+</div>
+<script>
+new Vue({
+    el: '#app',
+    data: {
+        section: (getUrlParam('section') || 'base').toLowerCase(),
+        member: {},
+        reports: [],
+        families: []
+    },
+    computed: {
+        latestReportDate: function () {
+            if (!this.reports.length || !this.reports[0].reportDate) return '暂无';
+            return this.formatDate(this.reports[0].reportDate);
+        },
+        structuredState: function () {
+            if (this.section === 'family') {
+                return this.families.length ? '已同步家庭信息' : '待补家庭信息';
+            }
+            if (this.section === 'history' || this.section === 'allergy') {
+                return this.reports.length ? '已有报告支撑' : '待补充报告';
+            }
+            return '已同步会员资料';
+        },
+        sectionTitle: function () {
+            var map = {
+                base: '档案详情 · 基础资料',
+                physical: '档案详情 · 身体指标',
+                family: '档案详情 · 家庭信息',
+                history: '档案详情 · 病例与历史摘要',
+                allergy: '档案详情 · 过敏与特殊备注'
+            };
+            return map[this.section] || '档案详情';
+        },
+        sectionDesc: function () {
+            var map = {
+                base: '查看当前会员已经登记的基础信息和账号资料。',
+                physical: '查看当前会员的身体指标和健康基础参数。',
+                family: '查看家属档案和当前可用的家庭健康信息。',
+                history: '基于报告和体检记录回看历史摘要。',
+                allergy: '集中查看当前备注和可用报告中的特殊说明。'
+            };
+            return map[this.section] || '查看当前档案详情。';
+        },
+        sectionTag: function () {
+            var map = {
+                base: '基础资料',
+                physical: '身体指标',
+                family: '家庭信息',
+                history: '历史摘要',
+                allergy: '特殊备注'
+            };
+            return map[this.section] || '档案详情';
+        },
+        sectionFocus: function () {
+            var map = {
+                base: '会员资料',
+                physical: '身体指标',
+                family: '家庭结构',
+                history: '报告摘要',
+                allergy: '特殊说明'
+            };
+            return map[this.section] || '档案信息';
+        },
+        primaryRows: function () {
+            if (this.section === 'physical') {
+                return [
+                    { label: '身高', value: this.member.heightCm ? (this.member.heightCm + ' cm') : '未填写' },
+                    { label: '体重', value: this.member.weightKg ? (this.member.weightKg + ' kg') : '未填写' },
+                    { label: 'BMI', value: this.bmiText },
+                    { label: '血型', value: this.member.bloodType || '未填写' },
+                    { label: '年龄', value: this.member.age || '未计算' },
+                    { label: '健康管理师', value: this.member.healthmanager || '暂未分配' }
+                ];
+            }
+            return [
+                { label: '姓名', value: this.member.name || '未填写' },
+                { label: '性别', value: this.sexText },
+                { label: '生日', value: this.formatDate(this.member.birthday) },
+                { label: '身份证号', value: this.maskIdCard(this.member.idCard) },
+                { label: '手机号', value: this.member.phoneNumber || '未填写' },
+                { label: '邮箱', value: this.member.email || '未填写' },
+                { label: '档案号', value: this.member.fileNumber || '待生成' },
+                { label: '注册时间', value: this.member.regTimeStr || this.formatDateTime(this.member.regTime) }
+            ];
+        },
+        sexText: function () {
+            if (String(this.member.sex) === '1') return '男';
+            if (String(this.member.sex) === '2') return '女';
+            return '未填写';
+        },
+        bmiText: function () {
+            var h = Number(this.member.heightCm || 0);
+            var w = Number(this.member.weightKg || 0);
+            if (!h || !w) return '未计算';
+            var bmi = w / Math.pow(h / 100, 2);
+            return bmi.toFixed(1);
+        }
+    },
+    methods: {
+        loadMember: function () {
+            axios.post('/member/playBackMemberMessage').then((res) => {
+                this.member = res.data || {};
+            });
+        },
+        loadReports: function () {
+            axios.post('/health_report/myList').then((res) => {
+                if (res.data && res.data.flag) {
+                    this.reports = (res.data.data || []).filter(function (item) {
+                        return isPublishedReportStatus(item.reportStatus);
+                    });
+                }
+            });
+        },
+        loadFamilies: function () {
+            axios.post('/member_family/myList').then((res) => {
+                if (res.data && res.data.flag) {
+                    this.families = res.data.data || [];
+                }
+            });
+        },
+        formatDate: function (value) {
+            return formatLocalDate(value, '未填写');
+        },
+        formatDateTime: function (value) {
+            return formatLocalDateTime(value, '未填写');
+        },
+        maskIdCard: function (value) {
+            if (!value) return '未填写';
+            var s = String(value);
+            if (s.length < 8) return s;
+            return s.substr(0, 3) + '****' + s.substr(s.length - 4);
+        }
+    },
+    mounted: function () {
+        this.loadMember();
+        this.loadReports();
+        this.loadFamilies();
+    }
+});
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>
+
+
+
+

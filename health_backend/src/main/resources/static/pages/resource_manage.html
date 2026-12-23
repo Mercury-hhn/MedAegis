@@ -1,0 +1,547 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>体检预约与报告管理系统</title>
+    <meta name="description" content="体检预约与报告管理系统">
+    <meta name="keywords" content="体检预约与报告管理系统">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="stylesheet" href="../plugins/elementui/index.css">
+    <link rel="stylesheet" href="../plugins/font-awesome/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin-theme.css?v=20261223v5">
+    <link rel="stylesheet" href="../css/admin-embedded.css?v=20261223v5">
+    <style>
+        .panel { display:flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+        .hint { color: #6b7280; font-size: 12px; margin-top: 6px; }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    </style>
+    <script>if(window.self!==window.top){document.documentElement.classList.add("in-iframe");}</script>
+</head>
+<body class="hold-transition admin-page">
+<div id="app">
+    <div class="content-header">
+        <h1>机构与资源管理
+            <small>科室 / 医生 / 排班（落库）</small>
+        </h1>
+        <el-breadcrumb separator-class="el-icon-arrow-right" class="breadcrumb">
+            <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item>系统管理</el-breadcrumb-item>
+            <el-breadcrumb-item>资源管理</el-breadcrumb-item>
+        </el-breadcrumb>
+    </div>
+
+    <div class="app-container">
+        <div class="box">
+            <el-tabs v-model="activeTab">
+                <el-tab-pane label="科室" name="dept">
+                    <div class="panel">
+                        <el-input v-model="deptFilters.keyword" placeholder="名称/备注" style="width: 220px;"></el-input>
+                        <el-button type="primary" icon="el-icon-search" @click="loadDepartments(1)">查询</el-button>
+                        <el-button type="success" icon="el-icon-plus" @click="openDeptDialog()">新建科室</el-button>
+                    </div>
+                    <el-table :data="deptRows" stripe style="width: 100%; margin-top: 12px;">
+                        <el-table-column prop="id" label="ID" width="80"></el-table-column>
+                        <el-table-column prop="name" label="名称" min-width="160"></el-table-column>
+                        <el-table-column prop="remark" label="备注" min-width="200"></el-table-column>
+                        <el-table-column prop="updatedTime" label="更新时间" width="160"></el-table-column>
+                        <el-table-column label="操作" width="180">
+                            <template slot-scope="scope">
+                                <el-button type="primary" size="mini" @click="editDept(scope.row)">编辑</el-button>
+                                <el-button type="danger" size="mini" @click="deleteDept(scope.row)">删除</el-button>
+                            </template>
+                        </el-table-column>
+                    </el-table>
+                    <div class="pagination-container" style="margin-top: 12px;">
+                        <el-pagination
+                                class="pagiantion"
+                                @current-change="loadDepartments"
+                                :current-page="deptPagination.currentPage"
+                                :page-size="deptPagination.pageSize"
+                                layout="total, prev, pager, next"
+                                :total="deptPagination.total">
+                        </el-pagination>
+                    </div>
+                </el-tab-pane>
+
+                <el-tab-pane label="医生" name="doctor">
+                    <div class="panel">
+                        <el-select v-model="doctorFilters.departmentId" placeholder="科室" style="width: 200px;" @change="loadDoctors(1)">
+                            <el-option label="全部" :value="null"></el-option>
+                            <el-option v-for="d in deptAll" :key="d.id" :label="d.name" :value="d.id"></el-option>
+                        </el-select>
+                        <el-input v-model="doctorFilters.keyword" placeholder="姓名/职称/电话" style="width: 220px;"></el-input>
+                        <el-button type="primary" icon="el-icon-search" @click="loadDoctors(1)">查询</el-button>
+                        <el-button type="success" icon="el-icon-plus" @click="openDoctorDialog()">新建医生</el-button>
+                    </div>
+                    <el-table :data="doctorRows" stripe style="width: 100%; margin-top: 12px;">
+                        <el-table-column prop="id" label="ID" width="80"></el-table-column>
+                        <el-table-column prop="departmentName" label="科室" min-width="140"></el-table-column>
+                        <el-table-column prop="name" label="姓名" min-width="120"></el-table-column>
+                        <el-table-column prop="title" label="职称" min-width="120"></el-table-column>
+                        <el-table-column prop="phone" label="电话" min-width="140"></el-table-column>
+                        <el-table-column prop="status" label="状态" width="90">
+                            <template slot-scope="scope">
+                                <el-tag type="success" v-if="scope.row.status==='ACTIVE'">ACTIVE</el-tag>
+                                <el-tag type="info" v-else>INACTIVE</el-tag>
+                            </template>
+                        </el-table-column>
+                        <el-table-column label="操作" width="180">
+                            <template slot-scope="scope">
+                                <el-button type="primary" size="mini" @click="editDoctor(scope.row)">编辑</el-button>
+                                <el-button type="danger" size="mini" @click="deleteDoctor(scope.row)">删除</el-button>
+                            </template>
+                        </el-table-column>
+                    </el-table>
+                    <div class="pagination-container" style="margin-top: 12px;">
+                        <el-pagination
+                                class="pagiantion"
+                                @current-change="loadDoctors"
+                                :current-page="doctorPagination.currentPage"
+                                :page-size="doctorPagination.pageSize"
+                                layout="total, prev, pager, next"
+                                :total="doctorPagination.total">
+                        </el-pagination>
+                    </div>
+                </el-tab-pane>
+
+                <el-tab-pane label="排班" name="schedule">
+                    <div class="panel">
+                        <el-select v-model="scheduleFilters.departmentId" placeholder="科室" style="width: 200px;" @change="onScheduleDeptChange">
+                            <el-option label="全部" :value="null"></el-option>
+                            <el-option v-for="d in deptAll" :key="d.id" :label="d.name" :value="d.id"></el-option>
+                        </el-select>
+                        <el-select v-model="scheduleFilters.doctorId" placeholder="医生" style="width: 200px;">
+                            <el-option label="全部" :value="null"></el-option>
+                            <el-option v-for="doc in scheduleDoctorOptions" :key="doc.id" :label="doc.name" :value="doc.id"></el-option>
+                        </el-select>
+                        <el-date-picker
+                                v-model="scheduleFilters.dateRange"
+                                type="daterange"
+                                range-separator="至"
+                                start-placeholder="开始日期"
+                                end-placeholder="结束日期"
+                                value-format="yyyy-MM-dd">
+                        </el-date-picker>
+                        <el-button type="primary" icon="el-icon-search" @click="loadSchedules(1)">查询</el-button>
+                    </div>
+
+                    <el-table :data="scheduleRows" stripe style="width: 100%; margin-top: 12px;">
+                        <el-table-column prop="scheduleDate" label="日期" width="120"></el-table-column>
+                        <el-table-column prop="slot" label="时段" width="100"></el-table-column>
+                        <el-table-column prop="departmentName" label="科室" min-width="140"></el-table-column>
+                        <el-table-column prop="doctorName" label="医生" min-width="140"></el-table-column>
+                        <el-table-column label="容量" width="200">
+                            <template slot-scope="scope">
+                                <el-input-number v-model="scope.row.capacity" :min="0" :max="999" size="mini"></el-input-number>
+                                <el-button type="primary" size="mini" @click="saveScheduleCapacity(scope.row)">保存</el-button>
+                            </template>
+                        </el-table-column>
+                        <el-table-column prop="createdTime" label="创建时间" width="160"></el-table-column>
+                    </el-table>
+
+                    <div class="pagination-container" style="margin-top: 12px;">
+                        <el-pagination
+                                class="pagiantion"
+                                @current-change="loadSchedules"
+                                :current-page="schedulePagination.currentPage"
+                                :page-size="schedulePagination.pageSize"
+                                layout="total, prev, pager, next"
+                                :total="schedulePagination.total">
+                        </el-pagination>
+                    </div>
+
+                    <div style="height:1px;background:rgba(17,75,77,0.08);margin:18px 0;"></div>
+
+                    <h3 style="margin:0;">AI 排班生成（可落库）</h3>
+                    <div class="hint">说明：生成仅用于演示/教学。若未配置 <span class="mono">DEEPSEEK_API_KEY</span> 将自动回退到本地轮询算法。保存时按医生姓名匹配科室内医生。</div>
+
+                    <div class="panel">
+                        <el-select v-model="aiForm.departmentId" placeholder="选择科室" style="width: 220px;" @change="onAiDeptChange">
+                            <el-option v-for="d in deptAll" :key="d.id" :label="d.name" :value="d.id"></el-option>
+                        </el-select>
+                        <el-select v-model="aiForm.doctors" multiple placeholder="选择医生" style="width: 360px;">
+                            <el-option v-for="doc in aiDoctorOptions" :key="doc.id" :label="doc.name" :value="doc.name"></el-option>
+                        </el-select>
+                        <el-date-picker
+                                v-model="aiForm.dateRange"
+                                type="daterange"
+                                range-separator="至"
+                                start-placeholder="开始日期"
+                                end-placeholder="结束日期"
+                                value-format="yyyy-MM-dd">
+                        </el-date-picker>
+                        <el-input-number v-model="aiForm.slotsPerDay" :min="1" :max="8" label="每日班次"></el-input-number>
+                        <el-input-number v-model="aiForm.defaultCapacity" :min="0" :max="999" label="默认容量"></el-input-number>
+                        <el-input v-model="aiForm.preference" placeholder="偏好/规则（可选）" style="width: 260px;"></el-input>
+                        <el-button type="primary" icon="el-icon-magic-stick" @click="aiGenerate" :loading="aiLoading">生成</el-button>
+                        <el-button type="success" icon="el-icon-check" @click="saveGenerated" :disabled="!aiResult.assignments || aiResult.assignments.length===0">保存排班</el-button>
+                    </div>
+
+                    <div class="hint" v-if="aiResult.message">
+                        生成策略：<span class="mono">{{aiResult.strategy || '-'}}</span>｜{{aiResult.message}}
+                    </div>
+
+                    <el-table :data="aiResult.assignments" stripe style="width: 100%; margin-top: 12px;" v-if="aiResult.assignments && aiResult.assignments.length">
+                        <el-table-column prop="date" label="日期" width="120"></el-table-column>
+                        <el-table-column prop="slot" label="时段" width="120"></el-table-column>
+                        <el-table-column prop="doctor" label="医生" min-width="160"></el-table-column>
+                    </el-table>
+                </el-tab-pane>
+            </el-tabs>
+        </div>
+    </div>
+
+    <!-- Dept dialog -->
+    <el-dialog title="科室" :visible.sync="deptDialogVisible" width="520px">
+        <el-form label-width="90px">
+            <el-form-item label="名称">
+                <el-input v-model="deptForm.name"></el-input>
+            </el-form-item>
+            <el-form-item label="备注">
+                <el-input type="textarea" :rows="3" v-model="deptForm.remark"></el-input>
+            </el-form-item>
+        </el-form>
+        <div slot="footer" class="dialog-footer">
+            <el-button @click="deptDialogVisible=false">取消</el-button>
+            <el-button type="primary" @click="saveDept">保存</el-button>
+        </div>
+    </el-dialog>
+
+    <!-- Doctor dialog -->
+    <el-dialog title="医生" :visible.sync="doctorDialogVisible" width="560px">
+        <el-form label-width="90px">
+            <el-form-item label="科室">
+                <el-select v-model="doctorForm.departmentId" style="width: 100%;">
+                    <el-option v-for="d in deptAll" :key="d.id" :label="d.name" :value="d.id"></el-option>
+                </el-select>
+            </el-form-item>
+            <el-form-item label="姓名">
+                <el-input v-model="doctorForm.name"></el-input>
+            </el-form-item>
+            <el-form-item label="职称">
+                <el-input v-model="doctorForm.title"></el-input>
+            </el-form-item>
+            <el-form-item label="电话">
+                <el-input v-model="doctorForm.phone"></el-input>
+            </el-form-item>
+            <el-form-item label="状态">
+                <el-select v-model="doctorForm.status" style="width: 100%;">
+                    <el-option label="ACTIVE" value="ACTIVE"></el-option>
+                    <el-option label="INACTIVE" value="INACTIVE"></el-option>
+                </el-select>
+            </el-form-item>
+        </el-form>
+        <div slot="footer" class="dialog-footer">
+            <el-button @click="doctorDialogVisible=false">取消</el-button>
+            <el-button type="primary" @click="saveDoctor">保存</el-button>
+        </div>
+    </el-dialog>
+</div>
+</body>
+
+<script src="../js/vue.js"></script>
+<script src="../plugins/elementui/index.js"></script>
+<script type="text/javascript" src="../js/jquery.min.js"></script>
+<script src="../js/axios-0.18.0.js"></script>
+<script src="../js/healthmobile.js"></script>
+
+<script>
+    new Vue({
+        el: '#app',
+        data: {
+            activeTab: 'dept',
+
+            deptFilters: { keyword: '' },
+            deptPagination: { currentPage: 1, pageSize: 10, total: 0 },
+            deptRows: [],
+            deptAll: [],
+            deptDialogVisible: false,
+            deptForm: { id: null, name: '', remark: '' },
+
+            doctorFilters: { keyword: '', departmentId: null },
+            doctorPagination: { currentPage: 1, pageSize: 10, total: 0 },
+            doctorRows: [],
+            doctorDialogVisible: false,
+            doctorForm: { id: null, departmentId: null, name: '', title: '', phone: '', status: 'ACTIVE' },
+
+            scheduleFilters: { departmentId: null, doctorId: null, dateRange: [] },
+            scheduleDoctorOptions: [],
+            schedulePagination: { currentPage: 1, pageSize: 10, total: 0 },
+            scheduleRows: [],
+
+            aiLoading: false,
+            aiDoctorOptions: [],
+            aiForm: { departmentId: null, doctors: [], dateRange: [], slotsPerDay: 3, defaultCapacity: 10, preference: '' },
+            aiResult: { assignments: [], strategy: '', message: '' }
+        },
+        mounted: function () {
+            this.loadDeptAll();
+            this.loadDepartments(1);
+            this.loadDoctors(1);
+            this.loadSchedules(1);
+        },
+        methods: {
+            // ------------- Common -------------
+            loadDeptAll: function () {
+                var that = this;
+                axios.get('/resource/department/all').then(function (res) {
+                    if (res.data.flag) that.deptAll = res.data.data || [];
+                });
+            },
+            deptNameById: function (id) {
+                var found = this.deptAll.find(function (d) { return d.id === id; });
+                return found ? found.name : '';
+            },
+            buildDateList: function (start, end) {
+                if (!start || !end) return [];
+                var s = new Date(start + 'T00:00:00');
+                var e = new Date(end + 'T00:00:00');
+                if (isNaN(s.getTime()) || isNaN(e.getTime()) || s > e) return [];
+                var out = [];
+                for (var d = s; d <= e; d = new Date(d.getTime() + 24 * 60 * 60 * 1000)) {
+                    var yyyy = d.getFullYear();
+                    var mm = String(d.getMonth() + 1).padStart(2, '0');
+                    var dd = String(d.getDate()).padStart(2, '0');
+                    out.push(yyyy + '-' + mm + '-' + dd);
+                }
+                return out;
+            },
+
+            // ------------- Department -------------
+            loadDepartments: function (page) {
+                var that = this;
+                that.deptPagination.currentPage = page;
+                axios.get('/resource/department/list', {
+                    params: {
+                        page: that.deptPagination.currentPage,
+                        pageSize: that.deptPagination.pageSize,
+                        keyword: that.deptFilters.keyword
+                    }
+                }).then(function (res) {
+                    if (!res.data.flag) {
+                        that.$message.error(res.data.message);
+                        return;
+                    }
+                    that.deptRows = res.data.data.rows || [];
+                    that.deptPagination.total = res.data.data.total || 0;
+                    that.loadDeptAll();
+                });
+            },
+            openDeptDialog: function () {
+                this.deptForm = { id: null, name: '', remark: '' };
+                this.deptDialogVisible = true;
+            },
+            editDept: function (row) {
+                this.deptForm = Object.assign({}, row);
+                this.deptDialogVisible = true;
+            },
+            saveDept: function () {
+                var that = this;
+                axios.post('/resource/department/save', this.deptForm).then(function (res) {
+                    that.$message({ type: res.data.flag ? 'success' : 'error', message: res.data.message });
+                    if (res.data.flag) {
+                        that.deptDialogVisible = false;
+                        that.loadDepartments(1);
+                    }
+                });
+            },
+            deleteDept: function (row) {
+                var that = this;
+                this.$confirm('确认删除科室 ' + row.name + ' ?', '提示', { type: 'warning' }).then(function () {
+                    axios.get('/resource/department/delete', { params: { id: row.id } }).then(function (res) {
+                        that.$message({ type: res.data.flag ? 'success' : 'error', message: res.data.message });
+                        if (res.data.flag) that.loadDepartments(1);
+                    });
+                });
+            },
+
+            // ------------- Doctor -------------
+            loadDoctors: function (page) {
+                var that = this;
+                that.doctorPagination.currentPage = page;
+                axios.get('/resource/doctor/list', {
+                    params: {
+                        page: that.doctorPagination.currentPage,
+                        pageSize: that.doctorPagination.pageSize,
+                        keyword: that.doctorFilters.keyword,
+                        departmentId: that.doctorFilters.departmentId
+                    }
+                }).then(function (res) {
+                    if (!res.data.flag) {
+                        that.$message.error(res.data.message);
+                        return;
+                    }
+                    that.doctorRows = res.data.data.rows || [];
+                    that.doctorPagination.total = res.data.data.total || 0;
+                });
+            },
+            openDoctorDialog: function () {
+                this.doctorForm = { id: null, departmentId: null, name: '', title: '', phone: '', status: 'ACTIVE' };
+                this.doctorDialogVisible = true;
+            },
+            editDoctor: function (row) {
+                this.doctorForm = {
+                    id: row.id,
+                    departmentId: row.departmentId,
+                    name: row.name,
+                    title: row.title,
+                    phone: row.phone,
+                    status: row.status
+                };
+                this.doctorDialogVisible = true;
+            },
+            saveDoctor: function () {
+                var that = this;
+                axios.post('/resource/doctor/save', this.doctorForm).then(function (res) {
+                    that.$message({ type: res.data.flag ? 'success' : 'error', message: res.data.message });
+                    if (res.data.flag) {
+                        that.doctorDialogVisible = false;
+                        that.loadDoctors(1);
+                    }
+                });
+            },
+            deleteDoctor: function (row) {
+                var that = this;
+                this.$confirm('确认删除医生 ' + row.name + ' ?', '提示', { type: 'warning' }).then(function () {
+                    axios.get('/resource/doctor/delete', { params: { id: row.id } }).then(function (res) {
+                        that.$message({ type: res.data.flag ? 'success' : 'error', message: res.data.message });
+                        if (res.data.flag) that.loadDoctors(1);
+                    });
+                });
+            },
+
+            // ------------- Schedule -------------
+            onScheduleDeptChange: function () {
+                var that = this;
+                that.scheduleFilters.doctorId = null;
+                if (!that.scheduleFilters.departmentId) {
+                    that.scheduleDoctorOptions = [];
+                    return;
+                }
+                axios.get('/resource/doctor/byDepartment', { params: { departmentId: that.scheduleFilters.departmentId } })
+                    .then(function (res) {
+                        if (res.data.flag) that.scheduleDoctorOptions = res.data.data || [];
+                    });
+            },
+            loadSchedules: function (page) {
+                var that = this;
+                that.schedulePagination.currentPage = page;
+                var startDate = that.scheduleFilters.dateRange && that.scheduleFilters.dateRange.length ? that.scheduleFilters.dateRange[0] : '';
+                var endDate = that.scheduleFilters.dateRange && that.scheduleFilters.dateRange.length ? that.scheduleFilters.dateRange[1] : '';
+                axios.get('/resource/schedule/list', {
+                    params: {
+                        page: that.schedulePagination.currentPage,
+                        pageSize: that.schedulePagination.pageSize,
+                        departmentId: that.scheduleFilters.departmentId,
+                        doctorId: that.scheduleFilters.doctorId,
+                        startDate: startDate,
+                        endDate: endDate
+                    }
+                }).then(function (res) {
+                    if (!res.data.flag) {
+                        that.$message.error(res.data.message);
+                        return;
+                    }
+                    that.scheduleRows = res.data.data.rows || [];
+                    that.schedulePagination.total = res.data.data.total || 0;
+                });
+            },
+
+            // ------------- AI generate + save -------------
+            onAiDeptChange: function () {
+                var that = this;
+                that.aiForm.doctors = [];
+                if (!that.aiForm.departmentId) {
+                    that.aiDoctorOptions = [];
+                    return;
+                }
+                axios.get('/resource/doctor/byDepartment', { params: { departmentId: that.aiForm.departmentId } })
+                    .then(function (res) {
+                        if (res.data.flag) that.aiDoctorOptions = (res.data.data || []).filter(function (d) { return d.status === 'ACTIVE'; });
+                    });
+            },
+            aiGenerate: function () {
+                var that = this;
+                if (!that.aiForm.departmentId) {
+                    that.$message.error('请选择科室');
+                    return;
+                }
+                if (!that.aiForm.doctors || that.aiForm.doctors.length === 0) {
+                    that.$message.error('请选择医生');
+                    return;
+                }
+                if (!that.aiForm.dateRange || that.aiForm.dateRange.length !== 2) {
+                    that.$message.error('请选择日期范围');
+                    return;
+                }
+                var dates = that.buildDateList(that.aiForm.dateRange[0], that.aiForm.dateRange[1]);
+                if (dates.length === 0) {
+                    that.$message.error('日期范围不合法');
+                    return;
+                }
+                var payload = {
+                    doctors: that.aiForm.doctors,
+                    dates: dates,
+                    slotsPerDay: that.aiForm.slotsPerDay || 3,
+                    department: that.deptNameById(that.aiForm.departmentId),
+                    preference: that.aiForm.preference || ''
+                };
+                that.aiLoading = true;
+                axios.post('/schedule/aiGenerate', payload).then(function (res) {
+                    if (!res.data.flag) {
+                        that.$message.error(res.data.message);
+                        return;
+                    }
+                    that.aiResult = res.data.data || { assignments: [], strategy: '', message: '' };
+                    that.$message.success('生成成功');
+                }).finally(function () {
+                    that.aiLoading = false;
+                });
+            },
+            saveGenerated: function () {
+                var that = this;
+                if (!that.aiForm.departmentId) {
+                    that.$message.error('请选择科室');
+                    return;
+                }
+                if (!that.aiResult.assignments || that.aiResult.assignments.length === 0) {
+                    that.$message.error('暂无可保存的排班结果');
+                    return;
+                }
+                axios.post('/resource/schedule/saveGenerated', {
+                    departmentId: that.aiForm.departmentId,
+                    defaultCapacity: that.aiForm.defaultCapacity,
+                    assignments: that.aiResult.assignments
+                }).then(function (res) {
+                    that.$message({ type: res.data.flag ? 'success' : 'error', message: res.data.message });
+                    if (res.data.flag) {
+                        that.loadSchedules(1);
+                    }
+                });
+            },
+            saveScheduleCapacity: function (row) {
+                var that = this;
+                if (!row || !row.id) {
+                    that.$message.error('scheduleId不能为空');
+                    return;
+                }
+                axios.get('/resource/schedule/updateCapacity', {
+                    params: {
+                        scheduleId: row.id,
+                        capacity: row.capacity
+                    }
+                }).then(function (res) {
+                    that.$message({ type: res.data.flag ? 'success' : 'error', message: res.data.message });
+                    if (res.data.flag) {
+                        that.loadSchedules(that.schedulePagination.currentPage);
+                    }
+                });
+            }
+        }
+    })
+</script>
+</html>
+
+

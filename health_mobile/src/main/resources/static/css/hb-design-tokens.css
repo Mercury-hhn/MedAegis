@@ -1,0 +1,195 @@
+/* ==========================================================================
+   Health Boot Flagship Design System v5 — Precision Clinical Craft
+   Aesthetic: Stripe x Apple Health x ByteDance Arco Design
+   Palette: Deep Cobalt-Indigo (#2b4acb) + Clinical Jade (#0d9488) + Alabaster (#f3f5fa)
+   ========================================================================== */
+
+:root {
+    /* Brand Core: Deep Cobalt-Indigo & Clinical Jade (No generic Tailwind blue) */
+    --hb-primary: #2b4acb;
+    --hb-primary-hover: #213ba8;
+    --hb-primary-active: #1a2f8a;
+    --hb-primary-soft: #eef2ff;
+    --hb-primary-soft-border: #c7d2fe;
+    --hb-primary-deep: #0f1f3d;
+    --hb-accent-jade: #0d9488;
+    --hb-accent-jade-soft: #e6f7f5;
+    --hb-accent-cyan: #0284c7;
+    --hb-gradient-primary: linear-gradient(135deg, #2b4acb 0%, #1d5fd1 100%);
+    --hb-gradient-hero: linear-gradient(140deg, #0c1b36 0%, #173466 56%, #0f5f6e 100%);
+    --hb-gradient-soft: linear-gradient(135deg, #f3f6ff 0%, #edf7f7 100%);
+
+    /* Cool Porcelain Alabaster Surfaces */
+    --hb-bg: #f3f5fa;
+    --hb-surface: #ffffff;
+    --hb-surface-subtle: #f8f9fc;
+    --hb-surface-hover: #f1f4fa;
+    --hb-surface-glass: rgba(255, 255, 255, 0.86);
+
+    /* Crisp Architectural Ink Hierarchy (WCAG 2.1 AA >= 4.5:1) */
+    --hb-ink: #0c1527;
+    --hb-ink-secondary: #435068;
+    --hb-ink-muted: #647188;
+    --hb-ink-inverse: #ffffff;
+    --hb-ink-inverse-muted: rgba(255, 255, 255, 0.84);
+
+    /* Refined Hairlines */
+    --hb-border: #e5e9f2;
+    --hb-border-subtle: #eef1f7;
+    --hb-border-strong: #cdd5e3;
+
+    /* Semantic Clinical Accents */
+    --hb-success: #0d7a5f;
+    --hb-success-soft: #e9f8f3;
+    --hb-success-border: #b6ebd9;
+    --hb-warning: #b45309;
+    --hb-warning-soft: #fef6e7;
+    --hb-warning-border: #f8dc9e;
+    --hb-danger: #be123c;
+    --hb-danger-soft: #fff0f3;
+    --hb-danger-border: #fbcad5;
+    --hb-info: #0369a1;
+    --hb-info-soft: #edf7fd;
+    --hb-info-border: #bae0f7;
+    --hb-violet: #5b45d8;
+    --hb-violet-soft: #f2effe;
+    --hb-violet-border: #d5ccfb;
+
+    /* Typography — Zero External Blocking Fonts */
+    --hb-font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
+    --hb-font-mono: 'JetBrains Mono', 'SF Mono', 'Cascadia Mono', ui-monospace, Consolas, monospace;
+
+    /* Precision Radii */
+    --hb-radius-xs: 6px;
+    --hb-radius-sm: 8px;
+    --hb-radius-control: 10px;
+    --hb-radius-card: 16px;
+    --hb-radius-panel: 20px;
+    --hb-radius-pill: 999px;
+
+    /* Stripe-Grade Layered Ambient Elevation */
+    --hb-shadow-none: none;
+    --hb-shadow-xs: 0 0 0 1px rgba(12, 21, 39, 0.055), 0 1px 2px rgba(12, 21, 39, 0.04);
+    --hb-shadow-card: 0 0 0 1px rgba(12, 21, 39, 0.055), 0 2px 4px rgba(12, 21, 39, 0.03), 0 12px 28px -12px rgba(12, 21, 39, 0.085);
+    --hb-shadow-elevated: 0 0 0 1px rgba(12, 21, 39, 0.06), 0 6px 16px -4px rgba(12, 21, 39, 0.08), 0 18px 40px -12px rgba(12, 21, 39, 0.12);
+    --hb-shadow-overlay: 0 0 0 1px rgba(12, 21, 39, 0.07), 0 12px 32px -8px rgba(12, 21, 39, 0.16);
+    --hb-shadow-modal: 0 0 0 1px rgba(12, 21, 39, 0.08), 0 24px 60px -12px rgba(12, 21, 39, 0.28);
+    --hb-shadow-primary: 0 1px 2px rgba(15, 31, 61, 0.16), 0 6px 16px -4px rgba(43, 74, 203, 0.36), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+    --hb-focus-ring: 0 0 0 3px rgba(43, 74, 203, 0.22);
+
+    /* Motion */
+    --hb-ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+    --hb-duration-fast: 150ms;
+    --hb-duration-base: 220ms;
+}
+
+*,
+*::before,
+*::after {
+    box-sizing: border-box;
+}
+
+html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+    overflow-x: clip;
+}
+
+body {
+    margin: 0;
+    font-family: var(--hb-font-sans);
+    color: var(--hb-ink);
+    background-color: var(--hb-bg);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    caret-color: var(--hb-primary);
+    overflow-x: clip;
+}
+
+::-webkit-scrollbar {
+    width: 6px;
+    height: 6px;
+}
+
+::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(100, 113, 136, 0.26);
+    border-radius: 999px;
+}
+
+::selection {
+    background-color: rgba(43, 74, 203, 0.15);
+    color: var(--hb-ink);
+}
+
+h1, h2, h3, h4 {
+    text-wrap: balance;
+    color: var(--hb-ink);
+    overflow-wrap: break-word;
+}
+
+p {
+    text-wrap: pretty;
+}
+
+.hb-tabular,
+table td,
+table th,
+.el-table td,
+.el-table th,
+.hb-mono,
+.mono {
+    font-variant-numeric: tabular-nums;
+}
+
+.hb-mono,
+.mono {
+    font-family: var(--hb-font-mono);
+}
+
+a:focus-visible,
+button:focus-visible,
+input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
+[tabindex]:focus-visible,
+.el-button:focus-visible,
+.el-input__inner:focus-visible,
+.el-textarea__inner:focus-visible {
+    outline: 2px solid var(--hb-primary) !important;
+    outline-offset: 2px !important;
+    box-shadow: var(--hb-focus-ring) !important;
+}
+
+.hb-sr-only,
+.sr-only {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+button:not(:disabled):active,
+.el-button:not(.is-disabled):active {
+    transform: scale(0.975);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+        scroll-behavior: auto !important;
+    }
+}

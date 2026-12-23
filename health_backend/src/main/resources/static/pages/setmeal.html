@@ -1,0 +1,699 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <!-- 页面meta -->
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>体检预约与报告管理系统</title>
+    <meta name="description" content="体检预约与报告管理系统">
+    <meta name="keywords" content="体检预约与报告管理系统">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <!-- 引入样式 -->
+    <link rel="stylesheet" href="../plugins/elementui/index.css">
+    <link rel="stylesheet" href="../plugins/font-awesome/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin-theme.css?v=20261223v5">
+    <link rel="stylesheet" href="../css/admin-embedded.css?v=20261223v5">
+    <!-- 引入组件库 -->
+    <script type="text/javascript" src="../js/jquery.min.js"></script>
+    <script src="../js/vue.js"></script>
+    <script src="../plugins/elementui/index.js"></script>
+    <script src="../js/axios-0.18.0.js"></script>
+    <style>
+        .avatar-uploader .el-upload {
+            border: 1px dashed #d9d9d9;
+            border-radius: 6px;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .avatar-uploader .el-upload:hover {
+            border-color: #409EFF;
+        }
+
+        .avatar-uploader-icon {
+            font-size: 28px;
+            color: #8c939d;
+            width: 178px;
+            height: 178px;
+            line-height: 178px;
+            text-align: center;
+        }
+
+        .avatar {
+            width: 178px;
+            height: 178px;
+            display: block;
+        }
+
+        .datatable {
+            position: relative;
+            box-sizing: border-box;
+            -webkit-box-flex: 1;
+            width: 100%;
+            max-width: 100%;
+            font-size: 14px;
+            color: rgb(96, 98, 102);
+            overflow: hidden;
+            flex: 1 1 0%;
+        }
+
+        .datatable td, .datatable th {
+            padding: 12px 0;
+            min-width: 0;
+            -webkit-box-sizing: border-box;
+            box-sizing: border-box;
+            text-overflow: ellipsis;
+            vertical-align: middle;
+            position: relative;
+            text-align: left;
+        }
+    </style>
+    <script>if(window.self!==window.top){document.documentElement.classList.add("in-iframe");}</script>
+</head>
+<body class="hold-transition admin-page">
+<div id="app">
+    <div class="content-header">
+        <h1>预约管理
+            <small>套餐管理</small>
+        </h1>
+        <el-breadcrumb separator-class="el-icon-arrow-right" class="breadcrumb">
+            <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item>预约管理</el-breadcrumb-item>
+            <el-breadcrumb-item>套餐管理</el-breadcrumb-item>
+        </el-breadcrumb>
+    </div>
+    <div class="app-container">
+        <div class="box">
+            <div class="legacy-workspace-head">
+                <div class="legacy-head-copy">
+                    <span class="legacy-kicker">套餐工作台</span>
+                    <h2>先确认当前套餐范围，再继续新建、编辑或清理套餐</h2>
+                    <p>把筛选、结果和最近动作收拢到同一视线里，减少反复进入弹窗确认套餐是否已更新。</p>
+                </div>
+                <div class="legacy-quick-actions">
+                    <el-button class="dalfBut" @click="runSetmealSearch('刷新列表')">刷新列表</el-button>
+                    <el-button type="primary" class="butT" @click="handleCreate()">新建套餐</el-button>
+                </div>
+            </div>
+            <div class="legacy-toolstrip">
+                <div class="legacy-tool-group">
+                    <span class="legacy-tool-label">常用动作</span>
+                    <button type="button" class="legacy-tool-chip" @click="runSetmealSearch('查看全部套餐')">
+                        <span><strong>查看全部套餐</strong><small>重新拉取当前套餐列表与分页结果</small></span>
+                    </button>
+                    <button type="button" class="legacy-tool-chip" @click="resetSetmealFilters">
+                        <span><strong>清空关键字</strong><small>恢复默认套餐列表，避免带着旧条件继续编辑</small></span>
+                    </button>
+                    <button type="button" class="legacy-tool-chip" @click="handleCreate()">
+                        <span><strong>直接新建套餐</strong><small>补充基础信息、价格、适用范围和检查组</small></span>
+                    </button>
+                </div>
+            </div>
+            <div class="filter-container">
+                <el-input placeholder="编码/名称/助记码" v-model="pagination.queryString" style="width: 200px;"
+                          class="filter-item" @keyup.enter.native="runSetmealSearch('按关键字查询')"></el-input>
+                <el-button @click="runSetmealSearch('按关键字查询')" class="dalfBut">查询</el-button>
+                <el-button type="primary" class="butT" @click="handleCreate()">新建</el-button>
+            </div>
+            <div class="legacy-inline-feedback" v-if="legacy.noticeText" :class="'is-' + legacy.noticeType">
+                <div>
+                    <h3>{{ legacy.noticeTitle || '当前页面有新的处理结果' }}</h3>
+                    <p>{{ legacy.noticeText }}</p>
+                </div>
+                <el-button class="el-button--default" @click="legacyClearNotice()">知道了</el-button>
+            </div>
+            <div class="legacy-status-bar">
+                <div class="legacy-status-chip">
+                    <strong>{{ pagination.total || 0 }}</strong>
+                    <span>当前筛选下的套餐总数</span>
+                </div>
+                <div class="legacy-status-chip">
+                    <strong>{{ currentSetmealRows }}</strong>
+                    <span>当前页套餐数</span>
+                </div>
+                <div class="legacy-status-chip">
+                    <strong>{{ currentGenderSummary }}</strong>
+                    <span>当前页适用性别分布</span>
+                </div>
+                <div class="legacy-status-chip is-note">
+                    <strong>{{ legacy.lastAction || '最近动作' }}</strong>
+                    <span>{{ legacy.lastDetail || setmealFilterSummary }}</span>
+                </div>
+            </div>
+            <div class="legacy-table-shell" v-loading="legacy.loading">
+                <div class="legacy-section-note">
+                    <strong>套餐结果列表</strong>
+                    <span>{{ legacyHasRows ? '可继续编辑套餐资料、检查组和图片。' : '当前没有匹配的套餐，请调整关键字后重试。' }}</span>
+                </div>
+                <el-table v-if="legacyHasRows" size="small" current-row-key="id" :data="dataList" stripe highlight-current-row>
+                    <el-table-column type="index" align="center" label="序号"></el-table-column>
+                    <el-table-column prop="code" label="套餐编码" align="center"></el-table-column>
+                    <el-table-column prop="name" label="套餐名称" align="center"></el-table-column>
+                    <el-table-column label="适用性别" align="center">
+                        <template slot-scope="scope">
+                            <span>{{ scope.row.sex == '0' ? '不限' : scope.row.sex == '1' ? '男' : '女'}}</span>
+                        </template>
+                    </el-table-column>
+                    <el-table-column prop="age" label="适用年龄" align="center"></el-table-column>
+                    <el-table-column prop="helpCode" label="助记码" align="center"></el-table-column>
+                    <el-table-column prop="remark" label="说明" align="center"></el-table-column>
+                    <el-table-column label="操作" align="center">
+                        <template slot-scope="scope">
+                            <el-button type="primary" size="mini" @click="handleUpdate(scope.row)">编辑</el-button>
+                            <el-button size="mini" type="danger" @click="handleDelete(scope.row)">删除</el-button>
+                        </template>
+                    </el-table-column>
+                </el-table>
+                <div class="legacy-empty-state" v-else>
+                    <strong>当前没有匹配的套餐</strong>
+                    <p>{{ pagination.queryString ? ('关键字“' + pagination.queryString + '”没有查到套餐。') : '当前页暂时没有套餐数据。' }}</p>
+                    <div class="legacy-empty-actions">
+                        <button type="button" class="legacy-tool-chip" @click="resetSetmealFilters">
+                            <span><strong>恢复默认列表</strong><small>清空关键字并重新加载套餐列表</small></span>
+                        </button>
+                    </div>
+                </div>
+                <div class="pagination-container">
+                    <el-pagination
+                            class="pagiantion"
+                            @current-change="handleCurrentChange"
+                            :current-page="pagination.currentPage"
+                            :page-size="pagination.pageSize"
+                            layout="total, prev, pager, next, jumper"
+                            :total="pagination.total">
+                    </el-pagination>
+                </div>
+            </div>
+            <!-- 新增标签弹层 -->
+            <div class="add-form">
+                <el-dialog title="新增套餐" :visible.sync="dialogFormVisible">
+                    <template>
+                        <el-tabs v-model="activeName" type="card">
+                            <el-tab-pane label="基本信息" name="first">
+                                <el-form label-position="right" label-width="100px">
+                                    <el-row>
+                                        <el-col :span="12">
+                                            <el-form-item label="编码">
+                                                <el-input v-model="formData.code"/>
+                                            </el-form-item>
+                                        </el-col>
+                                        <el-col :span="12">
+                                            <el-form-item label="名称">
+                                                <el-input v-model="formData.name"/>
+                                            </el-form-item>
+                                        </el-col>
+                                    </el-row>
+                                    <el-row>
+                                        <el-col :span="12">
+                                            <el-form-item label="适用性别">
+                                                <el-select v-model="formData.sex">
+                                                    <el-option label="不限" value="0"></el-option>
+                                                    <el-option label="男" value="1"></el-option>
+                                                    <el-option label="女" value="2"></el-option>
+                                                </el-select>
+                                            </el-form-item>
+                                        </el-col>
+                                        <el-col :span="12">
+                                            <el-form-item label="助记码">
+                                                <el-input v-model="formData.helpCode"/>
+                                            </el-form-item>
+                                        </el-col>
+                                    </el-row>
+                                    <el-row>
+                                        <el-col :span="12">
+                                            <el-form-item label="套餐价格">
+                                                <el-input v-model="formData.price"/>
+                                            </el-form-item>
+                                        </el-col>
+                                        <el-col :span="12">
+                                            <el-form-item label="适用年龄">
+                                                <el-input v-model="formData.age"/>
+                                            </el-form-item>
+                                        </el-col>
+                                    </el-row>
+                                    <el-row>
+                                        <el-col :span="24">
+                                            <el-form-item label="上传图片">
+                                                <el-upload
+                                                        class="avatar-uploader"
+                                                        action="/setmeal/upload"
+                                                        :auto-upload="autoUpload"
+                                                        name="imgFile"
+                                                        :show-file-list="false"
+                                                        :on-success="handleAvatarSuccess"
+                                                        :before-upload="beforeAvatarUpload">
+                                                    <img v-if="imageUrl" :src="imageUrl" class="avatar" alt="套餐封面预览图">
+                                                    <i v-else class="el-icon-plus avatar-uploader-icon"></i>
+                                                </el-upload>
+                                            </el-form-item>
+                                        </el-col>
+                                    </el-row>
+                                    <el-row>
+                                        <el-col :span="24">
+                                            <el-form-item label="说明">
+                                                <el-input v-model="formData.remark" type="textarea"></el-input>
+                                            </el-form-item>
+                                        </el-col>
+                                    </el-row>
+                                    <el-row>
+                                        <el-col :span="24">
+                                            <el-form-item label="注意事项">
+                                                <el-input v-model="formData.attention" type="textarea"></el-input>
+                                            </el-form-item>
+                                        </el-col>
+                                    </el-row>
+                                </el-form>
+                            </el-tab-pane>
+                            <el-tab-pane label="检查组信息" name="second">
+                                <div class="checkScrol">
+                                    <table class="datatable">
+                                        <thead>
+                                        <tr>
+                                            <th>选择</th>
+                                            <th>项目编码</th>
+                                            <th>项目名称</th>
+                                            <th>项目说明</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        <tr v-for="c in tableData">
+                                            <td>
+                                                <input :id="c.id" v-model="checkgroupIds" type="checkbox" :value="c.id">
+                                            </td>
+                                            <td><label :for="c.id">{{c.code}}</label></td>
+                                            <td><label :for="c.id">{{c.name}}</label></td>
+                                            <td><label :for="c.id">{{c.remark}}</label></td>
+                                        </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </el-tab-pane>
+                        </el-tabs>
+                    </template>
+                    <div slot="footer" class="dialog-footer">
+                        <el-button @click="dialogFormVisible = false">取消</el-button>
+                        <el-button type="primary" @click="handleAdd()">确定</el-button>
+                    </div>
+                </el-dialog>
+            </div>
+            <!-- 编辑标签弹层 -->
+            <div class="add-form">
+                <el-dialog title="编辑检查组" :visible.sync="dialogFormVisible4Edit">
+                    <template>
+                        <el-tabs v-model="activeName" type="card">
+                            <el-tab-pane label="基本信息" name="first">
+                                <el-form label-position="right" label-width="100px">
+                                    <el-row>
+                                        <el-col :span="12">
+                                            <el-form-item label="编码">
+                                                <el-input v-model="formData.code"/>
+                                            </el-form-item>
+                                        </el-col>
+                                        <el-col :span="12">
+                                            <el-form-item label="名称">
+                                                <el-input v-model="formData.name"/>
+                                            </el-form-item>
+                                        </el-col>
+                                    </el-row>
+                                    <el-row>
+                                        <el-col :span="12">
+                                            <el-form-item label="适用性别">
+                                                <el-select v-model="formData.sex">
+                                                    <el-option label="不限" value="0"></el-option>
+                                                    <el-option label="男" value="1"></el-option>
+                                                    <el-option label="女" value="2"></el-option>
+                                                </el-select>
+                                            </el-form-item>
+                                        </el-col>
+                                        <el-col :span="12">
+                                            <el-form-item label="助记码">
+                                                <el-input v-model="formData.helpCode"/>
+                                            </el-form-item>
+                                        </el-col>
+                                    </el-row>
+                                    <el-row>
+                                        <el-col :span="12">
+                                            <el-form-item label="套餐价格">
+                                                <el-input v-model="formData.price"/>
+                                            </el-form-item>
+                                        </el-col>
+                                        <el-col :span="12">
+                                            <el-form-item label="适用年龄">
+                                                <el-input v-model="formData.age"/>
+                                            </el-form-item>
+                                        </el-col>
+                                    </el-row>
+                                    <el-row>
+                                        <el-col :span="24">
+                                            <el-form-item label="上传图片">
+                                                <el-upload
+                                                        class="avatar-uploader"
+                                                        action="/setmeal/upload"
+                                                        :auto-upload="autoUpload"
+                                                        name="imgFile"
+                                                        :show-file-list="false"
+                                                        :on-success="handleAvatarSuccess"
+                                                        :before-upload="beforeAvatarUpload">
+                                                    <img v-if="imageUrl" :src="imageUrl" class="avatar" alt="套餐封面预览图">
+                                                    <i v-else class="el-icon-plus avatar-uploader-icon"></i>
+                                                </el-upload>
+                                                <el-row>
+                                                    <el-button @click="clear()" type="danger" round>删除</el-button>
+                                                </el-row>
+                                            </el-form-item>
+                                        </el-col>
+                                    </el-row>
+                                    <el-row>
+                                        <el-col :span="24">
+                                            <el-form-item label="说明">
+                                                <el-input v-model="formData.remark" type="textarea"></el-input>
+                                            </el-form-item>
+                                        </el-col>
+                                    </el-row>
+                                    <el-row>
+                                        <el-col :span="24">
+                                            <el-form-item label="注意事项">
+                                                <el-input v-model="formData.attention" type="textarea"></el-input>
+                                            </el-form-item>
+                                        </el-col>
+                                    </el-row>
+                                </el-form>
+                            </el-tab-pane>
+                            <el-tab-pane label="检查组信息" name="second">
+                                <div class="checkScrol">
+                                    <table class="datatable">
+                                        <thead>
+                                        <tr>
+                                            <th>选择</th>
+                                            <th>项目编码</th>
+                                            <th>项目名称</th>
+                                            <th>项目说明</th>
+                                        </tr>
+                                        </thead>
+                                        <tbody>
+                                        <tr v-for="c in tableData">
+                                            <td>
+                                                <input :id="c.id" v-model="checkgroupIds" type="checkbox" :value="c.id">
+                                            </td>
+                                            <td><label :for="c.id">{{c.code}}</label></td>
+                                            <td><label :for="c.id">{{c.name}}</label></td>
+                                            <td><label :for="c.id">{{c.remark}}</label></td>
+                                        </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </el-tab-pane>
+                        </el-tabs>
+                    </template>
+                    <div slot="footer" class="dialog-footer">
+                        <el-button @click="dialogFormVisible4Edit = false">取消</el-button>
+                        <el-button type="primary" @click="handleEdit()">确定</el-button>
+                    </div>
+                </el-dialog>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+
+<script src="../js/admin-legacy-page.js?v=20261223v5"></script>
+<script>
+    var vue = new Vue({
+        el: '#app',
+        mixins: [AdminLegacyPage],
+        data: {
+            autoUpload: true,//自动上传
+            imageUrl: null,//模型数据，用于上传图片完成后图片预览
+            activeName: 'first',//添加/编辑窗口Tab标签名称
+            pagination: {//分页相关属性
+                currentPage: 1,
+                pageSize: 10,
+                total: 100,
+                queryString: null,
+            },
+            dataList: [],//列表数据
+            formData: {},//表单数据
+            tableData: [],//添加表单窗口中检查组列表数据
+            checkgroupIds: [],//添加表单窗口中检查组复选框对应id
+            dialogFormVisible: false,//控制添加窗口显示/隐藏
+            dialogFormVisible4Edit: false,//控制编辑窗口显示/隐藏
+            tempImgId:null//用作把原来已有的图片名称保存。
+        },
+        created() {
+            this.findPage();
+        },
+        computed: {
+            currentSetmealRows() {
+                return Array.isArray(this.dataList) ? this.dataList.length : 0;
+            },
+            currentGenderSummary() {
+                var stats = { any: 0, male: 0, female: 0 };
+                (this.dataList || []).forEach(function (item) {
+                    if (String(item.sex || '0') === '1') {
+                        stats.male += 1;
+                    } else if (String(item.sex || '0') === '2') {
+                        stats.female += 1;
+                    } else {
+                        stats.any += 1;
+                    }
+                });
+                return '不限 ' + stats.any + ' / 男 ' + stats.male + ' / 女 ' + stats.female;
+            },
+            setmealFilterSummary() {
+                return this.pagination.queryString ? ('当前按“' + this.pagination.queryString + '”筛选套餐。') : '当前显示全部套餐。';
+            }
+        },
+        methods: {
+            runSetmealSearch(label) {
+                this.pagination.currentPage = 1;
+                this.legacyRemember(label || '按关键字查询', this.setmealFilterSummary);
+                this.findPage();
+            },
+            resetSetmealFilters() {
+                this.pagination.queryString = '';
+                this.pagination.currentPage = 1;
+                this.legacyRemember('已恢复默认列表', '当前显示全部套餐。');
+                this.findPage();
+            },
+            //深拷贝
+            deepClone(obj) {
+                return JSON.parse(JSON.stringify(obj));
+            },
+            //文件上传成功后的钩子，response为服务端返回的值，file为当前上传的文件封装成的js对象
+            handleAvatarSuccess(response, file) { //http 200
+                this.imageUrl = "/images/"+response.data;
+                this.$message({
+                    type: response.flag ? 'success' : 'error',
+                    message: response.message
+                });
+                //设置模型数据（图片名称），后续提交ajax请求时会提交到后台最终保存到数据库
+                this.formData.img = response.data;
+            },
+            //上传图片之前执行
+            beforeAvatarUpload(file) {
+                const isJPG = file.type === 'image/jpeg';
+                const isLt2M = file.size / 1024 / 1024 < 2;
+                if (!isJPG) {
+                    this.$message.error('上传套餐图片只能是 JPG 格式!');
+                }
+                if (!isLt2M) {
+                    this.$message.error('上传套餐图片大小不能超过 2MB!');
+                }
+                return isJPG && isLt2M;
+            },
+            //添加
+            handleAdd() {
+                axios.post("/setmeal/add?checkgroupIds=" + this.checkgroupIds, this.formData).then((res) => {
+                    this.dialogFormVisible = false;
+                    if (res.data.flag) {
+                        this.$message({
+                            type: 'success',
+                            message: res.data.message
+                        })
+                        this.legacySetNotice('success', '套餐已创建', res.data.message || '可继续查看列表确认适用范围与价格。');
+                        this.legacyRemember('已新增套餐', this.formData.name || this.formData.code || '当前套餐');
+                    } else {
+                        this.$message.error(res.data.message);
+                        this.legacySetNotice('error', '套餐未创建', res.data.message || '请检查输入后重试。');
+                    }
+                }).finally(() => {
+                    this.findPage();
+                })
+
+            },
+            //分页查询
+            findPage() {
+                var param = {
+                    currentPage: this.pagination.currentPage,
+                    pageSize: this.pagination.pageSize,
+                    queryString: this.pagination.queryString
+                };
+                this.legacyStartLoading();
+                axios.post("/setmeal/findPage", param).then((res) => {
+                    this.dataList = res.data.rows;
+                    this.pagination.total = res.data.total;
+                    this.legacySetEmpty('当前没有匹配的套餐', this.pagination.queryString ? ('关键字“' + this.pagination.queryString + '”没有查到套餐。') : '当前页暂时没有套餐数据。');
+                }).catch(() => {
+                    this.legacySetNotice('error', '套餐列表加载失败', '网络异常或服务未响应，请稍后重试。');
+                }).finally(() => {
+                    this.legacyFinishLoading();
+                });
+            },
+            // 重置表单
+            resetForm() {
+                this.formData = {};
+                this.activeName = 'first';
+                this.checkgroupIds = [];
+                this.imageUrl = null;
+            },
+            // 弹出添加窗口
+            handleCreate() {
+                this.dialogFormVisible = true;
+                this.resetForm();
+                this.legacyRemember('准备新增套餐', '请补充基础信息、适用范围和检查组。');
+                axios.get("/checkgroup/findAll").then((res) => {
+                    if (res.data.flag) {
+                        this.tableData = res.data.data;
+                    } else {
+                        this.$message.error(res.data.message);
+                        this.legacySetNotice('error', '检查组未加载', res.data.message || '当前无法加载检查组数据。');
+                    }
+                })
+            },
+            // 删除
+            handleDelete(row) {
+                this.$confirm('此操作将永久删除该数据, 是否继续?', '提示', {
+                    confirmButtonText: '确定',
+                    cancelButtonText: '取消',
+                    type: 'warning'
+                }).then(() => {
+                    axios.get("/setmeal/delete?setMealId=" + row.id + "&imgId=" + row.img).then((res) => {
+                        if (res.data.flag) {
+                            this.$message({
+                                type: 'success',
+                                message: res.data.message
+                            });
+                            this.legacySetNotice('success', '套餐已删除', res.data.message || '当前套餐已从列表移除。');
+                            this.legacyRemember('已删除套餐', row.name || row.code || '当前套餐');
+                        } else {
+                            this.$message.error(res.data.message);
+                            this.legacySetNotice('error', '套餐未删除', res.data.message || '请稍后重试。');
+                        }
+                    }).finally(() => {
+                        this.findPage();
+                    });
+                }).catch(() => {
+                    this.$message({
+                        type: 'info',
+                        message: '已取消删除'
+                    });
+                    this.legacyRemember('已取消删除', row.name || row.code || '当前套餐');
+                });
+            },
+            //清除编辑框中的图片
+            clear() {
+                this.imageUrl = null;
+                this.formData.img = null;
+            },
+            // 弹出编辑窗口
+            handleUpdate(row) {
+                //弹出编辑窗口
+                this.dialogFormVisible4Edit = true;
+                this.resetForm();
+                //把原来已有的图片名称保存。
+                this.tempImgId = row.img;
+                //进行图片的回显
+                if (row.img != null && row.img.length > 0) {
+                    this.imageUrl = "/images/" + row.img;
+                }
+                //基于深拷贝的数据回显
+                this.formData = this.deepClone(row);
+
+                //发送ajax请求，查询所有的检查组数据，用于展示检查组列表
+                axios.get("/checkgroup/findAll").then((res) => {
+                    if (res.data.flag) {
+                        //查询检查项数据成功
+                        this.tableData = res.data.data;
+                        //发送ajax请求，根据套餐Id查询检查组id
+                        axios.get("/setmeal/findIdInMiddleTable?setMealId=" + row.id).then((res) => {
+                            if (res.data.flag) {
+                                //把该套餐中有的检查组id的数组赋值给checkgroupIds
+                                this.checkgroupIds = res.data.data;
+                                //把该套餐中有的检查组移到开头位置
+                                this.tableData = this.preProcessing(this.tableData, res.data.data);
+                            } else {
+                                this.$message.error(res.data.message);
+                                this.legacySetNotice('error', '检查组回显失败', res.data.message || '当前无法回显套餐关联检查组。');
+                            }
+                        });
+                    } else {
+                        //查询检查项数据失败
+                        this.$message.error(res.data.message);
+                        this.legacySetNotice('error', '检查组未加载', res.data.message || '当前无法加载检查组数据。');
+                    }
+                });
+
+            },
+
+            //前置处理,obj0是所有套餐的集合，obj1是该套餐的检查组的id组成的集合
+            preProcessing(obj0, obj1) {
+                let tempTableData = obj0;
+                //定义一个指针，用于指向下次被交换的元素
+                let point = 0;
+                //遍历该套餐的检查组集合
+                for (let j = 0; j < obj1.length; j++) {
+                    //遍历所有检查组集合
+                    for (let i = 0; i < obj0.length; i++) {
+                        if (obj1[j] == obj0[i].id) {
+                            let tempCheckItem = obj0[point];
+                            obj0[point] = obj0[i];
+                            obj0[i] = tempCheckItem;
+                            point = point + 1;
+                        }
+                    }
+                }
+                //对没有被勾选的检查项按照项目编码排序---->obj0[i].code
+                //有需求你就排序，这里可以排序，但是没必要.
+                return tempTableData;
+            },
+
+            //修改之后提交数据
+            handleEdit() {
+                //判断tempImgId和this.formData.img是否相同，相同另tempImgId为null，这样后端就不会进行删除
+                //不同就把tempImgId传过去
+                if (this.tempImgId == this.formData.img) {
+                    this.tempImgId = null;
+                }
+
+                axios.post("/setmeal/edit?checkgroupIds=" + this.checkgroupIds + "&tempImgId=" + this.tempImgId, this.formData).then((res) => {
+                    this.dialogFormVisible4Edit = false;
+                    if (res.data.flag) {
+                        this.$message({
+                            type: 'success',
+                            message: res.data.message
+                        })
+                        this.legacySetNotice('success', '套餐已更新', res.data.message || '当前套餐变更已保存。');
+                        this.legacyRemember('已更新套餐', this.formData.name || this.formData.code || '当前套餐');
+                    } else {
+                        this.$message.error(res.data.message);
+                        this.legacySetNotice('error', '套餐未更新', res.data.message || '请检查输入后重试。');
+                    }
+                }).finally(() => {
+                    this.findPage();
+                });
+            },
+            //切换页码
+            handleCurrentChange(currentPage) {
+                this.pagination.currentPage = currentPage;
+                this.legacyRemember('已切换分页', '当前正在查看第 ' + currentPage + ' 页套餐列表。');
+                this.findPage();
+            }
+        }
+    })
+</script>
+</html>
+
+
+

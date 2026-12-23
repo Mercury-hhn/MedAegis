@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="icon" href="../img/asset-favico.ico">
+    <title>消息中心</title>
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+</head>
+<body class="wb-native-page">
+<div id="app" class="app">
+    <div class="contentBox message-shell message-shell-list-first">
+        <section class="page-hero message-hero-compact">
+            <div class="page-hero-copy">
+                <div>
+                    <span class="eyebrow">消息总览</span>
+                    <h1>消息中心</h1>
+                    <p>先处理列表中的未读提醒，再按类型筛选预约、报告、咨询和系统消息。</p>
+                </div>
+                <div class="message-summary-grid">
+                    <div class="message-summary">
+                        <strong>{{items.length}}</strong>
+                        <span>当前列表</span>
+                    </div>
+                    <div class="message-summary">
+                        <strong>{{unreadCount}}</strong>
+                        <span>未读消息</span>
+                    </div>
+                    <div class="message-summary">
+                        <strong>{{categoryLabel}}</strong>
+                        <span>当前分类</span>
+                    </div>
+                </div>
+            </div>
+            <div class="wb-card-actions">
+                <button class="wb-button" @click="switchTab(unreadCount > 0 ? 'unread' : 'all')">{{ unreadCount > 0 ? '先处理未读消息' : '查看全部消息' }}</button>
+                <a class="wb-button-secondary" href="/pages/consult_center.html">进入沟通中心</a>
+                <button class="wb-button-secondary" @click="resetFilters">回到默认筛选</button>
+            </div>
+        </section>
+
+        <section class="panel-shell message-notice-panel" v-if="notice.text" :class="notice.type === 'error' ? 'wb-feedback-shell is-error' : 'wb-feedback-shell is-success'">
+            <div class="section-title-row">
+                <div>
+                    <h2>{{ notice.type === 'error' ? '处理未完成' : '操作已完成' }}</h2>
+                    <p>{{ notice.text }}</p>
+                </div>
+                <button class="secondary-button" @click="clearNotice">关闭提示</button>
+            </div>
+        </section>
+
+        <section class="panel-shell message-notice-panel" v-if="pendingAction">
+            <div class="section-title-row">
+                <div>
+                    <h2>{{ pendingAction.title }}</h2>
+                    <p>{{ pendingAction.copy }}</p>
+                </div>
+            </div>
+            <div class="action-strip">
+                <button class="secondary-button" @click="cancelPendingAction">取消</button>
+                <button class="primary-button" @click="commitPendingAction">{{ pendingAction.confirmText }}</button>
+            </div>
+        </section>
+
+        <section class="panel-shell message-list-panel">
+            <div class="section-title-row">
+                <div>
+                    <h2>消息记录</h2>
+                    <p>点击消息可进入对应业务页面继续处理。</p>
+                </div>
+                <span class="count-badge">{{total || items.length}} 条</span>
+            </div>
+
+            <div class="empty-panel" v-if="items.length===0 && !loading">
+                <strong>当前筛选下没有消息</strong>
+                <p>建议先回到默认筛选，或进入沟通中心继续查看留言处理情况。</p>
+                <div class="button-row">
+                    <button class="secondary-button" @click="resetFilters">回到默认筛选</button>
+                    <a class="secondary-button wb-button-link" href="/pages/consult_center.html">进入沟通中心</a>
+                </div>
+            </div>
+
+            <div class="message-list" v-else>
+                <div class="message-card" :class="{unread: String(item.isRead || 0) === '0'}" v-for="item in items" :key="item.id" @click="open(item)">
+                    <div class="message-card-top">
+                        <span class="message-dot" v-if="String(item.isRead || 0) === '0'"></span>
+                        <span class="message-card-title">{{item.title || '消息'}}</span>
+                        <span class="status-pill pending">{{displayCategory(item.category || 'SYSTEM')}}</span>
+                    </div>
+                    <div class="message-card-body">{{item.content || '-'}}</div>
+                    <div class="message-card-meta">
+                        <span>{{formatTime(item.createdTime)}}</span>
+                        <span>{{String(item.isRead || 0) === '1' ? '已读' : '未读'}}</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="button-row" v-if="hasMore">
+                <button class="secondary-button" @click="loadMore" :disabled="loading">{{loading ? '加载中...' : '加载更多'}}</button>
+            </div>
+        </section>
+
+        <section class="panel-shell message-filter-panel">
+            <div class="section-title-row">
+                <div>
+                    <h2>筛选条件</h2>
+                    <p>当前查看：{{ activeFilterSummary }}。只有需要缩小范围时再调整条件。</p>
+                </div>
+            </div>
+            <details class="wb-collapsible-panel" :open="tab !== 'all' || !!category">
+                <summary>展开筛选与批量操作</summary>
+                <div class="message-filter-stack">
+                    <div class="segmented-control">
+                        <button class="segmented-button" :class="{active: tab==='all'}" @click="switchTab('all')">全部</button>
+                        <button class="segmented-button" :class="{active: tab==='unread'}" @click="switchTab('unread')">未读</button>
+                    </div>
+                    <div class="chip-scroll">
+                        <button class="chip-button" :class="{active: category===''}" @click="switchCategory('')">全部类型</button>
+                        <button class="chip-button" :class="{active: category==='SYSTEM'}" @click="switchCategory('SYSTEM')">系统 {{ categoryCounts.SYSTEM || 0 }}</button>
+                        <button class="chip-button" :class="{active: category==='ORDER'}" @click="switchCategory('ORDER')">预约 {{ categoryCounts.ORDER || 0 }}</button>
+                        <button class="chip-button" :class="{active: category==='REPORT'}" @click="switchCategory('REPORT')">报告 {{ categoryCounts.REPORT || 0 }}</button>
+                        <button class="chip-button" :class="{active: category==='CONSULT'}" @click="switchCategory('CONSULT')">咨询 {{ categoryCounts.CONSULT || 0 }}</button>
+                    </div>
+                    <div class="message-action-list">
+                        <button class="primary-button" @click="queueAction('markAllRead')">当前分类全部已读</button>
+                        <button class="secondary-button" @click="queueAction('clearRead')">清理当前分类已读</button>
+                        <button class="secondary-button" @click="resetFilters">回到默认筛选</button>
+                    </div>
+                </div>
+            </details>
+        </section>
+    </div>
+</div>
+
+<script>
+    new Vue({
+        el: '#app',
+        data: {
+            tab: 'all',
+            category: '',
+            page: 1,
+            pageSize: 20,
+            total: 0,
+            items: [],
+            loading: false,
+            notice: {
+                type: '',
+                text: ''
+            },
+            pendingAction: null,
+            categoryCounts: {
+                SYSTEM: 0,
+                ORDER: 0,
+                REPORT: 0,
+                CONSULT: 0
+            }
+        },
+        computed: {
+            hasMore: function () {
+                return this.items.length < (this.total || 0);
+            },
+            unreadCount: function () {
+                var count = 0;
+                for (var i = 0; i < this.items.length; i++) {
+                    if (String(this.items[i].isRead || 0) === '0') {
+                        count++;
+                    }
+                }
+                return count;
+            },
+            categoryLabel: function () {
+                if (!this.category) return '全部';
+                if (this.category === 'SYSTEM') return '系统';
+                if (this.category === 'ORDER') return '预约';
+                if (this.category === 'REPORT') return '报告';
+                if (this.category === 'CONSULT') return '咨询';
+                return this.category;
+            },
+            activeFilterSummary: function () {
+                var statusLabel = this.tab === 'unread' ? '未读消息' : '全部消息';
+                if (!this.category) return statusLabel + ' / 全部类型';
+                return statusLabel + ' / ' + this.categoryLabel;
+            }
+        },
+        methods: {
+            setNotice: function (type, text) {
+                this.notice.type = type;
+                this.notice.text = text;
+            },
+            clearNotice: function () {
+                this.notice.type = '';
+                this.notice.text = '';
+            },
+            resetFilters: function () {
+                this.tab = 'all';
+                this.category = '';
+                this.page = 1;
+                this.items = [];
+                this.total = 0;
+                this.pendingAction = null;
+                this.loadMore();
+            },
+            switchTab: function (tab) {
+                if (this.tab === tab) return;
+                this.tab = tab;
+                this.page = 1;
+                this.items = [];
+                this.total = 0;
+                this.pendingAction = null;
+                this.loadMore();
+            },
+            switchCategory: function (category) {
+                if (this.category === category) return;
+                this.category = category;
+                this.page = 1;
+                this.items = [];
+                this.total = 0;
+                this.pendingAction = null;
+                this.loadMore();
+            },
+            displayCategory: function (category) {
+                if (category === 'SYSTEM') return '系统通知';
+                if (category === 'ORDER') return '预约提醒';
+                if (category === 'REPORT') return '报告提醒';
+                if (category === 'CONSULT') return '沟通消息';
+                return category || '系统通知';
+            },
+            loadMore: function () {
+                if (this.loading) return;
+                this.loading = true;
+                axios.post('/message/myList', null, {
+                    params: {
+                        page: this.page,
+                        pageSize: this.pageSize,
+                        onlyUnread: this.tab === 'unread',
+                        category: this.category || null
+                    }
+                }).then((res) => {
+                    if (res.data && res.data.flag) {
+                        var pageData = res.data.data || {};
+                        var rows = pageData.rows || [];
+                        this.total = pageData.total || 0;
+                        this.items = this.items.concat(rows);
+                        this.page = this.page + 1;
+                        this.clearNotice();
+                    } else {
+                        this.setNotice('error', (res.data && res.data.message) || '消息列表加载失败，请稍后重试。');
+                    }
+                }).catch(() => {
+                    this.setNotice('error', '网络异常，当前无法加载消息列表。');
+                }).finally(() => {
+                    this.loading = false;
+                });
+            },
+            loadCategoryCounts: function () {
+                var vm = this;
+                ['SYSTEM', 'ORDER', 'REPORT', 'CONSULT'].forEach(function (key) {
+                    axios.post('/message/unreadCount', null, {params: {category: key}}).then(function (res) {
+                        if (res.data && res.data.flag) {
+                            vm.$set(vm.categoryCounts, key, res.data.data || 0);
+                        }
+                    });
+                });
+            },
+            queueAction: function (type) {
+                if (type === 'markAllRead') {
+                    this.pendingAction = {
+                        type: 'markAllRead',
+                        title: '确认全部标记为已读',
+                        copy: '当前分类下的未读消息会被统一标记为已读，列表本身不会被删除。',
+                        confirmText: '确认全部已读'
+                    };
+                    return;
+                }
+                this.pendingAction = {
+                    type: 'clearRead',
+                    title: '确认清理已读消息',
+                    copy: '当前分类下已经读过的消息会被清理，未读消息会保留在列表中。',
+                    confirmText: '确认清理'
+                };
+            },
+            cancelPendingAction: function () {
+                this.pendingAction = null;
+            },
+            commitPendingAction: function () {
+                if (!this.pendingAction) return;
+                if (this.pendingAction.type === 'markAllRead') {
+                    this.markAllRead();
+                    return;
+                }
+                this.clearRead();
+            },
+            markAllRead: function () {
+                axios.post('/message/markAllRead', null, {params: {category: this.category || null}}).then((res) => {
+                    if (res.data && res.data.flag) {
+                        for (var i = 0; i < this.items.length; i++) {
+                            this.items[i].isRead = 1;
+                        }
+                        this.loadCategoryCounts();
+                        this.pendingAction = null;
+                        this.setNotice('success', '当前筛选下的消息已全部标记为已读。');
+                    } else {
+                        this.setNotice('error', (res.data && res.data.message) || '标记已读失败，请稍后重试。');
+                    }
+                });
+            },
+            clearRead: function () {
+                axios.post('/message/clearRead', null, {params: {category: this.category || null}}).then((res) => {
+                    if (res.data && res.data.flag) {
+                        this.page = 1;
+                        this.items = [];
+                        this.total = 0;
+                        this.loadMore();
+                        this.loadCategoryCounts();
+                        this.pendingAction = null;
+                        this.setNotice('success', '当前筛选下的已读消息已经清理完成。');
+                    } else {
+                        this.setNotice('error', (res.data && res.data.message) || '清理已读消息失败，请稍后重试。');
+                    }
+                });
+            },
+            open: function (item) {
+                if (!item) return;
+                if (String(item.isRead || 0) === '0') {
+                    axios.post('/message/markRead', null, {params: {messageId: item.id}}).then(() => {
+                        item.isRead = 1;
+                        this.loadCategoryCounts();
+                    });
+                }
+                var linkType = (item.linkType || '').toUpperCase();
+                if (linkType === 'ORDER_DETAIL' && item.linkId) {
+                    window.location.href = '/pages/order_detail.html?orderId=' + item.linkId;
+                    return;
+                }
+                if (linkType === 'REPORT_DETAIL' && item.linkId) {
+                    window.location.href = '/pages/health_report_detail.html?reportId=' + item.linkId;
+                    return;
+                }
+                if (linkType === 'CONSULT_CENTER') {
+                    window.location.href = '/pages/consult_center.html';
+                    return;
+                }
+                if (linkType === 'URL' && item.linkUrl) {
+                    window.location.href = item.linkUrl;
+                    return;
+                }
+                this.setNotice('success', '消息已标记为已读，但当前没有配置跳转页面。');
+            },
+            formatTime: function (value) {
+                if (!value) return '-';
+                return formatLocalDateTime(value);
+            }
+        },
+        mounted: function () {
+            this.loadCategoryCounts();
+            this.loadMore();
+        }
+    });
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>
+
+
+
+

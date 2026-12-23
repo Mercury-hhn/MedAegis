@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <!-- 页面meta -->
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>体检预约与报告管理系统</title>
+    <meta name="description" content="体检预约与报告管理系统">
+    <meta name="keywords" content="体检预约与报告管理系统">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <!-- 引入样式 -->
+    <link rel="stylesheet" href="../plugins/elementui/index.css">
+    <link rel="stylesheet" href="../plugins/font-awesome/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin-theme.css?v=20261223v5">
+    <link rel="stylesheet" href="../css/admin-embedded.css?v=20261223v5">
+    <script>if(window.self!==window.top){document.documentElement.classList.add("in-iframe");}</script>
+</head>
+<body class="hold-transition admin-page">
+<div id="app">
+    <div class="content-header">
+        <h1>系统日志
+            <small>系统日志管理</small>
+        </h1>
+        <el-breadcrumb separator-class="el-icon-arrow-right" class="breadcrumb">
+            <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item>预约管理</el-breadcrumb-item>
+            <el-breadcrumb-item>系统日志</el-breadcrumb-item>
+        </el-breadcrumb>
+    </div>
+    <div class="app-container">
+        <div class="box">
+            <div class="legacy-workspace-head">
+                <div class="legacy-head-copy">
+                    <span class="legacy-kicker">日志工作台</span>
+                    <h2>先看当前日志规模和选中状态，再继续批量清理</h2>
+                    <p>把日志总数、已选条目和最近动作前置，避免进入页面后只能先从选择框和分页里猜当前状态。</p>
+                </div>
+                <div class="legacy-quick-actions">
+                    <el-button class="dalfBut" @click="findPage()">刷新列表</el-button>
+                    <el-button class="el-button--default" @click="toggleSelection()">取消所有</el-button>
+                </div>
+            </div>
+            <div class="legacy-toolstrip">
+                <div class="legacy-tool-group">
+                    <span class="legacy-tool-label">常用动作</span>
+                    <button type="button" class="legacy-tool-chip" @click="delArray()">
+                        <span><strong>批量删除</strong><small>清理当前已选中的系统日志</small></span>
+                    </button>
+                    <button type="button" class="legacy-tool-chip" @click="findPage()">
+                        <span><strong>重新加载</strong><small>刷新当前日志列表与分页结果</small></span>
+                    </button>
+                </div>
+            </div>
+            <div class="filter-container">
+                <div style="margin-top: 20px">
+                   <span>
+                    <el-button @click="delArray()" type="danger">批量删除</el-button>
+                    <el-button @click="toggleSelection()">取消所有</el-button>
+                </span>
+                </div>
+
+            </div>
+            <div class="legacy-inline-feedback" v-if="legacy.noticeText" :class="'is-' + legacy.noticeType">
+                <div>
+                    <h3>{{ legacy.noticeTitle || '日志页有新的处理结果' }}</h3>
+                    <p>{{ legacy.noticeText }}</p>
+                </div>
+                <el-button class="el-button--default" @click="legacyClearNotice()">知道了</el-button>
+            </div>
+            <div class="legacy-status-bar">
+                <div class="legacy-status-chip">
+                    <strong>{{ pagination.total || 0 }}</strong>
+                    <span>当前日志总数</span>
+                </div>
+                <div class="legacy-status-chip">
+                    <strong>{{ currentLogRows }}</strong>
+                    <span>当前页展示条目</span>
+                </div>
+                <div class="legacy-status-chip">
+                    <strong>{{ selectedLogCount }}</strong>
+                    <span>当前已选日志</span>
+                </div>
+                <div class="legacy-status-chip is-note">
+                    <strong>{{ legacy.lastAction || '最近动作' }}</strong>
+                    <span>{{ legacy.lastDetail || logFilterSummary }}</span>
+                </div>
+            </div>
+            <div class="legacy-table-shell" v-loading="legacy.loading">
+                <div class="legacy-section-note">
+                    <strong>日志结果列表</strong>
+                    <span>{{ legacyHasRows ? '支持批量选择后统一清理日志。' : '当前页没有日志数据，可直接刷新或切换分页。' }}</span>
+                </div>
+            <el-table v-if="legacyHasRows" size="small" current-row-key="id" :data="dataList"
+                      ref="multipleTable"
+                      @selection-change="handleSelectionChange"
+                      stripe highlight-current-row>
+                <el-table-column type="selection" width="55"></el-table-column>
+                <el-table-column prop="consumerName" label="服务器" align="center"></el-table-column>
+                <el-table-column prop="username" label="用户名称" align="center"></el-table-column>
+                <el-table-column prop="ip" label="ip" align="center"></el-table-column>
+                <el-table-column prop="url" label="路径名" align="center"></el-table-column>
+                <el-table-column prop="executionTime" label="执行时间/ms" align="center"></el-table-column>
+                <el-table-column prop="method" label="方法" align="center"></el-table-column>
+                <el-table-column prop="visitTime" label="访问时间" align="center"></el-table-column>
+                </el-table-column>
+            </el-table>
+            <div class="legacy-empty-state" v-else-if="legacy.ready">
+                <strong>{{ legacy.emptyTitle }}</strong>
+                <p>{{ legacy.emptyText }}</p>
+                <div class="legacy-empty-actions">
+                    <el-button class="dalfBut" @click="findPage()">重新加载</el-button>
+                </div>
+            </div>
+            </div>
+
+            <div class="pagination-container" v-if="legacyHasRows">
+                <el-pagination
+                        class="pagiantion"
+                        @current-change="handleCurrentChange"
+                        :current-page="pagination.currentPage"
+                        :page-size="pagination.pageSize"
+                        layout="total, prev, pager, next, jumper"
+                        :total="pagination.total">
+                </el-pagination>
+            </div>
+        </div>
+    </div>
+</div>
+</body>
+<!-- 引入组件库 -->
+<script src="../js/vue.js"></script>
+<script src="../plugins/elementui/index.js"></script>
+<script type="text/javascript" src="../js/jquery.min.js"></script>
+<script src="../js/axios-0.18.0.js"></script>
+<script src="../js/admin-legacy-page.js?v=20261223v5"></script>
+
+<script>
+    var vue = new Vue({
+        el: '#app',
+        mixins: [AdminLegacyPage],
+        data: {
+            pagination: {//分页相关模型数据
+                currentPage: 1,//当前页码
+                pageSize: 20,//每页显示的记录数
+                total: 0,//总记录数
+                queryString: null//查询条件
+            },
+            dataList: [{
+                id: 1, consumerName: 110,
+                username: 120, ip: 159,
+                url: 123, executionTime: 110,
+                method: "123", visitTime: 2020 - 9 - 3
+
+            }],//当前页要展示的分页列表数据
+            checkIds: [],
+            multipleSelection: []
+
+        },
+        //钩子函数，VUE对象初始化完成后自动执行
+        created() {
+            this.findPage();
+        },
+        computed: {
+            currentLogRows() {
+                return Array.isArray(this.dataList) ? this.dataList.length : 0;
+            },
+            selectedLogCount() {
+                return Array.isArray(this.multipleSelection) ? this.multipleSelection.length : 0;
+            },
+            logFilterSummary() {
+                return this.selectedLogCount ? ('当前已选中 ' + this.selectedLogCount + ' 条日志。') : '当前还没有选中任何日志。';
+            }
+        },
+        methods: {
+            //分页查询
+            findPage() {
+                var param = {
+                    pageSize: this.pagination.pageSize,
+                    currentPage: this.pagination.currentPage,
+                    queryString: this.pagination.queryString
+                };
+                this.legacyStartLoading();
+                axios.post("/spuLog/findAll", param).then((res) => {
+                    this.pagination.total = res.data.total;
+                    this.dataList = res.data.rows;
+                    this.legacySetEmpty('当前页没有日志数据', '可重新加载日志列表，或切换到其他分页继续查看。');
+                }).catch((r) => {
+                    this.legacyHandleRequestError(r, '日志列表未加载', '当前无法加载系统日志，请稍后重试。');
+                }).finally(() => {
+                    this.legacyFinishLoading();
+                })
+
+            },
+
+            toggleSelection(rows) {
+                this.checkIds = [];
+                if (rows) {
+                    rows.forEach(row => {
+                        this.$refs.multipleTable.toggleRowSelection(row);
+                    });
+                } else {
+                    this.$refs.multipleTable.clearSelection();
+                }
+                this.legacyRemember('已清空选择', '当前没有选中的日志。');
+            },
+            handleSelectionChange(selection) {
+
+                this.multipleSelection = selection;
+                this.checkIds=[];
+                for (let i = 0; i < selection.length; i++) {
+                    this.checkIds.push(selection[i].id)
+                }
+                this.legacyRemember('更新选择', this.selectedLogCount ? ('当前已选中 ' + this.selectedLogCount + ' 条日志。') : '当前没有选中的日志。');
+
+            },
+
+
+
+
+
+
+
+            //切换页码
+            handleCurrentChange(currentPage) {
+                this.pagination.currentPage = currentPage;
+                this.legacyRemember('切换分页', '当前查看第 ' + currentPage + ' 页日志。');
+                this.findPage();
+            },
+            showMessage(r) {
+                this.legacyHandleRequestError(r, '日志操作未完成', '当前操作失败，请稍后重试。');
+            },
+            //删除所有
+            delArray() {
+                if (!this.checkIds.length) {
+                    this.$message.info('请先选择要删除的日志');
+                    this.legacySetNotice('error', '未执行批量删除', '请先勾选需要清理的日志。');
+                    return;
+                }
+                this.$confirm('此操作将永久删除该数据, 是否继续?', '提示', {
+                    confirmButtonText: '确定',
+                    cancelButtonText: '取消',
+                    type: 'warning'
+                }).then(() => {
+
+
+                    axios.post("/spuLog/deleteByIds?",this.checkIds).then((res) => {
+                        if (res.data.flag) {
+                            this.$message({
+                                message: res.data.message,
+                                type: 'success'
+                            });
+                            this.legacySetNotice('success', '日志已批量删除', res.data.message || '当前选中日志已经清理完成。');
+                            this.legacyRemember('已批量删除日志', '本次共处理 ' + this.checkIds.length + ' 条日志。');
+                            this.findPage();
+                        } else {
+                            this.$message.error(res.data.message);
+                            this.legacySetNotice('error', '日志未删除', res.data.message || '请稍后重试。');
+                        }
+                    }).catch((r) => { //axios对象请求的catch， 网络请求不是2xx
+                        this.showMessage(r);
+                    })
+                }).catch(() => {
+                    this.$message({
+
+                        type: 'info',
+                        message: '已取消删除'
+                    });
+                    this.legacyRemember('已取消批量删除', this.selectedLogCount ? ('仍保留 ' + this.selectedLogCount + ' 条选中日志。') : '当前没有选中的日志。');
+                    this.toggleSelection();
+                });
+            },
+            // 删除
+            handleDelete(row) {
+                this.$confirm('此操作将永久删除该数据, 是否继续?', '提示', {
+                    confirmButtonText: '确定',
+                    cancelButtonText: '取消',
+                    type: 'warning'
+                }).then(() => {
+                    axios.get("/syslog/deleteById?id=" + row.id).then((res) => {
+                        if (res.data.flag) {
+                            this.$message({
+                                message: res.data.message,
+                                type: 'success'
+                            });
+                            this.legacySetNotice('success', '日志已删除', res.data.message || '当前日志已从列表移除。');
+                            this.legacyRemember('已删除日志', row.url || row.method || row.id);
+                            this.findPage();
+                        } else {
+                            this.$message.error(res.data.message);
+                            this.legacySetNotice('error', '日志未删除', res.data.message || '请稍后重试。');
+                        }
+                    }).catch((r) => { //axios对象请求的catch， 网络请求不是2xx
+                        this.showMessage(r);
+                    })
+                }).catch(() => {
+                    this.$message({
+                        type: 'info',
+                        message: '已取消删除'
+                    });
+                    this.legacyRemember('已取消删除', row.url || row.method || row.id);
+                });
+            }
+        },
+
+    })
+</script>
+</html>
+

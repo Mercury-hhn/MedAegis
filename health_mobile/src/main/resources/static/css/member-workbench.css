@@ -1,0 +1,623 @@
+@import url('./hb-design-tokens.css');
+
+/* ==========================================================================
+   Health Boot Mobile App Workbench v5 — Apple Health x Stripe Clinical Craft
+   - Frosted Translucent Navigation Bar + Duotone 5-Icon Native TabBar
+   - Obsidian-Indigo Silk Glass Hero with Bespoke Visual Texture
+   - Elevated Porcelain Cards with Subtle Layered Depth
+   ========================================================================== */
+
+:root {
+    --wb-bg: var(--hb-bg);
+    --wb-surface: var(--hb-surface);
+    --wb-surface-soft: var(--hb-surface-subtle);
+    --wb-border: var(--hb-border);
+    --wb-border-strong: var(--hb-border-strong);
+    --wb-text: var(--hb-ink);
+    --wb-muted: var(--hb-ink-secondary);
+    --wb-primary: var(--hb-primary);
+    --wb-primary-strong: var(--hb-primary-hover);
+    --wb-primary-soft: var(--hb-primary-soft);
+    --wb-success: var(--hb-success);
+    --wb-warn: var(--hb-warning);
+    --wb-danger: var(--hb-danger);
+    --wb-content-width: 1100px;
+}
+
+body.wb-shell-active,
+body.wb-native-page {
+    background: var(--hb-bg);
+    padding-bottom: 36px;
+}
+
+body.wb-shell-active .app,
+body.wb-native-page .app,
+body.wb-shell-active #app {
+    width: min(var(--wb-content-width), 100%);
+    max-width: var(--wb-content-width);
+    margin: 0 auto;
+}
+
+/* Frosted Translucent Top Navigation Bar */
+.wb-system-bar {
+    position: sticky;
+    top: 0;
+    z-index: 60;
+    width: 100%;
+    background: rgba(255, 255, 255, 0.86);
+    backdrop-filter: blur(18px);
+    -webkit-backdrop-filter: blur(18px);
+    border-bottom: 1px solid rgba(12, 21, 39, 0.06);
+}
+
+.wb-bar-inner {
+    width: min(var(--wb-content-width), 100%);
+    height: 58px;
+    margin: 0 auto;
+    padding: 0 18px;
+    display: grid;
+    grid-template-columns: auto 1fr auto;
+    gap: 16px;
+    align-items: center;
+}
+
+.wb-brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
+    text-decoration: none;
+    color: var(--hb-ink);
+}
+
+.wb-brand-mark {
+    width: 34px;
+    height: 34px;
+    border-radius: 11px;
+    background: var(--hb-gradient-hero);
+    color: #ffffff;
+    display: grid;
+    place-items: center;
+    flex-shrink: 0;
+    box-shadow: 0 4px 12px -3px rgba(15, 31, 61, 0.36);
+}
+
+.wb-brand-copy strong {
+    display: block;
+    font-size: 16px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: var(--hb-ink);
+    line-height: 1.2;
+}
+
+.wb-brand-copy small { display: none; }
+
+.wb-back-btn {
+    display: none;
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    border: none;
+    background: var(--hb-surface-subtle);
+    color: var(--hb-ink);
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+}
+
+.wb-top-links {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+}
+
+.wb-top-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 14px;
+    border-radius: 10px;
+    text-decoration: none;
+    font-size: 13.5px;
+    font-weight: 600;
+    color: var(--hb-ink-secondary);
+    transition: background-color var(--hb-duration-fast) var(--hb-ease-out), color var(--hb-duration-fast) var(--hb-ease-out);
+}
+
+.wb-top-link.is-active {
+    background: var(--hb-primary-soft);
+    color: var(--hb-primary);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .wb-top-link:hover:not(.is-active) {
+        background: var(--hb-surface-hover);
+        color: var(--hb-ink);
+    }
+}
+
+.wb-action-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    height: 32px;
+    padding: 0 12px;
+    border-radius: 999px;
+    background: var(--hb-surface-subtle);
+    box-shadow: inset 0 0 0 1px var(--hb-border);
+    color: var(--hb-ink);
+    text-decoration: none;
+    font-size: 12.5px;
+    font-weight: 600;
+    border: none;
+    cursor: pointer;
+    white-space: nowrap;
+}
+
+/* Native 5-Icon Duotone Bottom TabBar (Mobile <= 768px ONLY) */
+.wb-bottom-nav {
+    display: none;
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    z-index: 70;
+    background: rgba(255, 255, 255, 0.92);
+    backdrop-filter: blur(20px);
+    -webkit-backdrop-filter: blur(20px);
+    border-top: 1px solid rgba(12, 21, 39, 0.07);
+    padding: 6px 6px calc(6px + env(safe-area-inset-bottom, 0px));
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+}
+
+.wb-bottom-link {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 3px;
+    min-height: 48px;
+    text-decoration: none;
+    color: var(--hb-ink-muted);
+    font-size: 11px;
+    font-weight: 600;
+    transition: color var(--hb-duration-fast) var(--hb-ease-out);
+}
+
+.wb-bottom-link svg {
+    width: 22px;
+    height: 22px;
+}
+
+.wb-bottom-link.is-active {
+    color: var(--hb-primary);
+}
+
+.wb-bottom-link.is-active svg .duotone-fill {
+    fill: rgba(43, 74, 203, 0.16);
+}
+
+/* Main Content Stage */
+.wb-system-main {
+    width: min(var(--wb-content-width), 100%);
+    margin: 0 auto;
+    padding: 18px 18px 26px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 16px;
+}
+
+.wb-system-main > * {
+    min-width: 0;
+}
+
+.wb-kicker,
+.eyebrow { display: none !important; }
+
+.wb-card-kicker,
+.wb-stat-label {
+    display: block;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--hb-ink-muted);
+}
+
+.wb-page-intro {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 14px 18px;
+    border-radius: 16px;
+    background: var(--hb-surface);
+    box-shadow: var(--hb-shadow-card);
+    margin-bottom: 12px;
+}
+
+.wb-page-intro h1 { margin: 0; font-size: 18px; font-weight: 800; color: var(--hb-ink); }
+.wb-page-intro p { margin: 3px 0 0; font-size: 13px; color: var(--hb-ink-muted); }
+
+/* Universal Porcelain Cards */
+.wb-panel,
+.wb-surface,
+.wb-data-card,
+.wb-list-card,
+.wb-archive-card,
+.wb-map-shell {
+    background: var(--hb-surface);
+    border: none;
+    border-radius: 18px;
+    box-shadow: var(--hb-shadow-card);
+    padding: 18px 20px;
+}
+
+.wb-panel-title {
+    margin: 0;
+    font-size: 17px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    color: var(--hb-ink);
+}
+
+.wb-panel-copy {
+    margin: 4px 0 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: var(--hb-ink-secondary);
+}
+
+.wb-section-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 12px;
+}
+
+/* Obsidian-Indigo Luxury Glass Clinical Hero (with bespoke Nano Banana artwork!) */
+.page-hero,
+.wb-hero-panel,
+.hb-app-hero {
+    position: relative;
+    overflow: hidden;
+    padding: 20px 22px;
+    border-radius: 22px;
+    background-color: #0c1b36;
+    background-image: linear-gradient(125deg, rgba(12, 27, 54, 0.92) 0%, rgba(18, 44, 88, 0.78) 58%, rgba(14, 92, 107, 0.65) 100%), url('/img/v5/mobile_hero_texture.jpg');
+    background-size: cover;
+    background-position: right center;
+    color: #ffffff;
+    box-shadow: 0 14px 34px -14px rgba(12, 27, 54, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    border: none;
+}
+
+.page-hero h1,
+.wb-hero-panel h1,
+.hb-app-hero h1 {
+    margin: 0;
+    font-size: clamp(20px, 2.3vw, 25px);
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: #ffffff;
+    line-height: 1.25;
+}
+
+.page-hero p,
+.wb-hero-panel p,
+.hb-app-hero p {
+    margin: 6px 0 0;
+    font-size: 13px;
+    line-height: 1.55;
+    color: rgba(255, 255, 255, 0.86);
+}
+
+.page-hero .wb-button,
+.wb-hero-panel .wb-button,
+.hb-app-hero .wb-button {
+    background: #ffffff;
+    color: #0c1b36 !important;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.18);
+}
+
+.page-hero .wb-button-secondary,
+.wb-hero-panel .wb-button-secondary,
+.hb-app-hero .wb-button-secondary {
+    background: rgba(255, 255, 255, 0.14);
+    border: 1px solid rgba(255, 255, 255, 0.24);
+    backdrop-filter: blur(8px);
+    color: #ffffff;
+    box-shadow: none;
+}
+
+.page-hero .detail-highlight-grid,
+.hb-app-hero .detail-highlight-grid {
+    margin-top: 14px;
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+}
+
+.page-hero .detail-highlight,
+.page-hero .message-summary,
+.hb-app-hero .detail-highlight,
+.wb-hero-panel .wb-property-row {
+    padding: 10px 11px;
+    border-radius: 13px;
+    background: rgba(255, 255, 255, 0.11);
+    backdrop-filter: blur(10px);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.page-hero .detail-highlight strong,
+.page-hero .message-summary strong,
+.hb-app-hero .detail-highlight strong,
+.wb-hero-panel .wb-property-row strong {
+    display: block;
+    font-size: 17px;
+    font-weight: 800;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+}
+
+.page-hero .detail-highlight span,
+.page-hero .message-summary span,
+.hb-app-hero .detail-highlight span,
+.wb-hero-panel .wb-property-row span {
+    display: block;
+    margin-top: 2px;
+    font-size: 11.5px;
+    color: rgba(255, 255, 255, 0.82);
+}
+
+/* Tactile Buttons */
+.wb-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 16px;
+    border-radius: 11px;
+    border: none;
+    background: var(--hb-gradient-primary);
+    color: #ffffff !important;
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: var(--hb-shadow-primary);
+    white-space: nowrap;
+}
+
+.wb-button-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    min-height: 40px;
+    padding: 0 14px;
+    border-radius: 11px;
+    border: 1px solid var(--hb-border);
+    background: var(--hb-surface);
+    color: var(--hb-ink);
+    font-size: 13.5px;
+    font-weight: 600;
+    text-decoration: none;
+    cursor: pointer;
+    box-shadow: var(--hb-shadow-xs);
+    white-space: nowrap;
+}
+
+.wb-inline-link,
+.wb-link-action {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    color: var(--hb-primary);
+    font-size: 13px;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.wb-card-actions,
+.wb-inline-actions,
+.wb-step-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    align-items: center;
+    margin-top: 12px;
+}
+
+/* Layered Duotone Squircle Icon Badges */
+.hb-icon-box {
+    width: 44px;
+    height: 44px;
+    border-radius: 14px;
+    display: inline-grid;
+    place-items: center;
+    flex-shrink: 0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7);
+}
+
+.hb-icon-box.is-blue { background: linear-gradient(145deg, #eef2ff 0%, #dfe7ff 100%); color: #2b4acb; }
+.hb-icon-box.is-cyan { background: linear-gradient(145deg, #e6f7f5 0%, #ccf0ec 100%); color: #0d7a5f; }
+.hb-icon-box.is-green { background: linear-gradient(145deg, #e9f8f3 0%, #cff1e5 100%); color: #0d7a5f; }
+.hb-icon-box.is-violet { background: linear-gradient(145deg, #f2effe 0%, #e4ddfc 100%); color: #5b45d8; }
+.hb-icon-box.is-amber { background: linear-gradient(145deg, #fef6e7 0%, #fce8c3 100%); color: #b45309; }
+.hb-icon-box.is-rose { background: linear-gradient(145deg, #fff0f3 0%, #fde0e7 100%); color: #be123c; }
+
+/* Grids */
+.wb-workbench-grid, .wb-assistant-shell, .detail-shell, .report-shell { display: grid; gap: 14px; }
+.wb-grid-2, .wb-focus-grid, .wb-hero-grid, .wb-profile-grid, .wb-list-split, .message-shell-list-first, .chat-shell-thread-first {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    align-items: start;
+}
+.wb-metric-grid, .wb-service-grid, .wb-property-grid, .wb-form-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+}
+.wb-form-grid.is-three, .record-form {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.wb-metric-tile, .wb-service-card, .wb-stream-item, .wb-report-item, .wb-property-row, .wb-record-item, .wb-check-group, .wb-anchor-card, .reply-card {
+    padding: 14px 16px;
+    border-radius: 14px;
+    background: var(--hb-surface-subtle);
+    box-shadow: inset 0 0 0 1px var(--hb-border-subtle);
+}
+
+.wb-metric-tile strong, .wb-data-card strong {
+    display: block;
+    margin-top: 4px;
+    font-size: 22px;
+    font-weight: 800;
+    color: var(--hb-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.wb-property-row span { display: block; font-size: 12px; color: var(--hb-ink-muted); }
+.wb-property-row strong { display: block; margin-top: 3px; font-size: 14px; color: var(--hb-ink); }
+
+.wb-chip-row, .wb-chip-list { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.wb-chip, .wb-count-chip {
+    display: inline-flex;
+    align-items: center;
+    white-space: nowrap;
+    flex-shrink: 0;
+    height: 25px;
+    padding: 0 10px;
+    border-radius: 999px;
+    background: var(--hb-primary-soft);
+    color: var(--hb-primary);
+    font-size: 12px;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
+}
+
+.wb-field-shell, .record-form label { display: grid; gap: 6px; }
+.wb-field-shell.is-span-2 { grid-column: span 2; }
+.wb-field-shell > span, .record-form label > span { font-size: 13px; font-weight: 600; color: var(--hb-ink); }
+.wb-field-shell input, .wb-field-shell select, .wb-field-shell textarea, .record-form input, .record-form select, .record-form textarea {
+    width: 100%;
+    min-height: 42px;
+    padding: 9px 12px;
+    border-radius: 11px;
+    border: 1px solid var(--hb-border);
+    background: var(--hb-surface-subtle);
+    color: var(--hb-ink);
+    font-size: 14px;
+}
+.wb-field-shell input:focus, .wb-field-shell select:focus, .wb-field-shell textarea:focus {
+    background: var(--hb-surface);
+    border-color: var(--hb-primary);
+    box-shadow: var(--hb-focus-ring);
+}
+
+.wb-collapsible-panel {
+    border-radius: 14px;
+    background: var(--hb-surface);
+    box-shadow: var(--hb-shadow-xs);
+}
+.wb-collapsible-panel summary {
+    padding: 13px 16px;
+    font-size: 13.5px;
+    font-weight: 700;
+    color: var(--hb-ink);
+    cursor: pointer;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+.wb-collapsible-panel summary::after {
+    content: "展开";
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--hb-primary);
+}
+.wb-collapsible-panel[open] summary::after { content: "收起"; }
+.wb-collapsible-panel > *:not(summary) { padding: 0 16px 16px; }
+
+.wb-feedback-shell.is-success { background: var(--hb-success-soft); box-shadow: inset 0 0 0 1px var(--hb-success-border); }
+.wb-feedback-shell.is-error { background: var(--hb-danger-soft); box-shadow: inset 0 0 0 1px var(--hb-danger-border); }
+
+.wb-empty-note {
+    padding: 24px 16px;
+    border-radius: 14px;
+    background: var(--hb-surface-subtle);
+    box-shadow: inset 0 0 0 1px var(--hb-border-subtle);
+    text-align: center;
+    font-size: 13.5px;
+    color: var(--hb-ink-muted);
+}
+
+.wb-avatar-card { display: flex; align-items: center; gap: 14px; }
+.wb-avatar-mark { width: 52px; height: 52px; border-radius: 16px; display: grid; place-items: center; background: var(--hb-gradient-hero); color: #ffffff; font-size: 20px; font-weight: 700; }
+.wb-status-list, .wb-stream-list, .wb-report-stack, .wb-record-list, .wb-archive-grid, .wb-anchor-list { display: grid; gap: 10px; }
+.wb-status-row { display: flex; justify-content: space-between; align-items: center; padding: 10px 12px; border-radius: 10px; background: var(--hb-surface-subtle); font-size: 13.5px; }
+
+.chart-shell { padding: 10px; border-radius: 14px; background: var(--hb-surface-subtle); }
+.chart-canvas { width: 100%; min-height: 250px; }
+.pdf-frame { width: 100%; min-height: 760px; border: 1px solid var(--hb-border); border-radius: 14px; }
+.wb-map-canvas { width: 100%; min-height: 220px; border-radius: 12px; overflow: hidden; }
+
+.chat-stream { display: grid; gap: 12px; }
+.chat-item-shell { display: grid; gap: 4px; max-width: 86%; }
+.chat-item-shell.member { justify-self: end; text-align: right; }
+.chat-role-label { font-size: 11.5px; color: var(--hb-ink-muted); }
+.chat-bubble { padding: 11px 14px; border-radius: 15px; background: var(--hb-surface-subtle); font-size: 14px; line-height: 1.6; color: var(--hb-ink); text-align: left; }
+.chat-item-shell.member .chat-bubble { background: var(--hb-gradient-hero); color: #ffffff; }
+.chat-time-label { font-size: 11px; color: var(--hb-ink-muted); }
+
+.priority-toggle-group { display: grid; gap: 8px; }
+.priority-choice { display: flex; justify-content: space-between; align-items: center; gap: 10px; width: 100%; padding: 12px 14px; border-radius: 12px; border: 1px solid var(--hb-border); background: var(--hb-surface); text-align: left; cursor: pointer; }
+.priority-choice.is-active { border-color: var(--hb-primary); background: var(--hb-primary-soft); }
+.priority-choice.is-urgent.is-active { border-color: var(--hb-danger); background: var(--hb-danger-soft); }
+.choice-state { font-size: 12px; font-weight: 600; color: var(--hb-primary); white-space: nowrap; }
+
+.message-shell-list-first .message-hero-compact,
+.message-shell-list-first .message-notice-panel,
+.chat-shell-thread-first .chat-hero-compact,
+.chat-shell-thread-first .chat-notice-panel { grid-column: 1 / -1; }
+
+@media (max-width: 768px) {
+    body.wb-shell-active,
+    body.wb-native-page {
+        padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+    }
+
+    .wb-bar-inner {
+        height: 52px;
+        padding: 0 14px;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+    }
+
+    .wb-top-links { display: none; }
+    .wb-back-btn.is-visible { display: inline-flex; }
+    .wb-brand-mark.hide-on-subpage { display: none; }
+    .wb-bottom-nav { display: grid; }
+
+    .wb-system-main {
+        padding: 12px 12px 22px;
+        gap: 12px;
+    }
+
+    .wb-grid-2, .wb-focus-grid, .wb-hero-grid, .wb-profile-grid, .wb-list-split, .wb-service-grid, .wb-form-grid, .wb-form-grid.is-three, .record-form, .message-shell-list-first, .chat-shell-thread-first {
+        grid-template-columns: 1fr;
+    }
+
+    .wb-field-shell.is-span-2 { grid-column: span 1; }
+    .page-hero, .wb-hero-panel, .hb-app-hero { padding: 18px 16px; border-radius: 20px; }
+    .wb-panel { padding: 16px; border-radius: 16px; }
+}

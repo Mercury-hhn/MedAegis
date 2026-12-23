@@ -1,0 +1,227 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Minimal Health Report PDF template for JasperReports -->
+<jasperReport xmlns="http://jasperreports.sourceforge.net/jasperreports"
+              xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+              xsi:schemaLocation="http://jasperreports.sourceforge.net/jasperreports http://jasperreports.sourceforge.net/xsd/jasperreport.xsd"
+              name="health_report"
+              pageWidth="595" pageHeight="842" columnWidth="555"
+              leftMargin="20" rightMargin="20" topMargin="20" bottomMargin="20"
+              uuid="6f9a8b2a-0b8b-4e0d-8f2d-2dfb3ef0d1aa">
+
+    <parameter name="reportNo" class="java.lang.String"/>
+    <parameter name="reportDate" class="java.lang.String"/>
+    <parameter name="institutionName" class="java.lang.String"/>
+    <parameter name="reportStatus" class="java.lang.String"/>
+    <parameter name="riskLevel" class="java.lang.String"/>
+    <parameter name="abnormalCount" class="java.lang.Integer"/>
+    <parameter name="indicatorCount" class="java.lang.Integer"/>
+    <parameter name="keyIndicators" class="java.lang.String"/>
+    <parameter name="overallSummary" class="java.lang.String"/>
+    <parameter name="abnormalSummary" class="java.lang.String"/>
+    <parameter name="publishedBy" class="java.lang.String"/>
+    <parameter name="publishedTime" class="java.lang.String"/>
+    <parameter name="queryCount" class="java.lang.Integer"/>
+    <parameter name="versionNo" class="java.lang.Integer"/>
+    <parameter name="watermarkText" class="java.lang.String"/>
+
+    <!-- A8: audit/signature display -->
+    <parameter name="auditStatusText" class="java.lang.String"/>
+    <parameter name="auditAuditor" class="java.lang.String"/>
+    <parameter name="auditSignature" class="java.lang.String"/>
+    <parameter name="auditTime" class="java.lang.String"/>
+
+    <!-- A5: advice audit + tail sync -->
+    <parameter name="adviceStatusText" class="java.lang.String"/>
+    <parameter name="adviceHealthName" class="java.lang.String"/>
+    <parameter name="adviceSuggestion" class="java.lang.String"/>
+    <parameter name="adviceSport" class="java.lang.String"/>
+    <parameter name="adviceFood" class="java.lang.String"/>
+
+    <background>
+        <band height="802">
+            <textField isStretchWithOverflow="true">
+                <reportElement x="50" y="260" width="500" height="120" forecolor="#D1D5DB" uuid="4e8a8c6b-1f2a-4a6a-9f6b-1b3a7d0c6b11"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle" rotation="Left">
+                    <font fontName="SansSerif" size="46" isBold="true" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$P{watermarkText} == null ? "" : $P{watermarkText}]]></textFieldExpression>
+            </textField>
+        </band>
+    </background>
+
+    <title>
+        <band height="64">
+            <staticText>
+                <reportElement x="0" y="0" width="555" height="30" uuid="b6f4a4f1-4b0b-4b3b-9f74-5968fe76d3b5"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle">
+                    <font fontName="SansSerif" size="18" isBold="true" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <text><![CDATA[体检报告]]></text>
+            </staticText>
+
+            <textField>
+                <reportElement x="0" y="36" width="555" height="18" uuid="a6a91666-74f0-4a47-9c7b-1d419c8f75a1"/>
+                <textElement textAlignment="Center" verticalAlignment="Middle">
+                    <font fontName="SansSerif" size="10" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <textFieldExpression><![CDATA["报告编号：" + $P{reportNo}]]></textFieldExpression>
+            </textField>
+        </band>
+    </title>
+
+    <detail>
+        <band height="690">
+            <staticText>
+                <reportElement x="0" y="0" width="555" height="18" uuid="c9b6c3d2-7f6f-44e6-8c1d-9a8d8aa851e2"/>
+                <textElement>
+                    <font fontName="SansSerif" size="12" isBold="true" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <text><![CDATA[基本信息]]></text>
+            </staticText>
+
+            <textField>
+                <reportElement x="0" y="26" width="555" height="16" uuid="c2c16f9e-5f63-4d1e-bd59-8c7bd7fbd23d"/>
+                <textElement>
+                    <font fontName="SansSerif" size="10" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <textFieldExpression><![CDATA["报告日期：" + $P{reportDate} + "    机构：" + ($P{institutionName} == null ? "-" : $P{institutionName})]]></textFieldExpression>
+            </textField>
+
+            <textField>
+                <reportElement x="0" y="46" width="555" height="16" uuid="1ee257b4-1e6f-4d6c-9dfe-7d880c1f0c7b"/>
+                <textElement>
+                    <font fontName="SansSerif" size="10" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <textFieldExpression><![CDATA["状态：" + ($P{reportStatus} == null ? "-" : $P{reportStatus}) + "    风险等级：" + ($P{riskLevel} == null ? "-" : $P{riskLevel})]]></textFieldExpression>
+            </textField>
+
+            <textField>
+                <reportElement x="0" y="66" width="555" height="16" uuid="0b7d4f27-1f63-4a6d-9193-4ed4a5ae9a2c"/>
+                <textElement>
+                    <font fontName="SansSerif" size="10" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <textFieldExpression><![CDATA["异常指标：" + $P{abnormalCount} + " / " + $P{indicatorCount} + "    当前版本：" + $P{versionNo}]]></textFieldExpression>
+            </textField>
+
+            <textField>
+                <reportElement x="0" y="84" width="555" height="16" uuid="92b6a629-5e42-4c4a-a8a7-4f8e6f4dd3c4"/>
+                <textElement>
+                    <font fontName="SansSerif" size="10" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <textFieldExpression><![CDATA["审核：" + ($P{auditStatusText} == null ? "-" : $P{auditStatusText})
+ + "    审核人：" + ($P{auditAuditor} == null ? "-" : $P{auditAuditor})
+ + "    签名：" + ($P{auditSignature} == null ? "-" : $P{auditSignature})
+ + "    审核时间：" + ($P{auditTime} == null ? "-" : $P{auditTime})]]></textFieldExpression>
+            </textField>
+
+            <staticText>
+                <reportElement x="0" y="102" width="555" height="18" uuid="66b4d4ee-8b77-48b8-8799-1b9028b9d4c2"/>
+                <textElement>
+                    <font fontName="SansSerif" size="12" isBold="true" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <text><![CDATA[关键指标]]></text>
+            </staticText>
+            <textField isStretchWithOverflow="true">
+                <reportElement x="0" y="124" width="555" height="40" uuid="d0b650a6-9e0b-427a-9284-721b5b5bfa59"/>
+                <textElement>
+                    <font fontName="SansSerif" size="10" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$P{keyIndicators} == null ? "暂无" : $P{keyIndicators}]]></textFieldExpression>
+            </textField>
+
+            <staticText>
+                <reportElement x="0" y="176" width="555" height="18" uuid="a77f06be-2b79-40c8-a82a-95b284c58133"/>
+                <textElement>
+                    <font fontName="SansSerif" size="12" isBold="true" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <text><![CDATA[总评]]></text>
+            </staticText>
+            <textField isStretchWithOverflow="true">
+                <reportElement x="0" y="198" width="555" height="110" uuid="546eaddc-8f4e-4b3f-b6e4-5e5da8e6d6f3"/>
+                <textElement>
+                    <font fontName="SansSerif" size="10" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$P{overallSummary} == null ? "暂无" : $P{overallSummary}]]></textFieldExpression>
+            </textField>
+
+            <staticText>
+                <reportElement x="0" y="318" width="555" height="18" uuid="20a5f7b5-611f-47a3-8c79-54c4c2905be9"/>
+                <textElement>
+                    <font fontName="SansSerif" size="12" isBold="true" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <text><![CDATA[异常摘要]]></text>
+            </staticText>
+            <textField isStretchWithOverflow="true">
+                <reportElement x="0" y="340" width="555" height="120" uuid="ae8c2044-29bb-4a9f-9e1b-6a7e0b6c86af"/>
+                <textElement>
+                    <font fontName="SansSerif" size="10" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <textFieldExpression><![CDATA[$P{abnormalSummary} == null ? "暂无" : $P{abnormalSummary}]]></textFieldExpression>
+            </textField>
+
+            <staticText>
+                <reportElement x="0" y="474" width="555" height="18" uuid="0c66304b-9c6f-43da-a9c5-36d6be308db2"/>
+                <textElement>
+                    <font fontName="SansSerif" size="12" isBold="true" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <text><![CDATA[发布信息]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="0" y="496" width="555" height="16" uuid="d9f0bb3c-f9a7-4b72-8f59-bd206bb9bd9d"/>
+                <textElement>
+                    <font fontName="SansSerif" size="10" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <textFieldExpression><![CDATA["发布人：" + $P{publishedBy} + "    发布时间：" + $P{publishedTime}]]></textFieldExpression>
+            </textField>
+
+            <textField>
+                <reportElement x="0" y="518" width="555" height="16" uuid="cbbd0d6f-1b89-4d22-8c9c-1c1b508b7a90"/>
+                <textElement>
+                    <font fontName="SansSerif" size="10" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <textFieldExpression><![CDATA["查询次数：" + $P{queryCount}]]></textFieldExpression>
+            </textField>
+
+            <staticText>
+                <reportElement x="0" y="542" width="555" height="18" uuid="a1d3b2d3-bc2b-4f4f-8c0e-56d2d8b6d1c8"/>
+                <textElement>
+                    <font fontName="SansSerif" size="12" isBold="true" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <text><![CDATA[健康建议（审核后展示）]]></text>
+            </staticText>
+            <textField>
+                <reportElement x="0" y="564" width="555" height="16" uuid="1d5b2b0f-6a1a-4c0a-9e0a-1b4f0f0d2b2f"/>
+                <textElement>
+                    <font fontName="SansSerif" size="10" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <textFieldExpression><![CDATA["状态：" + ($P{adviceStatusText} == null ? "-" : $P{adviceStatusText})]]></textFieldExpression>
+            </textField>
+            <textField>
+                <reportElement x="0" y="584" width="555" height="16" uuid="72d67c4a-ff43-4b6f-9d65-65a29b3f0b79"/>
+                <textElement>
+                    <font fontName="SansSerif" size="10" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <textFieldExpression><![CDATA["健康师：" + ($P{adviceHealthName} == null ? "-" : $P{adviceHealthName})]]></textFieldExpression>
+            </textField>
+            <textField isStretchWithOverflow="true">
+                <reportElement x="0" y="604" width="555" height="46" uuid="b5f03a68-cd0f-4fb1-9fd9-9df2c6c4c9f1"/>
+                <textElement>
+                    <font fontName="SansSerif" size="10" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <textFieldExpression><![CDATA["建议：" + ($P{adviceSuggestion} == null ? "" : $P{adviceSuggestion})
+ + "\n运动：" + ($P{adviceSport} == null ? "" : $P{adviceSport})
+ + "\n饮食：" + ($P{adviceFood} == null ? "" : $P{adviceFood})]]></textFieldExpression>
+            </textField>
+
+            <staticText>
+                <reportElement x="0" y="654" width="555" height="16" uuid="d11b26df-b4a6-44f5-99b3-3fefcc12d2d4"/>
+                <textElement textAlignment="Center">
+                    <font fontName="SansSerif" size="9" pdfFontName="STSong-Light" pdfEncoding="UniGB-UCS2-H" isPdfEmbedded="false"/>
+                </textElement>
+                <text><![CDATA[本报告为系统生成示例，仅供演示与教学使用]]></text>
+            </staticText>
+        </band>
+    </detail>
+</jasperReport>
+
+

@@ -1,0 +1,942 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <!-- 页面meta -->
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>体检预约与报告管理系统</title>
+    <meta name="description" content="体检预约与报告管理系统">
+    <meta name="keywords" content="体检预约与报告管理系统">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <!-- 引入样式 -->
+    <link rel="stylesheet" href="../plugins/elementui/index.css">
+    <link rel="stylesheet" href="../plugins/font-awesome/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin-theme.css?v=20261223v5">
+    <link rel="stylesheet" href="../css/admin-embedded.css?v=20261223v5">
+    <script>if(window.self!==window.top){document.documentElement.classList.add("in-iframe");}</script>
+</head>
+<body class="hold-transition admin-page">
+<div id="app">
+    <div class="content-header">
+        <h1>会员管理
+            <small>会员信息</small>
+        </h1>
+        <el-breadcrumb separator-class="el-icon-arrow-right" class="breadcrumb">
+            <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item>会员管理</el-breadcrumb-item>
+            <el-breadcrumb-item>会员信息</el-breadcrumb-item>
+        </el-breadcrumb>
+    </div>
+    <div class="app-container">
+        <div class="box">
+            <div class="legacy-workspace-head">
+                <div class="legacy-head-copy">
+                    <span class="legacy-kicker">会员工作台</span>
+                    <h2>先定位会员，再继续新增、编辑或导出</h2>
+                    <p>把高频操作前置为工作条，减少在筛选区和表格之间来回切换。</p>
+                </div>
+                <div class="legacy-quick-actions">
+                    <el-button class="dalfBut" @click="findPage()">刷新列表</el-button>
+                    <el-button class="el-button--default" @click="resetFilters">重置筛选</el-button>
+                    <el-button class="dalfBut" @click="exportSelected" :disabled="!selectedMemberCount">导出选中</el-button>
+                    <el-button type="primary" class="butT" @click="handleCreate()">新建会员</el-button>
+                </div>
+            </div>
+            <div class="legacy-toolstrip">
+                <div class="legacy-tool-group">
+                    <span class="legacy-tool-label">高频操作</span>
+                    <button type="button" class="legacy-tool-chip" @click="applyMemberPreset('all')">
+                        <span><strong>查看全部会员</strong><small>恢复默认列表并重新加载会员数据</small></span>
+                    </button>
+                    <button type="button" class="legacy-tool-chip" @click="applyMemberPreset('current')">
+                        <span><strong>执行当前查询</strong><small>{{ pagination.queryString ? ('按“' + pagination.queryString + '”重新查询') : '当前没有关键词时直接刷新列表' }}</small></span>
+                    </button>
+                    <button type="button" class="legacy-tool-chip" @click="exportSelected">
+                        <span><strong>导出已选会员</strong><small>{{ selectedMemberCount ? ('当前已选 ' + selectedMemberCount + ' 位会员') : '先在列表中勾选会员后再导出' }}</small></span>
+                    </button>
+                    <button type="button" class="legacy-tool-chip" @click="clearMemberSelection">
+                        <span><strong>清空当前勾选</strong><small>{{ selectedMemberCount ? '已选会员将被取消勾选' : '当前没有已选会员' }}</small></span>
+                    </button>
+                    <button type="button" class="legacy-tool-chip" @click="handleCreate()">
+                        <span><strong>开始录入会员</strong><small>直接进入新增会员表单，先录基础资料再分配健康管理师</small></span>
+                    </button>
+                </div>
+                <div class="legacy-tool-group" v-if="recentMemberFilters.length">
+                    <span class="legacy-tool-label">查询回放</span>
+                    <button type="button" class="legacy-tool-chip" v-for="item in recentMemberFilters" :key="item.key" @click="replayMemberFilter(item)">
+                        <span><strong>{{ item.label }}</strong><small>{{ item.summary }}</small></span>
+                    </button>
+                </div>
+            </div>
+            <div class="filter-container">
+                <el-input placeholder="档案号 / 姓名 / 手机号" v-model="pagination.queryString" style="width: 220px;"
+                          class="filter-item" @keyup.enter.native="runMemberSearch('按关键词查询')"></el-input>
+                <el-button @click="runMemberSearch('按关键词查询')" class="dalfBut" icon="el-icon-search">查询</el-button>
+                <el-button type="primary" class="butT" icon="el-icon-plus" @click="handleCreate()">新建会员</el-button>
+                <el-button class="dalfBut" icon="el-icon-download" @click="exportSelected" :disabled="!selectedMemberCount">导出选中 ({{ selectedMemberCount }})</el-button>
+                <el-button class="dalfBut" @click="resetFilters">重置</el-button>
+            </div>
+            <div class="legacy-inline-feedback" v-if="legacy.noticeText" :class="'is-' + legacy.noticeType">
+                <div>
+                    <h3>{{ legacy.noticeTitle || '会员页有新的处理结果' }}</h3>
+                    <p>{{ legacy.noticeText }}</p>
+                </div>
+                <el-button class="el-button--default" @click="legacyClearNotice()">知道了</el-button>
+            </div>
+            <div class="legacy-status-bar">
+                <div class="legacy-status-chip">
+                    <strong>{{ pagination.total || 0 }}</strong>
+                    <span>当前筛选下的会员总数</span>
+                </div>
+                <div class="legacy-status-chip">
+                    <strong>{{ selectedMemberCount }}</strong>
+                    <span>当前已选会员</span>
+                </div>
+                <div class="legacy-status-chip">
+                    <strong>{{ maskedPhoneCount }}</strong>
+                    <span>当前页已处理手机号脱敏</span>
+                </div>
+                <div class="legacy-status-chip is-note">
+                    <strong>{{ legacy.lastAction || '最近动作' }}</strong>
+                    <span>{{ legacy.lastDetail || memberFilterSummary }}</span>
+                </div>
+            </div>
+            <div class="legacy-table-shell" v-loading="legacy.loading">
+                <div class="legacy-section-note">
+                    <strong>会员结果列表</strong>
+                    <span>{{ legacyHasRows ? '可直接编辑、删除或先选中后导出。' : '当前没有匹配会员，请调整筛选后重试。' }}</span>
+                </div>
+            <el-table v-if="legacyHasRows" ref="multipleTable" :data="dataList" tooltip-effect="dark" style="width: 100%"
+                      @selection-change="handleSelectionChange">
+                <el-table-column type="selection" width="55" prop="id"></el-table-column>
+                <el-table-column prop="fileNumber" label="档案号" align="center"></el-table-column>
+                <el-table-column prop="name" label="姓名" align="center"></el-table-column>
+                <el-table-column label="性别" align="center">
+                    <template slot-scope="scope">
+                        <span>{{ scope.row.sex == '0' ? '不限' : scope.row.sex == '1' ? '男' : '女'}}</span>
+                    </template>
+                </el-table-column>
+                <el-table-column prop="age" label="年龄" align="center"></el-table-column>
+                <el-table-column prop="healthmanager" label="健康管理师" align="center"></el-table-column>
+                <el-table-column prop="regTime" label="注册时间" align="center"></el-table-column>
+                <el-table-column prop="phoneNumber" label="手机号码" align="center"></el-table-column>
+                <el-table-column label="操作" align="center">
+                    <template slot-scope="scope">
+                        <el-button type="primary" size="mini" @click="handleUpdate(scope.row)">编辑</el-button>
+                        <el-button size="mini" type="danger" @click="handleDelete(scope.row)">删除</el-button>
+                    </template>
+                </el-table-column>
+            </el-table>
+                <div class="legacy-empty-state" v-else-if="legacy.ready">
+                    <strong>{{ legacy.emptyTitle }}</strong>
+                    <p>{{ legacy.emptyText }}</p>
+                    <div class="legacy-empty-actions">
+                        <el-button class="dalfBut" @click="findPage()">重新加载</el-button>
+                        <el-button class="el-button--default" @click="resetFilters">恢复默认筛选</el-button>
+                    </div>
+                </div>
+            </div>
+
+            <!--分页插件-->
+            <div class="pagination-container" v-if="legacyHasRows">
+                <el-pagination
+                        class="pagiantion"
+                        @current-change="handleCurrentChange"
+                        :current-page="pagination.currentPage"
+                        :page-size="pagination.pageSize"
+                        layout="total, prev, pager, next, jumper"
+                        :total="pagination.total">
+                </el-pagination>
+            </div>
+            <!-- 新增标签弹层 -->
+            <div class="add-form">
+                <el-dialog title="新增会员" :visible.sync="dialogFormVisible" width="820px">
+                    <div class="legacy-modal-guide">
+                        <p>新增会员时先录基础身份，再分配健康管理师，最后补充说明。档案号由系统生成，不需要手工填写。</p>
+                        <div class="legacy-guide-steps">
+                            <article class="legacy-guide-step">
+                                <span>1</span>
+                                <strong>录入基础资料</strong>
+                                <p>姓名、手机号、性别和生日决定后续预约与报告归档。</p>
+                            </article>
+                            <article class="legacy-guide-step">
+                                <span>2</span>
+                                <strong>分配服务归属</strong>
+                                <p>为会员指定健康管理师，后续沟通和跟进会直接绑定。</p>
+                            </article>
+                            <article class="legacy-guide-step">
+                                <span>3</span>
+                                <strong>补充备注说明</strong>
+                                <p>把首次接待说明或重点关注点写进备注，方便后续接力。</p>
+                            </article>
+                        </div>
+                    </div>
+                    <el-form ref="dataAddForm" :model="formData" :rules="rules" label-position="right"
+                             label-width="100px">
+                        <div class="legacy-form-sections">
+                            <section class="legacy-form-section">
+                                <div class="legacy-form-section-head">
+                                    <strong>基础身份</strong>
+                                    <p>先录能直接识别会员身份的基础字段，避免后续需要反复返回改基础资料。</p>
+                                </div>
+                                <el-row>
+                                    <el-col :span="11">
+                                        <el-form-item label="姓名" prop="name">
+                                            <el-input v-model="formData.name"/>
+                                        </el-form-item>
+                                    </el-col>
+                                    <el-col :span="11">
+                                        <el-form-item label="手机号" prop="phoneNumber">
+                                            <el-input v-model="formData.phoneNumber"/>
+                                        </el-form-item>
+                                    </el-col>
+                                </el-row>
+                                <el-row>
+                                    <el-col :span="11">
+                                        <el-form-item label="性别">
+                                            <el-select v-model="formData.sex">
+                                                <el-option label="不限" value="0"></el-option>
+                                                <el-option label="男" value="1"></el-option>
+                                                <el-option label="女" value="2"></el-option>
+                                            </el-select>
+                                        </el-form-item>
+                                    </el-col>
+                                    <el-col :span="11">
+                                        <el-form-item label="出生日期">
+                                            <el-date-picker
+                                                    type="date" placeholder="选择日期" v-model="formData.birthday"
+                                                    style="width: 100%;">
+                                            </el-date-picker>
+                                        </el-form-item>
+                                    </el-col>
+                                </el-row>
+                            </section>
+                            <section class="legacy-form-section">
+                                <div class="legacy-form-section-head">
+                                    <strong>服务归属</strong>
+                                    <p>确定由谁跟进这个会员，并补齐证件信息，方便后续档案联动和报告查询。</p>
+                                </div>
+                                <el-row>
+                                    <el-col :span="11">
+                                        <el-form-item label="健康管理师">
+                                            <el-select v-model="formData.healthmanager">
+                                                <el-option v-for="item in healthManager"
+                                                           :key="item.value"
+                                                           :label="item.label"
+                                                           :value="item.value">
+                                                </el-option>
+                                            </el-select>
+                                        </el-form-item>
+                                    </el-col>
+                                    <el-col :span="11">
+                                        <el-form-item label="身份证号码">
+                                            <el-input v-model="formData.idCard"/>
+                                        </el-form-item>
+                                    </el-col>
+                                </el-row>
+                            </section>
+                            <section class="legacy-form-section">
+                                <div class="legacy-form-section-head">
+                                    <strong>备注说明</strong>
+                                    <p>补充首次接待说明、跟进重点或来源备注，后续运营人员无需重复确认背景。</p>
+                                </div>
+                                <el-row>
+                                    <el-col :span="24">
+                                        <el-form-item label="项目说明">
+                                            <el-input v-model="formData.remark" type="textarea"></el-input>
+                                        </el-form-item>
+                                    </el-col>
+                                </el-row>
+                            </section>
+                        </div>
+                    </el-form>
+                    <div slot="footer" class="dialog-footer">
+                        <el-button @click="dialogFormVisible = false">取消</el-button>
+                        <el-button type="primary" @click="handleAdd()">确定</el-button>
+                    </div>
+                </el-dialog>
+            </div>
+            <!-- 编辑标签弹层 -->
+            <div class="add-form">
+                <el-dialog title="编辑会员" :visible.sync="dialogFormVisible4Edit" width="820px">
+                    <div class="legacy-modal-guide">
+                        <p>编辑会员时先确认基础身份，再检查服务归属和档案字段。只有真实需要变更的字段才继续保存，减少误修改。</p>
+                        <div class="legacy-guide-steps">
+                            <article class="legacy-guide-step">
+                                <span>1</span>
+                                <strong>核对基础身份</strong>
+                                <p>先确认姓名、手机号、性别和生日是否仍然准确。</p>
+                            </article>
+                            <article class="legacy-guide-step">
+                                <span>2</span>
+                                <strong>检查服务归属</strong>
+                                <p>确认健康管理师和证件信息，避免后续报告归档出错。</p>
+                            </article>
+                            <article class="legacy-guide-step">
+                                <span>3</span>
+                                <strong>补充档案说明</strong>
+                                <p>必要时同步更新档案号和备注，便于运营接力。</p>
+                            </article>
+                        </div>
+                    </div>
+                    <el-form ref="dataEditForm" :model="editFormData" :rules="rules" label-position="right"
+                             label-width="100px">
+                        <div class="legacy-form-sections">
+                            <section class="legacy-form-section">
+                                <div class="legacy-form-section-head">
+                                    <strong>基础身份</strong>
+                                    <p>先确认会员是谁，再继续改其他字段，避免把数据改到错误对象上。</p>
+                                </div>
+                                <el-row>
+                                    <el-col :span="11">
+                                        <el-form-item label="姓名" prop="name">
+                                            <el-input v-model="editFormData.name"/>
+                                        </el-form-item>
+                                    </el-col>
+                                    <el-col :span="11">
+                                        <el-form-item label="手机号" prop="phoneNumber">
+                                            <el-input v-model="editFormData.phoneNumber"/>
+                                        </el-form-item>
+                                    </el-col>
+                                </el-row>
+                                <el-row>
+                                    <el-col :span="11">
+                                        <el-form-item label="性别">
+                                            <el-select v-model="editFormData.sex">
+                                                <el-option label="不限" value="0"></el-option>
+                                                <el-option label="男" value="1"></el-option>
+                                                <el-option label="女" value="2"></el-option>
+                                            </el-select>
+                                        </el-form-item>
+                                    </el-col>
+                                    <el-col :span="11">
+                                        <el-form-item label="出生日期">
+                                            <el-date-picker
+                                                    type="date" placeholder="选择日期" v-model="editFormData.birthday"
+                                                    style="width: 100%;">
+                                            </el-date-picker>
+                                        </el-form-item>
+                                    </el-col>
+                                </el-row>
+                            </section>
+                            <section class="legacy-form-section">
+                                <div class="legacy-form-section-head">
+                                    <strong>服务归属</strong>
+                                    <p>当前会员由谁跟进、是否具备完整证件信息，都在这一组里统一确认。</p>
+                                </div>
+                                <el-row>
+                                    <el-col :span="11">
+                                        <el-form-item label="健康管理师">
+                                            <el-select v-model="editFormData.healthmanager">
+                                                <el-option v-for="item in healthManager"
+                                                           :key="item.value"
+                                                           :label="item.label"
+                                                           :value="item.value">
+                                                </el-option>
+                                            </el-select>
+                                        </el-form-item>
+                                    </el-col>
+                                    <el-col :span="11">
+                                        <el-form-item label="身份证号码">
+                                            <el-input v-model="editFormData.idCard"/>
+                                        </el-form-item>
+                                    </el-col>
+                                </el-row>
+                            </section>
+                            <section class="legacy-form-section">
+                                <div class="legacy-form-section-head">
+                                    <strong>档案与备注</strong>
+                                    <p>档案号用于后续定位会员，备注用于补充运营说明和重点关注信息。</p>
+                                </div>
+                                <el-row>
+                                    <el-col :span="11">
+                                        <el-form-item label="档案号">
+                                            <el-input v-model="editFormData.fileNumber"/>
+                                        </el-form-item>
+                                    </el-col>
+                                </el-row>
+                                <el-row>
+                                    <el-col :span="24">
+                                        <el-form-item label="项目说明">
+                                            <el-input v-model="editFormData.remark" type="textarea"></el-input>
+                                        </el-form-item>
+                                    </el-col>
+                                </el-row>
+                            </section>
+                        </div>
+                    </el-form>
+                    <div slot="footer" class="dialog-footer">
+                        <el-button @click="dialogFormVisible4Edit = false">取消</el-button>
+                        <el-button type="primary" @click="handleEdit()">确定</el-button>
+                    </div>
+                </el-dialog>
+            </div>
+
+        </div>
+    </div>
+</div>
+</body>
+<!-- 引入组件库 -->
+<script src="../js/vue.js"></script>
+<script src="../plugins/elementui/index.js"></script>
+<script type="text/javascript" src="../js/jquery.min.js"></script>
+<script src="../js/axios-0.18.0.js"></script>
+<script src="../js/healthmobile.js"></script>
+<script src="../js/admin-legacy-page.js?v=20261223v5"></script>
+
+
+<script>
+    var vue = new Vue({
+        el: '#app',
+        mixins: [AdminLegacyPage],
+        data: {
+            //本页面按钮显示需要的权限
+            permission:{
+            },
+
+            pagination: {//分页相关模型数据
+                currentPage: 1,//当前页码
+                pageSize: 10,//每页显示的记录数
+                total: 0,//总记录数
+                queryString: null//查询条件
+            },
+            dataList: [],//当前页要展示的分页列表数据
+            healthManager:[],//健康管理师的数据显示
+            formData: {},//表单数据
+            editFormData: {},//编辑表单数据
+            // handleSelectionChange:[],
+            checkmembermessage: [],
+            editphoneNumber:'',// 编辑时零时保存手机号
+            dialogFormVisible: false,//增加表单是否可见
+            dialogFormVisible4Edit: false,//编辑表单是否可见
+            recentMemberFilters: [],
+            formDataChange: false,
+            deepCloneObj: {},
+            openEdit: false,
+            rules: {//校验规则
+                phoneNumber: [{required: true, message: '手机号格式输入不正确', trigger: 'blur'}]
+            },
+
+        },
+        //钩子函数，VUE对象初始化完成后自动执行
+        created() {
+            //发送ajax请求向后端获取到该用户拥有的权限
+            axios.post("/permissionserver/findAllPermission").then((res) => {
+                this.permission = res.data;
+            });
+
+            this.findPage();
+        },
+        computed: {
+            selectedMemberCount() {
+                return (this.checkmembermessage || []).length;
+            },
+            maskedPhoneCount() {
+                return (this.dataList || []).filter(function (member) {
+                    return member.phoneNumber && member.phoneNumber.indexOf('****') > -1;
+                }).length;
+            },
+            memberFilterSummary() {
+                return this.pagination.queryString ? '当前关键词：' + this.pagination.queryString : '当前显示默认会员列表';
+            }
+        },
+
+
+        methods: {
+            createMemberFilterSnapshot(label) {
+                var keyword = (this.pagination.queryString || '').trim();
+                return {
+                    key: label + '-' + new Date().getTime(),
+                    label: label,
+                    summary: keyword ? ('关键词：' + keyword) : '默认会员列表',
+                    filters: {
+                        queryString: keyword || null
+                    }
+                };
+            },
+            rememberMemberFilter(label) {
+                var snapshot = this.createMemberFilterSnapshot(label || '最近查询');
+                this.recentMemberFilters = [snapshot].concat((this.recentMemberFilters || []).filter(function (item) {
+                    return !(item.label === snapshot.label && item.summary === snapshot.summary);
+                })).slice(0, 4);
+            },
+            runMemberSearch(label) {
+                this.pagination.currentPage = 1;
+                this.rememberMemberFilter(label || '按关键词查询');
+                this.legacyRemember(label || '按关键词查询', this.memberFilterSummary);
+                this.findPage();
+            },
+            applyMemberPreset(kind) {
+                if (kind === 'all') {
+                    this.resetFilters();
+                    return;
+                }
+                if (kind === 'current') {
+                    this.runMemberSearch('执行当前查询');
+                }
+            },
+            replayMemberFilter(item) {
+                if (!item || !item.filters) {
+                    return;
+                }
+                this.pagination.currentPage = 1;
+                this.pagination.queryString = item.filters.queryString || null;
+                this.legacyRemember('已回放查询', item.summary || '默认会员列表');
+                this.findPage();
+            },
+
+//====================================================================================//
+            //取得页面会员数据
+            handleSelectionChange(val) {
+                // alert(val);
+                this.checkmembermessage = val;
+                if (val && val.length) {
+                    this.legacyRemember('已选中会员', '当前已选 ' + val.length + ' 位会员，可直接导出。');
+                }
+
+            },
+            clearMemberSelection() {
+                if (this.$refs.multipleTable && this.$refs.multipleTable.clearSelection) {
+                    this.$refs.multipleTable.clearSelection();
+                }
+                this.checkmembermessage = [];
+                this.legacyRemember('已清空勾选', '当前没有选中的会员。');
+            },
+            resetFilters() {
+                this.pagination.queryString = null;
+                this.pagination.currentPage = 1;
+                this.rememberMemberFilter('恢复默认');
+                this.legacyRemember('已恢复默认筛选', '当前显示默认会员列表。');
+                this.findPage();
+            },
+            exportSelected() {
+                if (!this.selectedMemberCount) {
+                    this.legacySetNotice('error', '还没有选中会员', '请先勾选需要导出的会员，再执行导出。');
+                    return;
+                }
+                this.exportExcel();
+            },
+//====================================================================================//
+            //导出Excel
+            exportExcel() {
+
+                // let ids = [];
+                // for (let member of this.checkmembermessage) {
+                //     let mid = member.id;
+                //     ids.push(mid);
+                // }
+                //发送ajax请求根据id查询会员信息
+                axios.post("/member/findMemberByIds", this.checkmembermessage).then((res) => {
+                    if (res.data.flag) {
+                        //导出文件 url
+                        this.legacySetNotice('success', '导出已开始', '浏览器将开始下载当前选中的会员数据。');
+                        this.legacyRemember('已发起导出', '导出 ' + this.selectedMemberCount + ' 位会员。');
+                        window.location.href = '/member/exportExcel';
+                    } else {
+                        this.legacySetNotice('error', '导出未开始', res.data.message || '请稍后重试。');
+                    }
+                }).catch(() => {
+                    this.legacySetNotice('error', '导出未开始', '网络异常，当前无法导出会员数据。');
+                });
+            },
+//====================================================================================//
+            //编辑
+            handleEdit() {
+                //判断数据有没有发生改变，watch中调用方法 判断两者是否完全相等
+                if (!this.formDataChange) {
+                    this.$message("数据没有改变");
+                    this.legacySetNotice('error', '没有需要保存的改动', '请先修改会员信息，再继续保存。');
+                    return;
+                }
+                //表单校验
+
+               //注意：注意：ajax都是异步操作，所以findPage方法要放finally里面
+                this.$refs['dataEditForm'].validate((valid) => {
+
+                    if (valid) {
+                        if (this.editFormData.phoneNumber.indexOf("*")> 0) {
+                            this.editFormData.phoneNumber=this.editphoneNumber;
+                        }
+
+                        if (!checkTelephone(this.editFormData.phoneNumber)) {
+                            this.$message.error('请输入正确的手机号');
+                            return false;
+                        }
+
+                        //axios发生ajax请求
+                        axios.post("/member/editMember", this.editFormData).then((res) => {
+                            if (res.data.flag) {
+                                this.$message.success(res.data.message);
+                                this.legacySetNotice('success', '会员信息已更新', res.data.message || '当前会员资料已保存。');
+                                this.legacyRemember('已编辑会员', this.editFormData.name || '当前会员');
+                            } else {
+                                this.$message.error(res.data.message);
+                                this.legacySetNotice('error', '会员信息未更新', res.data.message || '请检查后重试。');
+                            }
+                        }).finally(() => {//不管成功与失败都要进行查询
+                            this.findPage();
+                            this.dialogFormVisible4Edit = false;
+                        });
+                    } else {
+                        this.$message.error("表单数据校验失败");
+                        this.legacySetNotice('error', '会员信息未提交', '请先完成表单校验，再继续保存。');
+
+                    }
+                });
+            },
+//====================================================================================//
+            //添加
+            handleAdd () {
+                /*console.log(this.formData);*/
+                //在进行添加的时候先对，表单进行校验，防止因为不填写数据，直接保存的空数据
+                this.$refs['dataAddForm'].validate((valid) => {
+                    if (!checkTelephone(this.formData.phoneNumber)) {
+                        this.$message.error('请输入正确的手机号');
+                        return false;
+                    }
+                    if (valid) {
+                        //隐藏添加的窗口
+                        this.dialogFormVisible = false;
+                        //异步将数据传递
+                        axios.post("/member/addMember", this.formData).then((res) => {
+                            if (res.data.flag) {
+                                this.findPage();
+                                /*this.$message({
+                                    message: res.data.message,
+                                    type: 'success'
+                                })*/
+                                this.$message.success(res.data.message)
+                                this.legacySetNotice('success', '会员已创建', res.data.message || '当前会员已加入列表。');
+                                this.legacyRemember('已新增会员', this.formData.name || this.formData.phoneNumber || '当前会员');
+                            } else {//执行失败
+                                this.$message.error(res.data.message);
+                                this.legacySetNotice('error', '会员未创建', res.data.message || '请检查输入信息后重试。');
+                            }
+                        })
+                    } else {
+                        //校验不通过
+                        this.$message.error("数据校验不通过，请重新输入");
+                        this.legacySetNotice('error', '会员未提交', '请先填写正确的手机号和基本资料。');
+
+                        return false;
+                    }
+                }).finally(() => {
+                    //最终进行分页查询
+                    this.findPage();
+                });
+
+            },
+
+
+
+//====================================================================================//
+                        //分页查询
+            findPage(){
+                //将分页的参数进行封装
+                var param = {
+                    pageSize: this.pagination.pageSize,
+                    currentPage: this.pagination.currentPage,
+                    queryString: this.pagination.queryString
+                };
+
+                //post异步将数据传到controller
+                this.legacyStartLoading();
+                axios.post("/member/findPage", param).then((res) => {
+                    //获取服务器响应的数据，封装了 总条数，数据的集合
+                    this.pagination.total = res.data.total;
+                    this.dataList = res.data.rows;
+                    for (let member of  this.dataList) {
+                        if (member.phoneNumber != null) {
+                            member.phoneNumber = member.phoneNumber.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2' );
+                        }
+                        // console.log(member.phoneNumber);
+                    }
+                    this.checkmembermessage = [];
+                    this.$nextTick(() => {
+                        if (this.$refs.multipleTable && this.$refs.multipleTable.clearSelection) {
+                            this.$refs.multipleTable.clearSelection();
+                        }
+                    });
+                    if (!this.dataList.length) {
+                        this.legacySetEmpty('没有匹配的会员', '可调整关键词后重试，或直接创建新的会员档案。');
+                    }
+                    this.legacyFinishLoading();
+                }).catch(() => {
+                    this.legacySetError('网络异常，当前无法加载会员列表。', '会员列表未完成加载');
+                })
+
+            },
+//====================================================================================//
+            // 重置表单
+            resetForm() {
+                this.$nextTick(()=>{
+                    this.$refs['dataAddForm'].clearValidate()
+                });//清除表格的校验提示
+                this.formData = {};
+            },
+//====================================================================================//
+            // 弹出添加窗口
+            handleCreate() {
+                this.resetForm();
+                this.dialogFormVisible = true;
+                this.legacyRemember('准备新增会员', '可直接录入基础资料并分配健康管理师。');
+                //调用查询健康管理师方法
+                this.findHealthManager();
+            },
+//====================================================================================//
+            //查询健康管理师
+            findHealthManager() {
+                axios.get("/member/findHealthManager").then((res) => {
+                    console.log(res.data.data);
+                    if(res.data.flag){
+                        this.healthManager=res.data.data;
+                    }else{
+                        this.$message.error(res.data.message);
+                    }
+                });
+
+            },
+
+//====================================================================================//
+            // 弹出编辑窗口
+            handleUpdate(row) {
+                // alert(row.id);
+                //弹出编辑窗口
+                this.dialogFormVisible4Edit = true;
+                //将编辑editFormData中的数据清空
+                this.editFormData = {};
+                //查询健康管理师
+                this.findHealthManager();
+                //发送ajax数据进行回显
+                axios.post("/member/findMemberById?memberId=" + row.id)
+                    .then((res) => {
+                        if (res.data.flag) {
+                            this.editFormData = res.data.data;
+                            this.deepCloneObj = this.deepClone(this.editFormData);
+                            this.formDataChange = false;
+                            this.openEdit = true;
+                            this.editphoneNumber= this.editFormData.phoneNumber
+                            this.editFormData.phoneNumber=   this.editFormData.phoneNumber.replace(/(\d{3})\d{4}(\d{4})/, '$1****$2' )
+                        } else {
+                            this.$message.error(res.data.message)
+                        }
+
+                    });
+            },
+            //深拷贝
+            deepClone(obj) {
+                /*  let target = {};
+                for (let key in obj) {
+                    if (Object.prototype.hasOwnProperty.call(obj, key)) {
+                        if (typeof obj[key] === 'object') {
+                            target[key] = this.deepClone(obj[key]);
+                        } else {
+                                target[key] = obj[key];
+                        }
+                    }
+                }
+                return target;
+*/
+                if (obj === null) return null;
+                if (typeof obj != 'object') return obj;
+                if (obj.constructor === Date) return new Date(obj);
+                let target = new obj.constructor();
+                for (let key in obj) {
+                    if (obj.hasOwnProperty(key)) {
+                        let val = obj[key];
+                        target[key] = typeof val === 'object' ? arguments.callee(val) : val;
+                    }
+                }
+                return target;
+                /* return JSON.parse(JSON.stringify(obj));*/
+                //这样的意思是，将obj进行序列化，保存到磁盘上，ran后通过反序列化，再获取到该对象，该对象将是个新对象，并不会影响到原来的
+                // 这样写也是有问题的，
+                // 1.如果有时间对象，时间对象会被转换成一个字符串
+                //2.如果有正则表达式，或者error对象，序列化会为空
+                //3.如果对象中有循环引用无法实现正常拷贝
+            },
+            //切换页码
+            handleCurrentChange(currentPage) {
+                this.pagination.currentPage = currentPage;
+                this.findPage();
+            },
+
+
+            showMessage(r) {
+                if (r == 'Error: Request failed with status code 403') {
+                    //权限不足
+                    this.$message.error('无访问权限');
+                    this.legacySetNotice('error', '当前没有访问权限', '请确认当前账号权限后再继续操作。');
+                    return;
+                } else {
+                    this.$message.error('未知错误');
+                    this.legacySetNotice('error', '当前操作未完成', '系统返回了未知错误，请稍后重试。');
+                    return;
+                }
+            },
+
+            // 删除
+            handleDelete(row) {
+
+                this.$confirm('此操作将永久删除该数据, 是否继续?', '提示', {
+                    confirmButtonText: '确定',
+                    cancelButtonText: '取消',
+                    type: 'warning'
+                }).then(() => {
+                    axios.get("/member/deleteMember?id=" + row.id).then((res) => {
+                        if (res.data.flag) {
+                            this.$message.success(res.data.message)
+                            this.legacySetNotice('success', '会员已删除', res.data.message || '当前会员已从列表移除。');
+                            this.legacyRemember('已删除会员', row.name || '当前会员');
+                        } else {
+                            this.$message.error(res.data.message);
+                            this.legacySetNotice('error', '会员未删除', res.data.message || '请稍后重试。');
+                        }
+                    }).catch((r) => { //axios对象请求的catch， 网络请求不是2xx
+                        this.showMessage(r);
+                    }).finally(() => {
+                        this.findPage();
+                    })
+                }).catch(() => {
+                    /*this.$message({
+                        type: 'info',
+                        message: '已取消删除'
+                    });*/
+                    this.$message.info("已取消删除")
+                    this.legacyRemember('已取消删除', row.name || '当前会员');
+                });
+            },
+            //判断对象值是否相等
+            isObjectValueEqual(x, y) {
+                var i, l, leftChain, rightChain;
+
+                function compare2Objects(x, y) {
+                    var p;
+
+                    // remember that NaN === NaN returns false
+                    // and isNaN(undefined) returns true
+                    if (isNaN(x) && isNaN(y) && typeof x === 'number' && typeof y === 'number') {
+                        return true;
+                    }
+
+                    // Compare primitives and functions.
+                    // Check if both arguments link to the same object.
+                    // Especially useful on the step where we compare prototypes
+                    if (x === y) {
+                        return true;
+                    }
+
+                    // Works in case when functions are created in constructor.
+                    // Comparing dates is a common scenario. Another built-ins?
+                    // We can even handle functions passed across iframes
+                    if ((typeof x === 'function' && typeof y === 'function') ||
+                        (x instanceof Date && y instanceof Date) ||
+                        (x instanceof RegExp && y instanceof RegExp) ||
+                        (x instanceof String && y instanceof String) ||
+                        (x instanceof Number && y instanceof Number)) {
+                        return x.toString() === y.toString();
+                    }
+
+                    // At last checking prototypes as good as we can
+                    if (!(x instanceof Object && y instanceof Object)) {
+                        return false;
+                    }
+
+                    if (x.isPrototypeOf(y) || y.isPrototypeOf(x)) {
+                        return false;
+                    }
+
+                    if (x.constructor !== y.constructor) {
+                        return false;
+                    }
+
+                    if (x.prototype !== y.prototype) {
+                        return false;
+                    }
+
+                    // Check for infinitive linking loops
+                    if (leftChain.indexOf(x) > -1 || rightChain.indexOf(y) > -1) {
+                        return false;
+                    }
+
+                    // Quick checking of one object being a subset of another.
+                    // todo: cache the structure of arguments[0] for performance
+                    for (p in y) {
+                        if (y.hasOwnProperty(p) !== x.hasOwnProperty(p)) {
+                            return false;
+                        } else if (typeof y[p] !== typeof x[p]) {
+                            return false;
+                        }
+                    }
+
+                    for (p in x) {
+                        if (y.hasOwnProperty(p) !== x.hasOwnProperty(p)) {
+                            return false;
+                        } else if (typeof y[p] !== typeof x[p]) {
+                            return false;
+                        }
+
+                        switch (typeof (x[p])) {
+                            case 'object':
+                            case 'function':
+
+                                leftChain.push(x);
+                                rightChain.push(y);
+
+                                if (!compare2Objects(x[p], y[p])) {
+                                    return false;
+                                }
+
+                                leftChain.pop();
+                                rightChain.pop();
+                                break;
+
+                            default:
+                                if (x[p] !== y[p]) {
+                                    return false;
+                                }
+                                break;
+                        }
+                    }
+
+                    return true;
+                }
+
+                if (arguments.length < 1) {
+                    return true; //Die silently? Don't know how to handle such case, please help...
+                    // throw "Need two or more arguments to compare";
+                }
+
+                for (i = 1, l = arguments.length; i < l; i++) {
+
+                    leftChain = []; //Todo: this can be cached
+                    rightChain = [];
+
+                    if (!compare2Objects(arguments[0], arguments[i])) {
+                        return false;
+                    }
+                }
+
+                return true;
+            }
+        },
+        watch: {//监听器 当指定的数据发生改变时 记录 第一次不记录
+            editFormData: {
+                deep: true,//深度监听 当为复杂的对象时，比如user 当username发生改变时，也能监听到
+                handler: function (newVal, oldVal) {
+                    if (this.openEdit) {
+                        this.openEdit = false;
+                        return;
+                    }
+                    this.formDataChange = !this.isObjectValueEqual(newVal, this.deepCloneObj);
+                }
+            }
+        }
+    })
+</script>
+</html>
+
+
+
+

@@ -1,0 +1,432 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="icon" href="../img/asset-favico.ico">
+    <title>健康管理师沟通</title>
+    <link rel="stylesheet" href="../plugins/elementui/index.css"/>
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+    <script src="../plugins/elementui/index.js"></script>
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+</head>
+<body class="wb-native-page">
+<div id="app" class="app">
+    <div class="contentBox chat-shell chat-shell-thread-first">
+        <section class="page-hero chat-hero-compact">
+            <div class="page-hero-copy">
+                <div>
+                    <span class="eyebrow">沟通工单</span>
+                    <h1>{{ displayManagerName }}</h1>
+                    <p>先看当前会话，再继续补充留言；普通和紧急优先级都在右侧统一切换。</p>
+                </div>
+                <div class="message-summary-grid">
+                    <div class="message-summary">
+                        <strong>{{ ticketNo || '--' }}</strong>
+                        <span>工单编号</span>
+                    </div>
+                    <div class="message-summary">
+                        <strong>{{ priorityText }}</strong>
+                        <span>当前优先级</span>
+                    </div>
+                    <div class="message-summary">
+                        <strong>{{ onlineStatus || '待沟通' }}</strong>
+                        <span>在线状态</span>
+                    </div>
+                </div>
+            </div>
+            <div class="wb-card-actions">
+                <button class="wb-button" @click="jumpToComposer">{{ messages.length ? '继续留言' : '立即留言' }}</button>
+                <a class="wb-button-secondary" href="/pages/message_center.html">进入消息中心</a>
+                <a class="wb-button-secondary" href="/pages/ai_assistant.html">打开 AI 辅助</a>
+            </div>
+            <p class="wb-inline-meta">{{ actionHint }}</p>
+        </section>
+
+        <section class="panel-shell chat-notice-panel" v-if="notice.text" :class="notice.type === 'error' ? 'wb-feedback-shell is-error' : 'wb-feedback-shell is-success'">
+            <div class="section-title-row">
+                <div>
+                    <h2>{{ notice.type === 'error' ? '沟通未完成' : '操作已完成' }}</h2>
+                    <p>{{ notice.text }}</p>
+                </div>
+                <button class="secondary-button" @click="clearNotice">关闭提示</button>
+            </div>
+        </section>
+
+        <div class="chat-main-column">
+            <section class="chat-card">
+                <div class="section-title-row">
+                    <div>
+                        <h2>当前会话</h2>
+                        <p>先确认最近一次回复，再决定是否继续补充留言。</p>
+                    </div>
+                    <span class="count-badge">{{ messages.length }} 条</span>
+                </div>
+                <div class="chat-stream" ref="chatBox">
+                    <div class="empty-panel" v-if="messages.length === 0">
+                        <strong>当前还没有历史消息</strong>
+                        <p>先在下方输入第一条留言，健康管理师回复后会同步到消息中心。</p>
+                    </div>
+                    <div class="chat-item-shell" :class="item.senderRole === 'MEMBER' ? 'member' : 'manager'"
+                         v-for="item in messages" :key="item.id">
+                        <div class="chat-role-label">{{ item.senderRole === 'MEMBER' ? '我' : managerAlias(item.senderName) }}</div>
+                        <div class="chat-bubble">{{ item.content }}</div>
+                        <div class="chat-time-label">{{ formatTime(item.createdTime) }}</div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="composer-card" ref="composerCard">
+                <div class="section-title-row">
+                    <div>
+                        <h2>继续沟通</h2>
+                        <p>把当前问题直接发给健康管理师，系统会自动绑定当前工单优先级。</p>
+                    </div>
+                    <span class="count-badge">{{ priorityText }}</span>
+                </div>
+                <textarea v-model="draft" placeholder="请输入留言内容，支持咨询预约、报告、复查建议等问题"></textarea>
+                <div class="button-row">
+                    <button class="secondary-button" @click="loadMessages">刷新会话</button>
+                    <button class="primary-button" @click="send" :disabled="sending">{{ sending ? '发送中...' : '发送消息' }}</button>
+                </div>
+            </section>
+        </div>
+
+        <div class="chat-side-column">
+            <section class="detail-card">
+                <div class="section-title-row">
+                    <div>
+                        <h2>我的健康师</h2>
+                        <p>展示固定健康管理师、联系方式、最后回复时间和当前会话状态。</p>
+                    </div>
+                    <span class="status-pill" :class="onlineStatus === '在线' ? 'approved' : 'pending'">{{ onlineStatus || '待沟通' }}</span>
+                </div>
+                <div class="detail-grid">
+                    <div class="detail-row-line">
+                        <span class="detail-label">健康管理师</span>
+                        <span class="detail-value">{{ displayManagerName }}</span>
+                    </div>
+                    <div class="detail-row-line">
+                        <span class="detail-label">联系电话</span>
+                        <span class="detail-value">{{ managerPhone || '待补充' }}</span>
+                    </div>
+                    <div class="detail-row-line">
+                        <span class="detail-label">最后回复时间</span>
+                        <span class="detail-value">{{ formatTime(lastReplyTime) || '暂无回复' }}</span>
+                    </div>
+                    <div class="detail-row-line">
+                        <span class="detail-label">最近消息</span>
+                        <span class="detail-value">{{ latestContent || '当前还没有历史消息' }}</span>
+                    </div>
+                </div>
+                <div class="chat-manager-rail">
+                    <div class="section-title-row">
+                        <div>
+                            <h2>工单优先级</h2>
+                            <p>请选择与您当前诉求相符的紧急程度。</p>
+                        </div>
+                    </div>
+                    <div class="priority-toggle-group">
+                        <button class="priority-choice" :class="{ 'is-active': priority === 'NORMAL' }" :aria-pressed="priority === 'NORMAL'" @click="priority = 'NORMAL'">
+                            <div>
+                                <strong>普通工单</strong>
+                                <p>适合预约咨询、报告追问和一般性健康建议。</p>
+                            </div>
+                            <span class="choice-state">{{ priority === 'NORMAL' ? '当前已选' : '点击切换' }}</span>
+                        </button>
+                        <button class="priority-choice is-urgent" :class="{ 'is-active': priority === 'URGENT' }" :aria-pressed="priority === 'URGENT'" @click="priority = 'URGENT'">
+                            <div>
+                                <strong>紧急工单</strong>
+                                <p>仅在症状明显加重、复查时限紧迫时使用，并请补全时间和症状。</p>
+                            </div>
+                            <span class="choice-state">{{ priority === 'URGENT' ? '当前已选' : '点击切换' }}</span>
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="panel-shell" v-if="sessionId">
+                <div class="section-title-row">
+                    <div>
+                        <h2>满意度评价</h2>
+                        <p>建议在本次沟通结束后再评价，避免打断当前处理节奏。</p>
+                    </div>
+                    <div class="action-strip">
+                        <span class="count-badge">{{ feedbackSummary.feedbackCount || 0 }} 人评价</span>
+                        <button class="secondary-button" @click="feedbackExpanded = !feedbackExpanded">{{ feedbackExpanded ? '收起评价' : '展开评价' }}</button>
+                    </div>
+                </div>
+                <div class="detail-card" v-if="feedbackExpanded">
+                    <div class="detail-grid">
+                        <div class="detail-row-line">
+                            <span class="detail-label">平均分</span>
+                            <span class="detail-value">{{ feedbackSummary.avgScore || '--' }}</span>
+                        </div>
+                        <div class="detail-row-line">
+                            <span class="detail-label">我的评分</span>
+                            <span class="detail-value">{{ feedback.score || '未评价' }}</span>
+                        </div>
+                    </div>
+                    <div class="score-choice-group" style="margin-top: 14px;">
+                        <button class="score-choice" :class="{ 'is-active': feedback.score === n }" :aria-pressed="feedback.score === n" v-for="n in 5" :key="'consult-score-' + n" @click="feedback.score = n">
+                            <div>
+                                <strong>{{ n }} 分</strong>
+                                <span>{{ scoreLabels[n - 1] }}</span>
+                            </div>
+                            <span class="choice-state">{{ feedback.score === n ? '已选择' : '点击选择' }}</span>
+                        </button>
+                    </div>
+                    <p class="wb-inline-meta" style="margin-top: 12px;">当前选择：{{ feedback.score ? (feedback.score + ' 分 · ' + scoreLabels[feedback.score - 1]) : '还没有选择评分' }}</p>
+                    <textarea v-model="feedback.comment" rows="3" placeholder="可评价沟通速度、专业性和解答清晰度" style="margin-top:14px;"></textarea>
+                    <div class="action-strip" style="margin-top: 14px;">
+                        <button class="secondary-button" @click="loadFeedback">刷新评价</button>
+                        <button class="primary-button" @click="saveFeedback" :disabled="savingFeedback || !feedback.score">{{ savingFeedback ? '保存中...' : '保存评价' }}</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<script>
+new Vue({
+    el: '#app',
+    data: {
+        sessionId: null,
+        managerName: '',
+        displayManager: '',
+        managerPhone: '',
+        onlineStatus: '',
+        lastReplyTime: '',
+        latestContent: '',
+        ticketNo: '',
+        priority: 'NORMAL',
+        messages: [],
+        draft: '',
+        pollTimer: null,
+        sending: false,
+        notice: {
+            type: '',
+            text: ''
+        },
+        feedback: {
+            score: null,
+            comment: ''
+        },
+        scoreLabels: ['很不满意', '需要改进', '基本满意', '比较满意', '非常满意'],
+        feedbackSummary: {},
+        savingFeedback: false,
+        feedbackExpanded: false
+    },
+    computed: {
+        displayManagerName: function () {
+            if (this.displayManager) {
+                return this.displayManager;
+            }
+            if (!this.managerName || this.managerName === 'admin') {
+                return '健康管理师';
+            }
+            return this.managerName;
+        },
+        priorityText: function () {
+            return this.priority === 'URGENT' ? '紧急' : '普通';
+        },
+        actionHint: function () {
+            if (!this.sessionId) return '系统正在准备会话，请稍后直接在下方留言。';
+            if (!this.messages.length) return '当前还没有历史沟通，建议直接发送第一条留言。';
+            if (this.priority === 'URGENT') return '当前会按紧急工单处理，发送前请补全关键信息。';
+            if (this.onlineStatus === '在线') return '健康管理师当前在线，可继续留言等待回复。';
+            return '当前可继续留言，回复结果会同步到消息中心。';
+        }
+    },
+    methods: {
+        setNotice: function (type, text) {
+            this.notice.type = type;
+            this.notice.text = text;
+        },
+        clearNotice: function () {
+            this.notice.type = '';
+            this.notice.text = '';
+        },
+        jumpToComposer: function () {
+            var block = this.$refs.composerCard;
+            if (block && block.scrollIntoView) {
+                block.scrollIntoView({behavior: 'smooth', block: 'start'});
+            }
+        },
+        initSession: function () {
+            axios.post('/consult/openDefaultSession').then((response) => {
+                if (!(response.data && response.data.flag)) {
+                    this.setNotice('error', (response.data && response.data.message) || '会话初始化失败，请稍后重试。');
+                    return;
+                }
+                var data = response.data.data || {};
+                this.sessionId = data.sessionId || null;
+                this.managerName = data.managerName || '';
+                this.displayManager = data.displayManagerName || '';
+                this.managerPhone = data.managerPhone || '';
+                this.lastReplyTime = data.lastReplyTime || '';
+                this.ticketNo = data.ticketNo || '';
+                this.priority = data.priority || 'NORMAL';
+                this.loadManagerProfile();
+                this.loadMessages();
+                this.loadFeedback();
+                this.startPolling();
+                this.clearNotice();
+            }).catch(() => {
+                this.setNotice('error', '会话初始化失败，请确认服务已启动后重试。');
+            });
+        },
+        loadManagerProfile: function () {
+            axios.post('/consult/managerProfile').then((response) => {
+                if (!(response.data && response.data.flag)) {
+                    return;
+                }
+                var data = response.data.data || {};
+                this.displayManager = data.managerName || this.displayManager;
+                this.managerPhone = data.managerPhone || this.managerPhone;
+                this.onlineStatus = data.onlineStatus || this.onlineStatus;
+                this.lastReplyTime = data.lastReplyTime || this.lastReplyTime;
+                this.latestContent = data.latestContent || this.latestContent;
+                this.ticketNo = data.ticketNo || this.ticketNo;
+                if (!this.sessionId && data.sessionId) {
+                    this.sessionId = data.sessionId;
+                }
+            });
+        },
+        loadMessages: function () {
+            if (!this.sessionId) {
+                return;
+            }
+            axios.post('/consult/messages?sessionId=' + this.sessionId).then((response) => {
+                if (response.data && response.data.flag) {
+                    this.messages = response.data.data || [];
+                    if (this.messages.length > 0) {
+                        this.latestContent = this.messages[this.messages.length - 1].content || this.latestContent;
+                    }
+                    this.$nextTick(this.scrollToBottom);
+                    this.markRead();
+                }
+            });
+        },
+        send: function () {
+            if (!this.sessionId) {
+                this.setNotice('error', '会话还未准备好，请稍后再试。');
+                return;
+            }
+            var content = (this.draft || '').trim();
+            if (!content) {
+                ELEMENT.Message.warning('请输入内容');
+                return;
+            }
+            this.sending = true;
+            axios.post('/consult/send', {
+                sessionId: this.sessionId,
+                content: content,
+                priority: this.priority
+            }).then((response) => {
+                if (response.data && response.data.flag) {
+                    this.draft = '';
+                    this.loadMessages();
+                    this.loadManagerProfile();
+                    this.clearNotice();
+                } else {
+                    this.setNotice('error', (response.data && response.data.message) || '发送失败，请稍后重试。');
+                }
+            }).catch(() => {
+                this.setNotice('error', '发送失败，当前无法提交留言。');
+            }).finally(() => {
+                this.sending = false;
+            });
+        },
+        loadFeedback: function () {
+            if (!this.sessionId) return;
+            axios.post('/feedback/detail', null, { params: { bizType: 'CONSULT', bizId: this.sessionId } }).then((res) => {
+                if (res.data && res.data.flag) {
+                    var data = res.data.data || {};
+                    var current = data.current || {};
+                    this.feedback.score = current.score || null;
+                    this.feedback.comment = current.comment || '';
+                    this.feedbackSummary = data.summary || {};
+                }
+            });
+        },
+        saveFeedback: function () {
+            if (!this.feedback.score) {
+                ELEMENT.Message.warning('请选择评分');
+                return;
+            }
+            this.savingFeedback = true;
+            axios.post('/feedback/save', {
+                bizType: 'CONSULT',
+                bizId: this.sessionId,
+                score: this.feedback.score,
+                comment: this.feedback.comment
+            }).then((res) => {
+                if (res.data && res.data.flag) {
+                    this.setNotice('success', '评价已保存，后续可继续补充留言。');
+                    this.loadFeedback();
+                } else {
+                    this.setNotice('error', (res.data && res.data.message) || '评价保存失败，请稍后重试。');
+                }
+            }).catch(() => {
+                this.setNotice('error', '网络异常，当前无法保存评价。');
+            }).finally(() => {
+                this.savingFeedback = false;
+            });
+        },
+        markRead: function () {
+            if (!this.sessionId) {
+                return;
+            }
+            axios.post('/consult/markRead?sessionId=' + this.sessionId);
+        },
+        scrollToBottom: function () {
+            var box = this.$refs.chatBox;
+            if (box) {
+                box.scrollTop = box.scrollHeight;
+            }
+        },
+        startPolling: function () {
+            this.stopPolling();
+            var vm = this;
+            vm.pollTimer = window.setInterval(function () {
+                vm.loadMessages();
+                vm.loadManagerProfile();
+            }, 8000);
+        },
+        stopPolling: function () {
+            if (this.pollTimer) {
+                window.clearInterval(this.pollTimer);
+                this.pollTimer = null;
+            }
+        },
+        managerAlias: function (name) {
+            if (!name || name === 'admin') {
+                return this.displayManagerName;
+            }
+            return name;
+        },
+        formatTime: function (value) {
+            if (!value) {
+                return '';
+            }
+            return formatLocalDateTime(value, '').substring(0, 16);
+        }
+    },
+    mounted: function () {
+        this.initSession();
+    },
+    beforeDestroy: function () {
+        this.stopPolling();
+    }
+});
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>
+

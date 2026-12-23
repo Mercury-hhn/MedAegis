@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>预约排班与库存对账 - HealthBoot</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="stylesheet" href="../plugins/elementui/index.css">
+    <link rel="stylesheet" href="../plugins/font-awesome/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin-theme.css?v=20261223v5">
+    <link rel="stylesheet" href="../css/admin-embedded.css?v=20261223v5">
+    <link rel="stylesheet" href="../css/orderset.css?v=20261223v5">
+    <style>
+        .reconcile-panel {
+            background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+            border-radius: 18px;
+            padding: 18px 20px;
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(12, 21, 39, 0.06),
+                0 16px 34px -16px rgba(12, 21, 39, 0.12);
+        }
+        .reconcile-head {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .reconcile-head h2 {
+            margin: 0;
+            font-size: 15px;
+            font-weight: 800;
+            color: var(--hb-ink);
+        }
+        .reconcile-metrics {
+            display: grid;
+            grid-template-columns: repeat(6, minmax(0, 1fr));
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .reconcile-metric {
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: linear-gradient(180deg, #f6f8fc 0%, #eff3fa 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(12, 21, 39, 0.05);
+        }
+        .reconcile-metric span { display: block; font-size: 11.5px; color: var(--hb-ink-muted); font-weight: 600; }
+        .reconcile-metric strong { display: block; margin-top: 4px; font-size: 20px; font-weight: 800; color: var(--hb-ink); font-variant-numeric: tabular-nums; }
+        @media (max-width: 960px) {
+            .reconcile-metrics { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+        }
+    </style>
+    <script>if(window.self!==window.top){document.documentElement.classList.add("in-iframe");}</script>
+</head>
+<body class="hold-transition admin-page">
+<div id="app">
+    <div class="content-header">
+        <h1>预约设置 <small>号源排班日历 · Excel 导入 · Redis / MySQL 一键对账</small></h1>
+        <el-breadcrumb separator-class="el-icon-arrow-right" class="breadcrumb">
+            <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item>预约管理</el-breadcrumb-item>
+            <el-breadcrumb-item>预约设置</el-breadcrumb-item>
+        </el-breadcrumb>
+    </div>
+
+    <div class="app-container">
+        <div class="ordersetting" v-loading="legacy.loading">
+            <!-- Stage 1: Obsidian-Jade Spatial Scheduling Command Deck -->
+            <section class="sched-deck">
+                <div class="sched-toolbar">
+                    <div class="sched-toolbar-left">
+                        <h2 class="sched-month-title">{{ monthLabel }}</h2>
+                        <div class="sched-nav-group">
+                            <button type="button" class="sched-nav-btn" aria-label="上一月" @click="pickPre(currentYear, currentMonth)">‹</button>
+                            <button type="button" class="sched-nav-btn" @click="goCurrentMonth()">今天</button>
+                            <button type="button" class="sched-nav-btn" aria-label="下一月" @click="pickNext(currentYear, currentMonth)">›</button>
+                        </div>
+                    </div>
+
+                    <div class="sched-toolbar-right">
+                        <el-select v-model="reconcileDays" size="small" style="width: 102px;" aria-label="对账天数">
+                            <el-option label="近 7 天" :value="7"></el-option>
+                            <el-option label="近 14 天" :value="14"></el-option>
+                            <el-option label="近 30 天" :value="30"></el-option>
+                        </el-select>
+                        <button type="button" class="sched-solid-btn" :disabled="reconciling" @click="runStockReconcile">
+                            <i class="el-icon-refresh"></i>
+                            <span>{{ reconciling ? '对账中...' : '执行库存对账' }}</span>
+                        </button>
+                        <el-upload action="/ordersetting/upload" name="excelFile" :show-file-list="false" :on-success="handleSuccess" :before-upload="beforeUpload">
+                            <button type="button" class="sched-glass-btn"><i class="el-icon-upload2"></i>导入排班</button>
+                        </el-upload>
+                        <button type="button" class="sched-glass-btn" @click="downloadTemplate()"><i class="el-icon-download"></i>下载模板</button>
+                    </div>
+                </div>
+
+                <div class="sched-pod-grid">
+                    <div class="sched-pod">
+                        <span>本月已排班天数</span>
+                        <strong>{{ configuredDays }} <small style="font-size:13px;font-weight:600;color:rgba(203,213,225,0.8);">天</small></strong>
+                        <small>支持点击任意未来日期即时调额</small>
+                    </div>
+                    <div class="sched-pod">
+                        <span>当月剩余号源</span>
+                        <strong style="color:#5eead4;">{{ remainingCapacity }} <small style="font-size:13px;font-weight:600;color:rgba(203,213,225,0.75);">/ {{ monthCapacity }}</small></strong>
+                        <small>Redis Lua 原子预扣 · 0 超卖保障</small>
+                    </div>
+                    <div class="sched-pod">
+                        <span>当月已预约占用</span>
+                        <strong>{{ monthReservations }}</strong>
+                        <small>容量占用率 {{ monthCapacity > 0 ? Math.round((monthReservations / monthCapacity) * 100) : 0 }}%</small>
+                    </div>
+                    <div class="sched-pod">
+                        <span>Redis / MySQL 账实一致性</span>
+                        <strong :style="{ color: reconcileReport && reconcileReport.driftCount > 0 ? '#fde68a' : '#93c5fd' }">
+                            {{ reconcileReport ? (reconcileReport.driftCount === 0 ? '0 漂移' : (reconcileReport.driftCount + ' 处自愈')) : '双活就绪' }}
+                        </strong>
+                        <small>{{ reconcileReport ? ('已扫描 ' + (reconcileReport.scannedDates || 0) + ' 天槽位') : '点击右上角按钮立即巡检对账' }}</small>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Reconcile Report Panel (Shown immediately on demand) -->
+            <section class="reconcile-panel" v-if="reconcileReport" aria-live="polite">
+                <div class="reconcile-head">
+                    <h2>Redis / MySQL 库存对账结果（未来 {{ reconcileDays }} 天）</h2>
+                    <div>
+                        <el-tag size="mini" :type="reconcileReport.driftCount === 0 ? 'success' : 'warning'">
+                            {{ reconcileReport.driftCount === 0 ? '0 漂移 · 账实一致' : ('发现 ' + reconcileReport.driftCount + ' 处漂移 · 已修复 ' + reconcileReport.repairedCount + ' 处') }}
+                        </el-tag>
+                        <el-button size="mini" style="margin-left:8px;" @click="reconcileReport = null">收起</el-button>
+                    </div>
+                </div>
+                <div class="reconcile-metrics">
+                    <div class="reconcile-metric"><span>扫描日期</span><strong>{{ reconcileReport.scannedDates || 0 }}</strong></div>
+                    <div class="reconcile-metric"><span>总漂移数</span><strong>{{ reconcileReport.driftCount || 0 }}</strong></div>
+                    <div class="reconcile-metric"><span>自动修复</span><strong>{{ reconcileReport.repairedCount || 0 }}</strong></div>
+                    <div class="reconcile-metric"><span>DB 漂移</span><strong>{{ reconcileReport.dbDriftCount || 0 }}</strong></div>
+                    <div class="reconcile-metric"><span>Redis 漂移</span><strong>{{ reconcileReport.redisDriftCount || 0 }}</strong></div>
+                    <div class="reconcile-metric"><span>Key 缺失</span><strong>{{ reconcileReport.redisMissingCount || 0 }}</strong></div>
+                </div>
+                <el-table v-if="reconcileReport.items && reconcileReport.items.length" :data="reconcileReport.items" stripe size="small" max-height="280" style="width:100%;">
+                    <el-table-column prop="orderDate" label="日期" width="115"></el-table-column>
+                    <el-table-column prop="capacity" label="总额度" width="84"></el-table-column>
+                    <el-table-column prop="dbReservations" label="DB 已约" width="84"></el-table-column>
+                    <el-table-column prop="activeOrders" label="有效订单" width="84"></el-table-column>
+                    <el-table-column label="Redis 核验" width="120"><template slot-scope="scope">{{ scope.row.redisBefore }} → {{ scope.row.redisAfter }}</template></el-table-column>
+                    <el-table-column label="状态" width="110">
+                        <template slot-scope="scope">
+                            <el-tag size="mini" :type="(scope.row.driftType === 'NONE' || scope.row.driftType === 'OK') ? 'success' : 'warning'">
+                                {{ (scope.row.driftType === 'NONE' || scope.row.driftType === 'OK') ? '账实一致' : scope.row.driftType }}
+                            </el-tag>
+                        </template>
+                    </el-table-column>
+                    <el-table-column label="说明" min-width="180" show-overflow-tooltip>
+                        <template slot-scope="scope">{{ scope.row.detail || 'MySQL 订单聚合计数与 Redis 槽位余量完全一致' }}</template>
+                    </el-table-column>
+                </el-table>
+            </section>
+
+            <!-- Modern Progress-Bar Scheduling Calendar -->
+            <div class="cal-card">
+                <ul class="cal-weekdays">
+                    <li>周一</li><li>周二</li><li>周三</li><li>周四</li><li>周五</li><li>周六</li><li>周日</li>
+                </ul>
+                <ul class="cal-days">
+                    <li v-for="(dayobject, idx) in days" :key="idx">
+                        <div class="cal-cell is-other" v-if="dayobject.day.getMonth() + 1 !== currentMonth">
+                            <div class="cal-cell-top"><span class="cal-day-num">{{ dayobject.day.getDate() }}</span></div>
+                        </div>
+                        <div class="cal-cell" :class="{ 'is-today': isToday(dayobject.day) }" v-else>
+                            <div class="cal-cell-top">
+                                <span class="cal-day-num">{{ dayobject.day.getDate() }}</span>
+                                <button v-if="dayobject.day > today" type="button" class="cal-edit-btn" @click="handleOrderSet(dayobject.day)">设置</button>
+                            </div>
+                            <template v-if="quotaForDay(dayobject.day.getDate())">
+                                <div class="cal-quota-box" :class="{ 'is-full': quotaForDay(dayobject.day.getDate()).reservations >= quotaForDay(dayobject.day.getDate()).number }">
+                                    <div class="cal-quota-row">
+                                        <span>{{ quotaForDay(dayobject.day.getDate()).reservations >= quotaForDay(dayobject.day.getDate()).number ? '已约满' : '余 ' + (quotaForDay(dayobject.day.getDate()).number - quotaForDay(dayobject.day.getDate()).reservations) }}</span>
+                                        <strong>{{ quotaForDay(dayobject.day.getDate()).reservations }}/{{ quotaForDay(dayobject.day.getDate()).number }}</strong>
+                                    </div>
+                                    <div class="cal-quota-bar">
+                                        <div class="cal-quota-fill" :style="{ width: quotaPercent(quotaForDay(dayobject.day.getDate())) + '%' }"></div>
+                                    </div>
+                                </div>
+                            </template>
+                            <span v-else class="cal-empty-slot">未排班</span>
+                        </div>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script src="../js/vue.js"></script>
+<script src="../plugins/elementui/index.js"></script>
+<script type="text/javascript" src="../js/jquery.min.js"></script>
+<script src="../js/axios-0.18.0.js"></script>
+<script src="../js/admin-legacy-page.js?v=20261223v5"></script>
+<script>
+    new Vue({
+        el: '#app',
+        mixins: [AdminLegacyPage],
+        data: {
+            today: new Date(),
+            currentDay: 1,
+            currentMonth: 1,
+            currentYear: 1970,
+            currentWeek: 1,
+            days: [],
+            leftobj: [],
+            reconcileDays: 14,
+            reconciling: false,
+            reconcileReport: null
+        },
+        created: function () { this.initData(null); },
+        computed: {
+            quotaMap: function () {
+                var map = {};
+                (this.leftobj || []).forEach(function (item) {
+                    if (item && item.date != null) map[Number(item.date)] = item;
+                });
+                return map;
+            },
+            configuredDays: function () {
+                return (this.leftobj || []).filter(function (item) { return Number(item.number || 0) > 0; }).length;
+            },
+            monthCapacity: function () {
+                return (this.leftobj || []).reduce(function (sum, item) { return sum + Number(item.number || 0); }, 0);
+            },
+            monthReservations: function () {
+                return (this.leftobj || []).reduce(function (sum, item) { return sum + Number(item.reservations || 0); }, 0);
+            },
+            remainingCapacity: function () { return Math.max(0, this.monthCapacity - this.monthReservations); },
+            monthLabel: function () { return this.currentYear + '年 ' + this.currentMonth + '月'; }
+        },
+        methods: {
+            isToday: function (d) {
+                var now = this.today;
+                return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth() && d.getDate() === now.getDate();
+            },
+            quotaForDay: function (dayNum) {
+                return this.quotaMap[Number(dayNum)] || null;
+            },
+            quotaPercent: function (obj) {
+                var num = Number(obj.number || 0);
+                var res = Number(obj.reservations || 0);
+                if (num <= 0) return 0;
+                return Math.min(100, Math.round((res / num) * 100));
+            },
+            runStockReconcile: function () {
+                var that = this;
+                that.reconciling = true;
+                axios.post('/ordersetting/reconcileStock', null, { params: { days: that.reconcileDays } }).then(function (res) {
+                    if (res.data && res.data.flag) {
+                        that.reconcileReport = res.data.data || {};
+                        var drift = that.reconcileReport.driftCount || 0;
+                        that.$message.success(drift === 0 ? ('已巡检 ' + (that.reconcileReport.scannedDates || 0) + ' 天，Redis 与 MySQL 零漂移') : ('发现 ' + drift + ' 处漂移并已自愈'));
+                        that.initData(that.formatDate(that.currentYear, that.currentMonth, 1));
+                    } else {
+                        that.$message.error((res.data && res.data.message) || '库存对账失败');
+                    }
+                }).catch(function () {
+                    that.$message.error('网络异常，无法执行库存对账');
+                }).finally(function () { that.reconciling = false; });
+            },
+            handleOrderSet: function (day) {
+                var dateStr = this.formatDate(day.getFullYear(), day.getMonth() + 1, day.getDate());
+                this.$prompt('请输入 ' + dateStr + ' 的最大可预约人数', '设置单日号源', {
+                    confirmButtonText: '保存',
+                    cancelButtonText: '取消',
+                    inputPattern: /^[0-9]*[1-9][0-9]*$/,
+                    inputErrorMessage: '请输入大于 0 的整数'
+                }).then(({ value }) => {
+                    axios.post('/ordersetting/editOrderSettingByDate', { number: value, orderDate: dateStr }).then((res) => {
+                        if (res.data.flag) {
+                            this.initData(this.formatDate(day.getFullYear(), day.getMonth() + 1, 1));
+                            this.$message.success(dateStr + ' 名额已更新为 ' + value);
+                        } else {
+                            this.$message.error(res.data.message);
+                        }
+                    });
+                }).catch(() => {});
+            },
+            beforeUpload: function (file) {
+                var ok = file.type === 'application/vnd.ms-excel' || file.type === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+                if (!ok) this.$message.error('仅支持 .xls 或 .xlsx 文件');
+                return ok;
+            },
+            downloadTemplate: function () { window.location.href = '../template/ordersetting_template.xlsx'; },
+            handleSuccess: function (response) {
+                if (response.flag) {
+                    this.$message.success(response.message || '导入成功');
+                    this.initData(this.formatDate(this.currentYear, this.currentMonth, 1));
+                } else {
+                    this.$message.error(response.message || '导入失败');
+                }
+            },
+            initData: function (cur) {
+                var date = cur ? new Date(cur) : new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+                this.currentDay = date.getDate();
+                this.currentYear = date.getFullYear();
+                this.currentMonth = date.getMonth() + 1;
+                this.currentWeek = date.getDay() === 0 ? 7 : date.getDay();
+                var str = this.formatDate(this.currentYear, this.currentMonth, this.currentDay);
+                this.days = [];
+                for (var i = this.currentWeek - 1; i >= 0; i--) {
+                    var d = new Date(str);
+                    d.setDate(d.getDate() - i);
+                    this.days.push({ day: d });
+                }
+                for (var j = 1; j <= 42 - this.currentWeek; j++) {
+                    var d2 = new Date(str);
+                    d2.setDate(d2.getDate() + j);
+                    this.days.push({ day: d2 });
+                }
+                this.legacyStartLoading();
+                axios.post('/ordersetting/getOrderSettingByMonth?date=' + this.currentYear + '-' + this.currentMonth).then((res) => {
+                    if (res.data.flag) this.leftobj = res.data.data || [];
+                    else this.$message.error(res.data.message);
+                }).finally(() => { this.legacyFinishLoading(); });
+            },
+            goCurrentMonth: function () {
+                var d = new Date();
+                this.initData(this.formatDate(d.getFullYear(), d.getMonth() + 1, 1));
+            },
+            pickPre: function (year, month) {
+                var d = new Date(this.formatDate(year, month, 1));
+                d.setDate(0);
+                this.initData(this.formatDate(d.getFullYear(), d.getMonth() + 1, 1));
+            },
+            pickNext: function (year, month) {
+                var d = new Date(this.formatDate(year, month, 1));
+                d.setDate(35);
+                this.initData(this.formatDate(d.getFullYear(), d.getMonth() + 1, 1));
+            },
+            formatDate: function (year, month, day) {
+                return year + '-' + (month < 10 ? '0' + month : month) + '-' + (day < 10 ? '0' + day : day);
+            }
+        }
+    });
+</script>
+</body>
+</html>

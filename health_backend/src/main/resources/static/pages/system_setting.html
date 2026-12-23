@@ -1,0 +1,119 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>体检预约与报告管理系统</title>
+    <meta name="description" content="体检预约与报告管理系统">
+    <meta name="keywords" content="体检预约与报告管理系统">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="stylesheet" href="../plugins/elementui/index.css">
+    <link rel="stylesheet" href="../plugins/font-awesome/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin-theme.css?v=20261223v5">
+    <link rel="stylesheet" href="../css/admin-embedded.css?v=20261223v5">
+    <script>if(window.self!==window.top){document.documentElement.classList.add("in-iframe");}</script>
+</head>
+<body class="hold-transition admin-page">
+<div id="app">
+    <div class="content-header">
+        <h1>系统参数配置
+            <small>统一维护业务开关、模板参数与水印配置</small>
+        </h1>
+        <el-breadcrumb separator-class="el-icon-arrow-right" class="breadcrumb">
+            <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item>系统管理</el-breadcrumb-item>
+            <el-breadcrumb-item>系统参数</el-breadcrumb-item>
+        </el-breadcrumb>
+    </div>
+    <div class="app-container">
+        <div class="box">
+            <div class="panel">
+                <el-input v-model="filters.keyword" placeholder="配置键 / 备注" style="width: 280px;"></el-input>
+                <el-button type="primary" icon="el-icon-search" @click="filterRows">查询</el-button>
+                <el-button type="success" icon="el-icon-plus" @click="openDialog()">新建配置</el-button>
+            </div>
+            <div class="hint">建议将运行期开关、报告水印、AI模板开关、消息渠道开关等参数统一维护在这里。修改后便于联调和演示。</div>
+            <el-table :data="filteredRows" stripe>
+                <el-table-column prop="settingKey" label="配置键" min-width="220"></el-table-column>
+                <el-table-column prop="settingValue" label="配置值" min-width="260"></el-table-column>
+                <el-table-column prop="remark" label="备注" min-width="220"></el-table-column>
+                <el-table-column prop="updatedTime" label="更新时间" width="180"></el-table-column>
+                <el-table-column label="操作" width="140"><template slot-scope="scope"><el-button type="primary" size="mini" @click="openDialog(scope.row)">编辑</el-button></template></el-table-column>
+            </el-table>
+            <div v-if="!filteredRows.length" class="empty-tip" style="margin-top: 14px;">当前没有匹配项。可以新建一条系统配置作为默认参数。</div>
+            <el-dialog :title="dialogMode === 'create' ? '新建系统配置' : '编辑系统配置'" :visible.sync="dialogVisible" width="620px">
+                <el-form label-width="88px">
+                    <el-form-item label="配置键"><el-input v-model="form.settingKey" :disabled="dialogMode === 'edit'" placeholder="如 report.watermark.enabled"></el-input></el-form-item>
+                    <el-form-item label="配置值"><el-input type="textarea" :rows="4" v-model="form.settingValue" placeholder="支持普通文本或 JSON 字符串"></el-input></el-form-item>
+                    <el-form-item label="备注"><el-input type="textarea" :rows="3" v-model="form.remark" placeholder="描述该配置的业务用途"></el-input></el-form-item>
+                </el-form>
+                <span slot="footer" class="dialog-footer"><el-button @click="dialogVisible = false">取消</el-button><el-button type="primary" @click="save">保存</el-button></span>
+            </el-dialog>
+        </div>
+    </div>
+</div>
+<script src="../js/vue.js"></script>
+<script src="../plugins/elementui/index.js"></script>
+<script src="../js/axios-0.18.0.js"></script>
+<script>
+new Vue({
+    el: '#app',
+    data: {
+        filters: { keyword: '' },
+        rows: [],
+        filteredRows: [],
+        dialogVisible: false,
+        dialogMode: 'create',
+        form: { settingKey: '', settingValue: '', remark: '' }
+    },
+    methods: {
+        load() {
+            axios.get('/systemSetting/list').then((res) => {
+                if (res.data && res.data.flag) {
+                    this.rows = res.data.data || [];
+                    this.filterRows();
+                } else {
+                    this.$message.error((res.data && res.data.message) || '查询失败');
+                }
+            }).catch(() => this.$message.error('网络异常'));
+        },
+        filterRows() {
+            const keyword = (this.filters.keyword || '').trim().toLowerCase();
+            if (!keyword) { this.filteredRows = this.rows.slice(); return; }
+            this.filteredRows = this.rows.filter((row) => {
+                const key = (row.settingKey || '').toLowerCase();
+                const value = (row.settingValue || '').toLowerCase();
+                const remark = (row.remark || '').toLowerCase();
+                return key.indexOf(keyword) > -1 || value.indexOf(keyword) > -1 || remark.indexOf(keyword) > -1;
+            });
+        },
+        openDialog(row) {
+            if (row) {
+                this.dialogMode = 'edit';
+                this.form = { settingKey: row.settingKey || '', settingValue: row.settingValue || '', remark: row.remark || '' };
+            } else {
+                this.dialogMode = 'create';
+                this.form = { settingKey: '', settingValue: '', remark: '' };
+            }
+            this.dialogVisible = true;
+        },
+        save() {
+            if (!this.form.settingKey) { this.$message.warning('配置键不能为空'); return; }
+            axios.post('/systemSetting/upsert', this.form).then((res) => {
+                if (res.data && res.data.flag) {
+                    this.$message.success('保存成功');
+                    this.dialogVisible = false;
+                    this.load();
+                } else {
+                    this.$message.error((res.data && res.data.message) || '保存失败');
+                }
+            }).catch(() => this.$message.error('网络异常'));
+        }
+    },
+    mounted() { this.load(); }
+});
+</script>
+</body>
+</html>
+

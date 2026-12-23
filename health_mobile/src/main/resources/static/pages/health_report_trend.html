@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232b4acb'/%3E%3Cpath d='M16 8v16M8 16h16' stroke='%23fff' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
+    <title>指标趋势分析 - 智康健康</title>
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+    <script src="../plugins/echarts/echarts.js"></script>
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+    <style>
+        body.wb-native-page {
+            background:
+                radial-gradient(ellipse 95% 32% at 50% 0%, rgba(43, 74, 203, 0.085) 0%, transparent 72%),
+                linear-gradient(180deg, #ecf0f8 0%, #f4f6fb 55%, #eef2f8 100%);
+        }
+
+        /* PLANE 1 & 2: Obsidian Trend Hero + Physically Overlapping Frosted Indicator Strip */
+        .tr-hero-cluster { display: grid; gap: 0; }
+        .tr-hero {
+            position: relative;
+            overflow: hidden;
+            padding: 20px 18px 38px;
+            border-radius: 24px;
+            background-color: #0a162c;
+            background-image:
+                linear-gradient(128deg, rgba(10, 22, 44, 0.94) 0%, rgba(16, 40, 82, 0.82) 56%, rgba(11, 86, 102, 0.7) 100%),
+                url('../img/v5/mobile_hero_texture.jpg');
+            background-size: cover;
+            background-position: right center;
+            color: #ffffff;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.22),
+                0 22px 44px -18px rgba(10, 22, 44, 0.56);
+            display: grid;
+            gap: 14px;
+        }
+        .tr-hero-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            gap: 10px;
+        }
+        .tr-hero-pill {
+            display: inline-flex;
+            align-items: center;
+            height: 22px;
+            padding: 0 9px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.13);
+            backdrop-filter: blur(8px);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+            font-size: 11px;
+            font-weight: 600;
+            color: #99f6e4;
+            margin-bottom: 6px;
+        }
+        .tr-hero h1 { margin: 0; font-size: clamp(20px, 2.3vw, 24px); font-weight: 800; letter-spacing: -0.025em; color: #ffffff; }
+        .tr-hero p { margin: 4px 0 0; font-size: 12.5px; color: rgba(226, 232, 240, 0.84); }
+        .tr-hero-stats {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .tr-stat-pod {
+            border-radius: 13px;
+            padding: 9px 11px;
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.05) 100%);
+            backdrop-filter: blur(12px);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.11);
+            text-align: center;
+        }
+        .tr-stat-pod strong { display: block; font-size: 19px; font-weight: 800; color: #ffffff; font-variant-numeric: tabular-nums; line-height: 1.15; }
+        .tr-stat-pod span { display: block; font-size: 11px; color: rgba(226, 232, 240, 0.78); margin-top: 2px; }
+
+        /* Overlapping Frosted Indicator Pill Dock (-22px) */
+        .tr-pill-dock {
+            position: relative;
+            z-index: 4;
+            margin: -22px 10px 0;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border-radius: 18px;
+            padding: 10px 12px;
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(12, 21, 39, 0.06),
+                0 4px 10px -2px rgba(12, 21, 39, 0.055),
+                0 16px 32px -14px rgba(12, 21, 39, 0.15);
+            max-width: 100%;
+            min-width: 0;
+        }
+        .tr-ind-pills {
+            display: flex;
+            gap: 7px;
+            overflow-x: auto;
+            padding-bottom: 2px;
+            max-width: 100%;
+            min-width: 0;
+        }
+        .tr-ind-pill {
+            height: 32px;
+            padding: 0 13px;
+            border-radius: 999px;
+            border: none;
+            background: #eef1f7;
+            color: var(--hb-ink-secondary);
+            font-size: 12.5px;
+            font-weight: 600;
+            white-space: nowrap;
+            cursor: pointer;
+            flex-shrink: 0;
+            transition: background-color 140ms ease, color 140ms ease;
+        }
+        .tr-ind-pill.is-active {
+            background: linear-gradient(135deg, #0b162c 0%, #1d3680 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 12px -4px rgba(11, 22, 44, 0.45);
+        }
+
+        /* PLANE 3: Levitating Porcelain Trend Cards */
+        .tr-card {
+            background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+            border-radius: 22px;
+            padding: 17px 18px;
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(12, 21, 39, 0.06),
+                0 3px 8px -2px rgba(12, 21, 39, 0.045),
+                0 16px 32px -16px rgba(12, 21, 39, 0.11);
+            display: grid;
+            gap: 12px;
+        }
+        .tr-cmp-grid {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .tr-cmp-box {
+            padding: 11px 12px;
+            border-radius: 14px;
+            background: linear-gradient(180deg, #f8faff 0%, #f1f5fb 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(12, 21, 39, 0.055);
+            text-align: center;
+        }
+        .tr-cmp-box.is-jade { background: radial-gradient(circle at 100% 0%, rgba(13, 148, 136, 0.1) 0%, transparent 60%), linear-gradient(180deg, #ffffff 0%, #f4fbf9 100%); }
+        .tr-cmp-box.is-rose { background: radial-gradient(circle at 100% 0%, rgba(190, 18, 60, 0.09) 0%, transparent 60%), linear-gradient(180deg, #ffffff 0%, #fff6f8 100%); }
+        .tr-cmp-box strong { display: block; font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+        .tr-cmp-box span { font-size: 11.5px; font-weight: 600; color: var(--hb-ink-muted); }
+        .tr-ind-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 14px;
+            border-radius: 13px;
+            background: linear-gradient(180deg, #f8faff 0%, #f2f5fc 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(12, 21, 39, 0.05);
+        }
+    </style>
+</head>
+<body class="wb-native-page">
+<div id="app" class="wb-system-main">
+    <div class="tr-hero-cluster">
+        <section class="tr-hero">
+            <div class="tr-hero-top">
+                <div>
+                    <span class="tr-hero-pill">{{ activeIndicatorName ? ('当前追踪 · ' + activeIndicatorName) : '多期纵向健康曲线' }}</span>
+                    <h1>体检指标趋势洞察</h1>
+                    <p>追踪多期异常项变化、临床参考区间带与相邻两期对比</p>
+                </div>
+            </div>
+            <div class="tr-hero-stats">
+                <div class="tr-stat-pod"><strong>{{ points.length }} <small style="font-size:11px;font-weight:600;color:rgba(203,213,225,0.8);">期</small></strong><span>趋势报告</span></div>
+                <div class="tr-stat-pod"><strong style="color:#93c5fd;">{{ indicatorOptions.length }} <small style="font-size:11px;font-weight:600;color:rgba(203,213,225,0.8);">项</small></strong><span>可追踪指标</span></div>
+                <div class="tr-stat-pod"><strong style="color:#5eead4;">{{ compareSummary.improveCount || 0 }} <small style="font-size:11px;font-weight:600;color:rgba(203,213,225,0.8);">项</small></strong><span>较上期改善</span></div>
+            </div>
+        </section>
+
+        <!-- Plane 2: Overlapping Frosted Indicator Selector Dock (-22px) -->
+        <nav class="tr-pill-dock" v-if="indicatorOptions.length" aria-label="选择追踪指标">
+            <div class="tr-ind-pills" role="tablist">
+                <button type="button" class="tr-ind-pill" v-for="(op, idx) in indicatorOptions" :key="'pill-' + idx"
+                        :class="{ 'is-active': indicatorCode === op.indicatorCode }"
+                        @click="selectIndicator(op.indicatorCode)">
+                    {{ op.indicatorName }}
+                </button>
+            </div>
+        </nav>
+    </div>
+
+    <section class="wb-panel wb-feedback-shell is-error" v-if="errorMsg" role="alert" style="padding:12px 16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+            <span style="font-size:13px;">{{ errorMsg }}</span>
+            <button class="wb-button-secondary" style="min-height:30px;padding:0 10px;font-size:12px;" type="button" @click="errorMsg = ''">关闭</button>
+        </div>
+    </section>
+
+    <section class="tr-card">
+        <div class="wb-section-head" style="margin-bottom:0;">
+            <div>
+                <h2 class="wb-panel-title">单项指标参考走势</h2>
+                <p class="wb-panel-copy">青玉区间带为正常参考范围，红点标记异常值</p>
+            </div>
+            <span class="wb-chip" v-if="activeIndicatorName">{{ activeIndicatorName }}</span>
+        </div>
+        <div class="chart-shell" style="background:#ffffff;border-radius:14px;"><div id="indicatorChart" class="chart-canvas" style="min-height:236px;"></div></div>
+    </section>
+
+    <section class="tr-card">
+        <div class="wb-section-head" style="margin-bottom:0;">
+            <div>
+                <h2 class="wb-panel-title">历次报告异常趋势</h2>
+                <p class="wb-panel-copy">点击节点可直达对应期次体检报告</p>
+            </div>
+            <span class="wb-chip">{{ points.length }} 期</span>
+        </div>
+        <div class="chart-shell" style="background:#ffffff;border-radius:14px;"><div id="chart" class="chart-canvas" style="min-height:220px;"></div></div>
+    </section>
+
+    <section class="tr-card">
+        <div class="wb-section-head" style="margin-bottom:0;">
+            <h2 class="wb-panel-title">相邻两期指标对比</h2>
+            <span class="wb-chip">{{ compareItems.length }} 项</span>
+        </div>
+        <div class="tr-cmp-grid" v-if="compareData">
+            <div class="tr-cmp-box is-jade"><strong style="color:var(--hb-success);">{{ compareSummary.improveCount || 0 }}</strong><span>改善</span></div>
+            <div class="tr-cmp-box"><strong>{{ compareSummary.stableCount || 0 }}</strong><span>持平</span></div>
+            <div class="tr-cmp-box is-rose"><strong style="color:var(--hb-danger);">{{ compareSummary.worsenCount || 0 }}</strong><span>恶化</span></div>
+        </div>
+        <div style="display:grid;gap:8px;" v-if="compareItems.length">
+            <div class="tr-ind-item" v-for="(item, idx) in compareItems.slice(0, 8)" :key="'cmp-' + idx">
+                <div>
+                    <strong style="font-size:13.5px;color:var(--hb-ink);">{{ item.indicatorName || item.indicatorCode }}</strong>
+                    <div style="font-size:12px;color:var(--hb-ink-muted);margin-top:2px;font-variant-numeric:tabular-nums;">{{ item.baseValue }} → {{ item.currentValue }}（{{ item.deltaText }}）</div>
+                </div>
+                <span class="status-pill" :class="trendClass(item.trend)">{{ item.trend }}</span>
+            </div>
+        </div>
+        <div class="wb-empty-note" v-else>暂无可对比的历史指标</div>
+    </section>
+</div>
+<script>
+new Vue({
+    el: '#app',
+    data: {
+        query: {startDate: '', endDate: '', institutionName: '', patientIdCard: getUrlParam('patientIdCard') || ''},
+        reportId: getUrlParam('reportId') || '', currentReportId: getUrlParam('reportId') || '', baseReportId: '',
+        points: [], chart: null, loading: false, indicatorOptions: [], indicatorCode: '', indicatorPoints: [], indicatorChart: null, loadingIndicator: false, compareData: null, errorMsg: ''
+    },
+    computed: {
+        compareSummary: function () { return this.compareData && this.compareData.summary ? this.compareData.summary : {}; },
+        compareItems: function () { return this.compareData && this.compareData.items ? this.compareData.items : []; },
+        activeIndicatorName: function () {
+            var code = this.indicatorCode;
+            var hit = (this.indicatorOptions || []).filter(function (o) { return o.indicatorCode === code; })[0];
+            return hit ? hit.indicatorName : '';
+        }
+    },
+    methods: {
+        handleResize: function () { if (this.chart) this.chart.resize(); if (this.indicatorChart) this.indicatorChart.resize(); },
+        selectIndicator: function (code) { this.indicatorCode = code; this.loadIndicatorTrend(); },
+        initChart: function () {
+            if (!this.chart) {
+                this.chart = echarts.init(document.getElementById('chart'));
+                this.chart.on('click', (p) => { if (p && p.data && p.data.reportId) this.openReport(p.data.reportId); });
+            }
+        },
+        initIndicatorChart: function () {
+            if (!this.indicatorChart) {
+                this.indicatorChart = echarts.init(document.getElementById('indicatorChart'));
+                this.indicatorChart.on('click', (p) => { if (p && p.data && p.data.reportId) this.openReport(p.data.reportId); });
+            }
+        },
+        render: function () {
+            this.initChart();
+            var x = [], abnormal = [], indicator = [];
+            this.points.forEach((p) => {
+                x.push(this.formatDate(p.reportDate));
+                abnormal.push({value: p.abnormalCount || 0, reportId: p.reportId});
+                indicator.push({value: p.indicatorCount || 0, reportId: p.reportId});
+            });
+            this.chart.setOption({
+                tooltip: { trigger: 'axis', backgroundColor: '#0a162c', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12 } },
+                legend: { top: 0, right: 0, textStyle: { color: '#647188', fontSize: 12 } },
+                grid: { left: 32, right: 16, top: 34, bottom: 26 },
+                xAxis: { type: 'category', data: x, axisLine: { lineStyle: { color: '#e5e9f2' } }, axisTick: { show: false }, axisLabel: { color: '#647188', fontSize: 11 } },
+                yAxis: { type: 'value', splitLine: { lineStyle: { color: '#eef1f7', type: 'dashed' } }, axisLabel: { color: '#647188', fontSize: 11 } },
+                series: [
+                    { name: '异常项', type: 'line', smooth: true, symbol: 'circle', symbolSize: 8, data: abnormal, lineStyle: { color: '#2b4acb', width: 3 }, itemStyle: { color: '#2b4acb', borderColor: '#fff', borderWidth: 2 }, areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(43,74,203,0.22)' }, { offset: 1, color: 'rgba(43,74,203,0.01)' }]) } },
+                    { name: '总指标', type: 'line', smooth: true, symbolSize: 6, data: indicator, lineStyle: { color: '#0d9488', width: 2, type: 'dashed' }, itemStyle: { color: '#0d9488' } }
+                ]
+            }, true);
+            this.handleResize();
+        },
+        renderIndicator: function () {
+            this.initIndicatorChart();
+            var x = [], series = [], refMin = null, refMax = null;
+            this.indicatorPoints.forEach((p) => {
+                x.push(this.formatDate(p.reportDate));
+                if (refMin === null && p.refMin !== undefined && p.refMin !== null && p.refMin !== '') refMin = Number(p.refMin);
+                if (refMax === null && p.refMax !== undefined && p.refMax !== null && p.refMax !== '') refMax = Number(p.refMax);
+                var v = (p.valueNum !== undefined && p.valueNum !== null && String(p.valueNum) !== 'NaN') ? Number(p.valueNum) : null;
+                var isBad = (p.isAbnormal === 1 || p.isAbnormal === '1');
+                series.push({ value: v, reportId: p.reportId, itemStyle: { color: isBad ? '#be123c' : '#2b4acb', borderColor: '#fff', borderWidth: 2 }, symbolSize: isBad ? 10 : 8 });
+            });
+            var option = {
+                tooltip: { trigger: 'axis', backgroundColor: '#0a162c', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12 } },
+                grid: { left: 36, right: 34, top: 22, bottom: 26 },
+                xAxis: { type: 'category', data: x, axisLine: { lineStyle: { color: '#e5e9f2' } }, axisTick: { show: false }, axisLabel: { color: '#647188', fontSize: 11 } },
+                yAxis: { type: 'value', splitLine: { lineStyle: { color: '#eef1f7', type: 'dashed' } }, axisLabel: { color: '#647188', fontSize: 11 } },
+                series: [{
+                    name: '指标值', type: 'line', smooth: true, symbol: 'circle', data: series,
+                    lineStyle: { color: '#2b4acb', width: 3 },
+                    itemStyle: { color: '#2b4acb' },
+                    areaStyle: { color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [{ offset: 0, color: 'rgba(43,74,203,0.18)' }, { offset: 1, color: 'rgba(43,74,203,0.01)' }]) }
+                }]
+            };
+            if (refMin !== null && refMax !== null && refMin < refMax) {
+                option.series[0].markLine = { symbol: ['none', 'none'], lineStyle: { color: '#0d9488', type: 'dashed', width: 1.5 }, label: { color: '#0d7a5f', fontSize: 11 }, data: [{ yAxis: refMin }, { yAxis: refMax }] };
+                option.series[0].markArea = { itemStyle: { color: 'rgba(13, 148, 136, 0.09)' }, data: [[{ yAxis: refMin }, { yAxis: refMax }]] };
+            }
+            this.indicatorChart.setOption(option, true);
+            this.handleResize();
+        },
+        load: function () {
+            this.loading = true; this.errorMsg = '';
+            axios.post('/health_report/trend', null, {params: this.query}).then((res) => {
+                if (res.data && res.data.flag) {
+                    this.points = res.data.data || [];
+                    if (!this.currentReportId && this.points.length > 0) this.currentReportId = String(this.points[0].reportId);
+                    this.render(); this.loadIndicatorOptions(); this.loadCompare();
+                } else { this.errorMsg = (res.data && res.data.message) || '查询失败'; }
+            }).catch(() => { this.errorMsg = '网络异常'; }).finally(() => { this.loading = false; });
+        },
+        loadIndicatorOptions: function () {
+            this.loadingIndicator = true;
+            axios.post('/health_report/indicatorOptions', null, {params: this.query}).then((res) => {
+                if (res.data && res.data.flag) {
+                    this.indicatorOptions = res.data.data || [];
+                    if (!this.indicatorCode && this.indicatorOptions.length > 0) this.indicatorCode = this.indicatorOptions[0].indicatorCode;
+                    this.loadIndicatorTrend();
+                }
+            }).finally(() => { this.loadingIndicator = false; });
+        },
+        loadIndicatorTrend: function () {
+            if (!this.indicatorCode) { this.indicatorPoints = []; this.renderIndicator(); return; }
+            this.loadingIndicator = true;
+            axios.post('/health_report/indicatorTrend', null, {params: Object.assign({}, this.query, {indicatorCode: this.indicatorCode})}).then((res) => {
+                if (res.data && res.data.flag) { this.indicatorPoints = res.data.data || []; this.renderIndicator(); }
+            }).finally(() => { this.loadingIndicator = false; });
+        },
+        loadCompare: function () {
+            if (!this.currentReportId) { this.compareData = null; return; }
+            axios.post('/health_report/compare', null, {params: {reportId: this.currentReportId, baseReportId: this.baseReportId || null}}).then((res) => {
+                if (res.data && res.data.flag) this.compareData = res.data.data || null;
+            });
+        },
+        openReport: function (id) { if (id) window.location.href = '/pages/health_report_detail.html?reportId=' + id; },
+        formatDate: function (v) { return formatLocalDate(v); },
+        trendClass: function (t) { return t === '改善' ? 'approved' : t === '恶化' ? 'rejected' : 'pending'; }
+    },
+    mounted: function () { window.addEventListener('resize', this.handleResize); this.load(); this.renderIndicator(); },
+    beforeDestroy: function () { window.removeEventListener('resize', this.handleResize); }
+});
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>

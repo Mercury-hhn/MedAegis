@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="description" content="智康健康体检套餐详情">
+    <title>套餐详情 - 智康健康</title>
+    <link rel="icon" href="../img/asset-favico.ico">
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+    <style>
+        .sd-cover {
+            position: relative;
+            border-radius: 22px;
+            overflow: hidden;
+            box-shadow: var(--hb-shadow-card);
+            background: var(--hb-surface);
+        }
+        .sd-cover-img {
+            width: 100%;
+            height: 196px;
+            object-fit: cover;
+            display: block;
+        }
+        .sd-cover-body {
+            padding: 18px 20px;
+        }
+        .sd-price-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: baseline;
+            gap: 12px;
+            margin-top: 10px;
+        }
+        .sd-price {
+            font-size: 28px;
+            font-weight: 800;
+            color: var(--hb-ink);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.025em;
+        }
+        .sd-price small { font-size: 14px; color: var(--hb-primary); }
+        .sd-group-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .sd-group-card {
+            background: var(--hb-surface);
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: var(--hb-shadow-card);
+        }
+        .sd-group-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .sd-group-head h3 { margin: 0; font-size: 15px; font-weight: 700; color: var(--hb-ink); }
+        @media (max-width: 768px) {
+            .sd-group-grid { grid-template-columns: 1fr; }
+            .sd-cover-img { height: 168px; }
+        }
+    </style>
+</head>
+<body class="wb-native-page">
+<div id="app" class="wb-system-main">
+    <section class="sd-cover">
+        <img class="sd-cover-img" :src="coverSrc" :alt="setmeal.name || '体检套餐'">
+        <div class="sd-cover-body">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                <span class="status-pill approved">{{ sexText }}</span>
+                <span style="font-size:12.5px;color:var(--hb-ink-muted);">{{ setmeal.age ? ('适用 ' + setmeal.age + ' 岁') : '全年龄段适用' }}</span>
+            </div>
+            <h1 style="margin:8px 0 0;font-size:20px;font-weight:800;letter-spacing:-0.02em;">{{ setmeal.name || '体检套餐' }}</h1>
+            <p style="margin:6px 0 0;font-size:13.5px;color:var(--hb-ink-secondary);line-height:1.55;">{{ setmeal.remark || '包含专业基础筛查与核心临床检查项目。' }}</p>
+            <div class="sd-price-row">
+                <div class="sd-price"><small>¥</small>{{ setmeal.price || '--' }}</div>
+                <span class="wb-chip">{{ groupCount }} 组 · {{ itemCount }} 项检查</span>
+            </div>
+            <div class="wb-card-actions" style="margin-top:14px;">
+                <a class="wb-button" :href="'/pages/orderInfo.html?id=' + setmealId">立即预约套餐</a>
+                <a class="wb-button-secondary" href="/pages/orderNotice.html">到检须知</a>
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <div class="wb-section-head">
+            <h2 class="wb-panel-title">包含检查分组与细项</h2>
+            <span class="wb-chip">{{ itemCount }} 项</span>
+        </div>
+        <div class="sd-group-grid" v-if="checkGroups.length">
+            <article class="sd-group-card" v-for="group in checkGroups" :key="group.id || group.name">
+                <div class="sd-group-head">
+                    <h3>{{ group.name || '检查分组' }}</h3>
+                    <span class="wb-chip">{{ (group.checkItems || []).length }} 项</span>
+                </div>
+                <p style="margin:6px 0 0;font-size:13px;color:var(--hb-ink-secondary);line-height:1.5;" v-if="group.remark">{{ group.remark }}</p>
+                <div class="wb-chip-row" style="margin-top:10px;">
+                    <span class="status-pill" style="background:var(--hb-surface-subtle);color:var(--hb-ink);" v-for="item in group.checkItems || []" :key="item.id || item.name">{{ item.name }}</span>
+                </div>
+            </article>
+        </div>
+        <div class="wb-empty-note" v-else>当前套餐暂无检查分组明细。</div>
+    </section>
+</div>
+<script>
+new Vue({
+    el: '#app',
+    data: { setmealId: getUrlParam('id'), setmeal: {} },
+    computed: {
+        coverSrc: function () {
+            var n = String((this.setmeal && this.setmeal.name) || '').toLowerCase();
+            return (n.indexOf('covid') >= 0 || n.indexOf('核酸') >= 0 || n.indexOf('检测') >= 0) ? '../img/v5/pkg_checkup_lab.jpg' : '../img/v5/pkg_checkup_general.jpg';
+        },
+        checkGroups: function () { return this.setmeal && this.setmeal.checkGroups ? this.setmeal.checkGroups : []; },
+        groupCount: function () { return this.checkGroups.length; },
+        itemCount: function () {
+            var total = 0;
+            for (var i = 0; i < this.checkGroups.length; i++) total += (this.checkGroups[i].checkItems || []).length;
+            return total;
+        },
+        sexText: function () {
+            if (String(this.setmeal.sex) === '1') return '男性专享';
+            if (String(this.setmeal.sex) === '2') return '女性专享';
+            return '男女通用';
+        }
+    },
+    methods: {
+        loadDetail: function () {
+            axios.post('/setmeal/findById?id=' + this.setmealId).then((res) => {
+                if (res.data && res.data.flag) {
+                    var payload = res.data.data || {};
+                    this.setmeal = payload.setmeal || payload || {};
+                }
+            });
+        }
+    },
+    mounted: function () { this.loadDetail(); }
+});
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>

@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>体检预约与报告管理系统</title>
+    <meta name="description" content="体检预约与报告管理系统">
+    <meta name="keywords" content="体检预约与报告管理系统">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="stylesheet" href="../plugins/elementui/index.css">
+    <link rel="stylesheet" href="../plugins/font-awesome/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin-theme.css?v=20261223v5">
+    <link rel="stylesheet" href="../css/admin-embedded.css?v=20261223v5">
+    <script src="../plugins/echarts/echarts.js"></script>
+    <script>if(window.self!==window.top){document.documentElement.classList.add("in-iframe");}</script>
+</head>
+<body class="hold-transition admin-page">
+<div id="app">
+    <div class="content-header">
+        <h1>健康报告统计
+            <small>报告生成、风险占比与查询热度</small>
+        </h1>
+        <el-breadcrumb separator-class="el-icon-arrow-right" class="breadcrumb">
+            <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item>统计分析</el-breadcrumb-item>
+            <el-breadcrumb-item>健康报告统计</el-breadcrumb-item>
+        </el-breadcrumb>
+    </div>
+    <div class="app-container">
+        <div class="box">
+            <div class="panel">
+                <el-date-picker v-model="dateRange" type="daterange" range-separator="至" start-placeholder="开始日期" end-placeholder="结束日期" value-format="yyyy-MM-dd"></el-date-picker>
+                <el-button type="primary" icon="el-icon-search" @click="load">刷新统计</el-button>
+            </div>
+            <div class="hint">统计范围按报告日期过滤，机构数据范围由当前账号的机构权限自动收口。高风险率=高风险报告数/报告总数，异常率=异常指标数/指标总数。</div>
+            <div class="metric-grid">
+                <div class="metric-card"><div class="metric-card__label">报告生成数</div><div class="metric-card__value">{{ metrics.reportGenerateCount || 0 }}</div><div class="metric-card__meta">当前筛选范围内已生成报告</div></div>
+                <div class="metric-card"><div class="metric-card__label">高风险报告</div><div class="metric-card__value">{{ metrics.highRiskCount || 0 }}</div><div class="metric-card__meta">高风险率 {{ formatRate(metrics.highRiskRate) }}</div></div>
+                <div class="metric-card"><div class="metric-card__label">异常指标总数</div><div class="metric-card__value">{{ metrics.abnormalIndicatorCount || 0 }}</div><div class="metric-card__meta">异常率 {{ formatRate(metrics.abnormalRate) }}</div></div>
+                <div class="metric-card"><div class="metric-card__label">报告查询次数</div><div class="metric-card__value">{{ metrics.reportQueryCount || 0 }}</div><div class="metric-card__meta">平均每份 {{ metrics.avgQueryCount || '0.00' }} 次</div></div>
+            </div>
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <div class="section-title"><h3>报告状态分布</h3><span>{{ dateLabel }}</span></div>
+                    <div id="statusChart" class="chart-host"></div>
+                </div>
+                <div class="table-card">
+                    <div class="section-title"><h3>统计摘要</h3><span>关键运营口径</span></div>
+                    <div class="kv-list">
+                        <div class="kv-item"><strong>{{ metrics.indicatorCount || 0 }}</strong><span>纳入统计的指标总量</span></div>
+                        <div class="kv-item"><strong>{{ metrics.reportGenerateCount || 0 }}</strong><span>报告生成总量</span></div>
+                        <div class="kv-item"><strong>{{ formatRate(metrics.highRiskRate) }}</strong><span>高风险报告占比</span></div>
+                        <div class="kv-item"><strong>{{ formatRate(metrics.abnormalRate) }}</strong><span>异常指标占比</span></div>
+                    </div>
+                </div>
+            </div>
+            <el-table :data="statusRows" stripe>
+                <el-table-column prop="reportStatus" label="报告状态" min-width="160"></el-table-column>
+                <el-table-column prop="reportCount" label="数量" width="120"></el-table-column>
+                <el-table-column label="占比" width="120"><template slot-scope="scope">{{ formatShare(scope.row.reportCount) }}</template></el-table-column>
+            </el-table>
+        </div>
+    </div>
+</div>
+<script src="../js/vue.js"></script>
+<script src="../plugins/elementui/index.js"></script>
+<script src="../js/axios-0.18.0.js"></script>
+<script>
+new Vue({
+    el: '#app',
+    data: { dateRange: [], metrics: {}, statusRows: [], chart: null },
+    computed: {
+        dateLabel() {
+            if (!this.dateRange || this.dateRange.length < 2) return '全部日期';
+            return this.dateRange[0] + ' 至 ' + this.dateRange[1];
+        }
+    },
+    methods: {
+        formatRate(value) { return Number(value || 0).toFixed(2) + '%'; },
+        formatShare(count) {
+            const total = Number(this.metrics.reportGenerateCount || 0);
+            if (!total) return '0.00%';
+            return ((Number(count || 0) / total) * 100).toFixed(2) + '%';
+        },
+        initChart() {
+            if (!this.chart) {
+                this.chart = echarts.init(document.getElementById('statusChart'));
+                window.addEventListener('resize', () => this.chart && this.chart.resize());
+            }
+        },
+        renderChart() {
+            this.initChart();
+            const names = this.statusRows.map(item => item.reportStatus || 'UNKNOWN');
+            const counts = this.statusRows.map(item => Number(item.reportCount || 0));
+            this.chart.setOption({
+                color: ['#2b4acb', '#d77f54', '#5e8b7e', '#7d6e83', '#4d7198'],
+                tooltip: { trigger: 'axis' },
+                grid: { left: 36, right: 18, top: 28, bottom: 36, containLabel: true },
+                xAxis: { type: 'category', data: names },
+                yAxis: { type: 'value', minInterval: 1 },
+                series: [{ name: '报告数', type: 'bar', barWidth: '46%', data: counts, itemStyle: { borderRadius: [10,10,0,0] } }]
+            }, true);
+        },
+        load() {
+            const startDate = this.dateRange && this.dateRange.length > 0 ? this.dateRange[0] : '';
+            const endDate = this.dateRange && this.dateRange.length > 1 ? this.dateRange[1] : '';
+            axios.get('/report/health/metrics', { params: { startDate, endDate } }).then((res) => {
+                if (res.data && res.data.flag) {
+                    this.metrics = res.data.data || {};
+                    this.statusRows = this.metrics.statusStats || [];
+                    this.$nextTick(this.renderChart);
+                } else {
+                    this.$message.error((res.data && res.data.message) || '查询失败');
+                }
+            }).catch(() => this.$message.error('网络异常'));
+        }
+    },
+    mounted() { this.load(); }
+});
+</script>
+</body>
+</html>
+

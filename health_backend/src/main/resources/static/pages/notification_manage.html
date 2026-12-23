@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>体检预约与报告管理系统</title>
+    <meta name="description" content="体检预约与报告管理系统">
+    <meta name="keywords" content="体检预约与报告管理系统">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="stylesheet" href="../plugins/elementui/index.css">
+    <link rel="stylesheet" href="../plugins/font-awesome/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin-theme.css?v=20261223v5">
+    <link rel="stylesheet" href="../css/admin-embedded.css?v=20261223v5">
+    <style>
+        .panel { display:flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 12px 0; }
+        .hint { color: #6b7280; font-size: 12px; margin-top: 6px; }
+        .mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+    </style>
+    <script>if(window.self!==window.top){document.documentElement.classList.add("in-iframe");}</script>
+</head>
+<body class="hold-transition admin-page">
+<div id="app">
+    <div class="content-header">
+        <h1>通知与消息管理
+            <small>模板 / 发送记录 / 失败重发</small>
+        </h1>
+        <el-breadcrumb separator-class="el-icon-arrow-right" class="breadcrumb">
+            <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item>系统管理</el-breadcrumb-item>
+            <el-breadcrumb-item>通知与消息</el-breadcrumb-item>
+        </el-breadcrumb>
+    </div>
+
+    <div class="app-container">
+        <div class="box">
+            <el-tabs v-model="activeTab" @tab-click="handleTab">
+                <el-tab-pane label="模板管理" name="templates">
+                    <div class="panel">
+                        <el-input v-model="tplFilters.keyword" placeholder="编码/名称/标题" style="width: 220px;"></el-input>
+                        <el-select v-model="tplFilters.category" placeholder="分类" style="width: 140px;">
+                            <el-option label="全部" value=""></el-option>
+                            <el-option label="SYSTEM" value="SYSTEM"></el-option>
+                            <el-option label="ORDER" value="ORDER"></el-option>
+                            <el-option label="REPORT" value="REPORT"></el-option>
+                            <el-option label="CONSULT" value="CONSULT"></el-option>
+                        </el-select>
+                        <el-select v-model="tplFilters.channel" placeholder="渠道" style="width: 140px;">
+                            <el-option label="全部" value=""></el-option>
+                            <el-option label="IN_APP" value="IN_APP"></el-option>
+                            <el-option label="EMAIL" value="EMAIL"></el-option>
+                            <el-option label="BOTH" value="BOTH"></el-option>
+                            <el-option label="SMS" value="SMS"></el-option>
+                            <el-option label="ALL" value="ALL"></el-option>
+                        </el-select>
+                        <el-select v-model="tplFilters.enabled" placeholder="启用" style="width: 120px;">
+                            <el-option label="全部" :value="null"></el-option>
+                            <el-option label="启用" :value="1"></el-option>
+                            <el-option label="停用" :value="0"></el-option>
+                        </el-select>
+                        <el-button type="primary" icon="el-icon-search" @click="loadTemplates(1)">查询</el-button>
+                        <el-button type="success" icon="el-icon-plus" @click="openTplDialog()">新建模板</el-button>
+                    </div>
+                    <div class="hint">占位符格式：<span class="mono">${orderDate}</span>、<span class="mono">${reason}</span>、<span class="mono">${reportNo}</span> 等。支持站内/邮件/短信（短信需配置阿里云短信模板编码）。</div>
+
+                    <el-table :data="tplRows" stripe style="width: 100%; margin-top: 12px;">
+                        <el-table-column prop="code" label="编码" width="160">
+                            <template slot-scope="scope"><span class="mono">{{scope.row.code}}</span></template>
+                        </el-table-column>
+                        <el-table-column prop="name" label="名称" min-width="140"></el-table-column>
+                        <el-table-column prop="category" label="分类" width="110"></el-table-column>
+                        <el-table-column prop="channel" label="渠道" width="110"></el-table-column>
+                        <el-table-column prop="enabled" label="启用" width="90">
+                            <template slot-scope="scope">
+                                <el-tag type="success" v-if="scope.row.enabled===1">启用</el-tag>
+                                <el-tag type="info" v-else>停用</el-tag>
+                            </template>
+                        </el-table-column>
+                        <el-table-column prop="updatedTime" label="更新时间" width="160"></el-table-column>
+                        <el-table-column label="操作" width="180">
+                            <template slot-scope="scope">
+                                <el-button type="primary" size="mini" @click="editTpl(scope.row)">编辑</el-button>
+                                <el-button type="danger" size="mini" @click="deleteTpl(scope.row)">删除</el-button>
+                            </template>
+                        </el-table-column>
+                    </el-table>
+
+                    <div class="pagination-container" style="margin-top: 12px;">
+                        <el-pagination
+                                class="pagiantion"
+                                @current-change="loadTemplates"
+                                :current-page="tplPagination.currentPage"
+                                :page-size="tplPagination.pageSize"
+                                layout="total, prev, pager, next"
+                                :total="tplPagination.total">
+                        </el-pagination>
+                    </div>
+                </el-tab-pane>
+
+                <el-tab-pane label="发送记录" name="logs">
+                    <div class="panel">
+                        <el-select v-model="logFilters.status" placeholder="状态" style="width: 140px;">
+                            <el-option label="全部" value=""></el-option>
+                            <el-option label="PENDING" value="PENDING"></el-option>
+                            <el-option label="SUCCESS" value="SUCCESS"></el-option>
+                            <el-option label="FAILED" value="FAILED"></el-option>
+                        </el-select>
+                        <el-select v-model="logFilters.channel" placeholder="渠道" style="width: 140px;">
+                            <el-option label="全部" value=""></el-option>
+                            <el-option label="IN_APP" value="IN_APP"></el-option>
+                            <el-option label="EMAIL" value="EMAIL"></el-option>
+                            <el-option label="SMS" value="SMS"></el-option>
+                        </el-select>
+                        <el-input v-model="logFilters.templateCode" placeholder="模板编码" style="width: 180px;"></el-input>
+                        <el-input v-model="logFilters.memberId" placeholder="memberId" style="width: 140px;"></el-input>
+                        <el-button type="primary" icon="el-icon-search" @click="loadLogs(1)">查询</el-button>
+                    </div>
+
+                    <el-table :data="logRows" stripe style="width: 100%; margin-top: 12px;">
+                        <el-table-column prop="id" label="ID" width="80"></el-table-column>
+                        <el-table-column prop="templateCode" label="模板" width="140">
+                            <template slot-scope="scope"><span class="mono">{{scope.row.templateCode || '-'}}</span></template>
+                        </el-table-column>
+                        <el-table-column prop="channel" label="渠道" width="90"></el-table-column>
+                        <el-table-column prop="memberId" label="memberId" width="90"></el-table-column>
+                        <el-table-column prop="recipient" label="接收人" min-width="160"></el-table-column>
+                        <el-table-column prop="status" label="状态" width="90">
+                            <template slot-scope="scope">
+                                <el-tag type="warning" v-if="scope.row.status==='PENDING'">PENDING</el-tag>
+                                <el-tag type="success" v-else-if="scope.row.status==='SUCCESS'">SUCCESS</el-tag>
+                                <el-tag type="danger" v-else-if="scope.row.status==='FAILED'">FAILED</el-tag>
+                                <el-tag v-else>{{scope.row.status}}</el-tag>
+                            </template>
+                        </el-table-column>
+                        <el-table-column prop="retryCount" label="重试" width="70"></el-table-column>
+                        <el-table-column prop="failReason" label="失败原因" min-width="160"></el-table-column>
+                        <el-table-column prop="createdTime" label="时间" width="160"></el-table-column>
+                        <el-table-column label="操作" width="120">
+                            <template slot-scope="scope">
+                                <el-button
+                                        type="primary"
+                                        size="mini"
+                                        :disabled="scope.row.status==='SUCCESS' || (scope.row.channel!=='EMAIL' && scope.row.channel!=='SMS')"
+                                        @click="retry(scope.row)">重发</el-button>
+                            </template>
+                        </el-table-column>
+                    </el-table>
+
+                    <div class="pagination-container" style="margin-top: 12px;">
+                        <el-pagination
+                                class="pagiantion"
+                                @current-change="loadLogs"
+                                :current-page="logPagination.currentPage"
+                                :page-size="logPagination.pageSize"
+                                layout="total, prev, pager, next"
+                                :total="logPagination.total">
+                        </el-pagination>
+                    </div>
+                </el-tab-pane>
+            </el-tabs>
+        </div>
+    </div>
+
+    <el-dialog title="模板" :visible.sync="tplDialogVisible" width="620px">
+        <el-form label-width="110px">
+            <el-form-item label="编码">
+                <el-input v-model="tplForm.code" placeholder="如 ORDER_SUCCESS"></el-input>
+            </el-form-item>
+            <el-form-item label="名称">
+                <el-input v-model="tplForm.name" placeholder="展示名称"></el-input>
+            </el-form-item>
+            <el-form-item label="分类">
+                <el-select v-model="tplForm.category" style="width: 100%;">
+                    <el-option label="SYSTEM" value="SYSTEM"></el-option>
+                    <el-option label="ORDER" value="ORDER"></el-option>
+                    <el-option label="REPORT" value="REPORT"></el-option>
+                    <el-option label="CONSULT" value="CONSULT"></el-option>
+                </el-select>
+            </el-form-item>
+            <el-form-item label="渠道">
+                <el-select v-model="tplForm.channel" style="width: 100%;">
+                    <el-option label="IN_APP" value="IN_APP"></el-option>
+                    <el-option label="EMAIL" value="EMAIL"></el-option>
+                    <el-option label="BOTH" value="BOTH"></el-option>
+                    <el-option label="SMS" value="SMS"></el-option>
+                    <el-option label="ALL" value="ALL"></el-option>
+                </el-select>
+            </el-form-item>
+            <el-form-item label="短信模板编码" v-if="tplForm.channel==='SMS' || tplForm.channel==='ALL'">
+                <el-input v-model="tplForm.smsTemplateCode" placeholder="如 SMS_203660028（阿里云短信模板编码）"></el-input>
+                <div class="hint">兼容：若模板“编码”本身以 <span class="mono">SMS_</span> 开头，可不填此项。</div>
+            </el-form-item>
+            <el-form-item label="标题模板">
+                <el-input v-model="tplForm.titleTpl" placeholder="如 预约成功提醒"></el-input>
+            </el-form-item>
+            <el-form-item label="内容模板">
+                <el-input type="textarea" :rows="5" v-model="tplForm.contentTpl" placeholder="支持 ${xxx} 占位符"></el-input>
+            </el-form-item>
+            <el-form-item label="启用">
+                <el-switch v-model="tplEnabledBool"></el-switch>
+            </el-form-item>
+        </el-form>
+        <div slot="footer" class="dialog-footer">
+            <el-button @click="tplDialogVisible=false">取消</el-button>
+            <el-button type="primary" @click="saveTpl">保存</el-button>
+        </div>
+    </el-dialog>
+</div>
+</body>
+
+<script src="../js/vue.js"></script>
+<script src="../plugins/elementui/index.js"></script>
+<script type="text/javascript" src="../js/jquery.min.js"></script>
+<script src="../js/axios-0.18.0.js"></script>
+<script src="../js/healthmobile.js"></script>
+
+<script>
+    new Vue({
+        el: '#app',
+        data: {
+            activeTab: 'templates',
+            tplFilters: { keyword: '', enabled: null, channel: '', category: '' },
+            tplPagination: { currentPage: 1, pageSize: 10, total: 0 },
+            tplRows: [],
+            tplDialogVisible: false,
+            tplForm: { id: null, code: '', name: '', category: 'SYSTEM', channel: 'IN_APP', smsTemplateCode: '', titleTpl: '', contentTpl: '', enabled: 1 },
+
+            logFilters: { status: '', channel: '', templateCode: '', memberId: '' },
+            logPagination: { currentPage: 1, pageSize: 10, total: 0 },
+            logRows: []
+        },
+        computed: {
+            tplEnabledBool: {
+                get: function () { return this.tplForm.enabled === 1; },
+                set: function (v) { this.tplForm.enabled = v ? 1 : 0; }
+            }
+        },
+        mounted: function () {
+            this.loadTemplates(1);
+            this.loadLogs(1);
+        },
+        methods: {
+            handleTab: function () {},
+            openTplDialog: function () {
+                this.tplForm = { id: null, code: '', name: '', category: 'SYSTEM', channel: 'IN_APP', smsTemplateCode: '', titleTpl: '', contentTpl: '', enabled: 1 };
+                this.tplDialogVisible = true;
+            },
+            editTpl: function (row) {
+                this.tplForm = Object.assign({}, row);
+                this.tplDialogVisible = true;
+            },
+            deleteTpl: function (row) {
+                var that = this;
+                this.$confirm('确认删除模板 ' + row.code + ' ?', '提示', { type: 'warning' }).then(function () {
+                    axios.get('/notification/template/delete', { params: { id: row.id } }).then(function (res) {
+                        that.$message({ type: res.data.flag ? 'success' : 'error', message: res.data.message });
+                        if (res.data.flag) that.loadTemplates(1);
+                    });
+                });
+            },
+            saveTpl: function () {
+                var that = this;
+                axios.post('/notification/template/save', this.tplForm).then(function (res) {
+                    that.$message({ type: res.data.flag ? 'success' : 'error', message: res.data.message });
+                    if (res.data.flag) {
+                        that.tplDialogVisible = false;
+                        that.loadTemplates(1);
+                    }
+                });
+            },
+            loadTemplates: function (page) {
+                var that = this;
+                that.tplPagination.currentPage = page;
+                axios.get('/notification/template/list', {
+                    params: {
+                        page: that.tplPagination.currentPage,
+                        pageSize: that.tplPagination.pageSize,
+                        keyword: that.tplFilters.keyword,
+                        enabled: that.tplFilters.enabled,
+                        channel: that.tplFilters.channel,
+                        category: that.tplFilters.category
+                    }
+                }).then(function (res) {
+                    if (!res.data.flag) {
+                        that.$message.error(res.data.message);
+                        return;
+                    }
+                    that.tplRows = res.data.data.rows || [];
+                    that.tplPagination.total = res.data.data.total || 0;
+                });
+            },
+            loadLogs: function (page) {
+                var that = this;
+                that.logPagination.currentPage = page;
+                var memberId = that.logFilters.memberId;
+                axios.get('/notification/log/list', {
+                    params: {
+                        page: that.logPagination.currentPage,
+                        pageSize: that.logPagination.pageSize,
+                        status: that.logFilters.status,
+                        channel: that.logFilters.channel,
+                        templateCode: that.logFilters.templateCode,
+                        memberId: memberId ? parseInt(memberId) : null
+                    }
+                }).then(function (res) {
+                    if (!res.data.flag) {
+                        that.$message.error(res.data.message);
+                        return;
+                    }
+                    that.logRows = res.data.data.rows || [];
+                    that.logPagination.total = res.data.data.total || 0;
+                });
+            },
+            retry: function (row) {
+                var that = this;
+                axios.get('/notification/log/retry', { params: { logId: row.id } }).then(function (res) {
+                    that.$message({ type: res.data.flag ? 'success' : 'error', message: res.data.message });
+                    that.loadLogs(that.logPagination.currentPage);
+                });
+            }
+        }
+    })
+</script>
+</html>
+
+

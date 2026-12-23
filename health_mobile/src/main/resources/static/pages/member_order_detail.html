@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="description" content="体检预约与报告管理系统预约详情">
+    <title>预约详情</title>
+    <link rel="icon" href="../img/asset-favico.ico">
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+</head>
+<body class="wb-native-page">
+<div id="app" class="wb-system-main wb-assistant-shell">
+    <section class="wb-hero-grid">
+        <section class="wb-hero-panel">
+            <div class="wb-section-head">
+                <div>
+                    <span class="wb-kicker">预约详情</span>
+                    <h1 class="wb-panel-title">{{ detail.setmealName || '预约详情' }}</h1>
+                    <p class="wb-panel-copy">集中查看预约概览、体检人信息和健康管理建议。</p>
+                </div>
+                <span class="wb-count-chip">{{ orderDateText }}</span>
+            </div>
+            <div class="wb-property-grid" style="margin-top: 18px;">
+                <article class="wb-property-row">
+                    <span>体检人</span>
+                    <strong>{{ detail.name || '未填写' }}</strong>
+                </article>
+                <article class="wb-property-row">
+                    <span>预约日期</span>
+                    <strong>{{ orderDateText }}</strong>
+                </article>
+                <article class="wb-property-row">
+                    <span>健康师</span>
+                    <strong>{{ detail.healthName || '暂无' }}</strong>
+                </article>
+                <article class="wb-property-row">
+                    <span>套餐状态</span>
+                    <strong>{{ suggestionState }}</strong>
+                </article>
+            </div>
+            <div class="wb-card-actions" style="margin-top: 18px;">
+                <a class="wb-button" :href="'/pages/orderList.html'">返回预约记录</a>
+                <a class="wb-button-secondary" :href="'/pages/health_report_list.html'">进入报告中心</a>
+            </div>
+        </section>
+
+        <section class="wb-side-panel">
+            <article class="wb-data-card">
+                <span class="wb-stat-label">套餐价格</span>
+                <strong>{{ detail.setmealPrice ? ('￥' + detail.setmealPrice) : '待确认' }}</strong>
+                <p>价格以当前套餐返回数据为准。</p>
+            </article>
+            <article class="wb-data-card">
+                <span class="wb-stat-label">套餐适用</span>
+                <strong>{{ sexText }}</strong>
+                <p>{{ detail.age ? ('参考年龄 ' + detail.age + ' 岁') : '年龄范围未设置' }}</p>
+            </article>
+            <article class="wb-data-card">
+                <span class="wb-stat-label">建议状态</span>
+                <strong>{{ suggestionState }}</strong>
+                <p>无审核态时默认按已出具建议显示。</p>
+            </article>
+        </section>
+    </section>
+
+    <section class="wb-cover-card wb-panel">
+        <img :src="imageSrc" @error="useFallback" alt="套餐图片">
+        <div class="wb-cover-copy">
+            <div>
+                <span class="wb-kicker">套餐概览</span>
+                <h2 class="wb-panel-title">套餐概览</h2>
+                <p class="wb-panel-copy">{{ detail.remark || '当前套餐暂无补充说明。' }}</p>
+            </div>
+            <div class="wb-chip-list">
+                <span class="wb-chip">{{ sexText }}</span>
+                <span class="wb-chip">{{ detail.age ? ('参考年龄 ' + detail.age + ' 岁') : '年龄不限' }}</span>
+                <span class="wb-chip">{{ detail.setmealPrice ? ('￥' + detail.setmealPrice) : '价格待确认' }}</span>
+            </div>
+            <div class="wb-card-actions">
+                <a class="wb-button-secondary" :href="'/pages/orderInfo.html?id=' + (setmealId || '')">再次预约同套餐</a>
+            </div>
+        </div>
+    </section>
+
+    <section class="wb-list-split">
+        <section class="wb-list-card">
+            <div class="wb-section-head">
+                <div>
+                    <span class="wb-kicker">服务建议</span>
+                    <h2 class="wb-panel-title">健康师建议</h2>
+                    <p class="wb-panel-copy">按检前准备与到检建议逐项核对。</p>
+                </div>
+            </div>
+            <div class="wb-property-grid">
+                <article class="wb-property-row">
+                    <span>健康师建议</span>
+                    <strong>{{ detail.suggestion || '暂无' }}</strong>
+                </article>
+                <article class="wb-property-row">
+                    <span>建议运动</span>
+                    <strong>{{ detail.sport || '暂无' }}</strong>
+                </article>
+                <article class="wb-property-row">
+                    <span>建议饮食</span>
+                    <strong>{{ detail.food || '暂无' }}</strong>
+                </article>
+                <article class="wb-property-row">
+                    <span>健康师姓名</span>
+                    <strong>{{ detail.healthName || '暂无' }}</strong>
+                </article>
+            </div>
+        </section>
+
+        <section class="wb-list-card">
+            <div class="wb-section-head">
+                <div>
+                    <span class="wb-kicker">服务进度</span>
+                    <h2 class="wb-panel-title">后续处理</h2>
+                    <p class="wb-panel-copy">从当前订单直接进入报告、记录或再次预约，而不是返回目录页重找入口。</p>
+                </div>
+            </div>
+            <div class="wb-anchor-list">
+                <article class="wb-anchor-card">
+                    <strong>查看报告</strong>
+                    <p>如果该预约已经生成报告，可直接进入报告中心查看。</p>
+                    <div class="wb-card-actions" style="margin-top: 12px;">
+                        <a class="wb-button-secondary" href="/pages/health_report_list.html">报告中心</a>
+                    </div>
+                </article>
+                <article class="wb-anchor-card">
+                    <strong>查看记录</strong>
+                    <p>返回预约记录页，继续查看其他预约或历史体检记录。</p>
+                    <div class="wb-card-actions" style="margin-top: 12px;">
+                        <a class="wb-button-secondary" href="/pages/orderList.html">预约记录</a>
+                    </div>
+                </article>
+            </div>
+        </section>
+    </section>
+</div>
+<script>
+new Vue({
+    el: '#app',
+    data: {
+        detail: {},
+        setmealId: getUrlParam('id') || '',
+        imgUrl: getUrlParam('setmealImg') || 'nopicture.jpg'
+    },
+    computed: {
+        imageSrc: function () {
+            return '/images/' + (this.imgUrl || 'nopicture.jpg');
+        },
+        orderDateText: function () {
+            return this.detail.orderDate ? formatLocalDate(this.detail.orderDate, '未安排') : '未安排';
+        },
+        sexText: function () {
+            if (String(this.detail.sex) === '1') return '男性适用';
+            if (String(this.detail.sex) === '2') return '女性适用';
+            return '性别不限';
+        },
+        suggestionState: function () {
+            if (!this.detail.suggestion && !this.detail.healthName) return '待补充';
+            return '已出具';
+        }
+    },
+    methods: {
+        load: function () {
+            var orderId = getUrlParam('orderId');
+            if (!orderId) return;
+            axios.post('/order/findAllDataByOrderId?orderId=' + orderId).then((res) => {
+                if (res.data && res.data.flag) {
+                    this.detail = res.data.data || {};
+                } else {
+                    alert((res.data && res.data.message) || '加载失败');
+                }
+            }).catch(() => {
+                alert('网络异常');
+            });
+        },
+        useFallback: function (event) {
+            event.target.src = '/images/nopicture.jpg';
+        }
+    },
+    mounted: function () {
+        this.load();
+    }
+});
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>
+
+
+
+

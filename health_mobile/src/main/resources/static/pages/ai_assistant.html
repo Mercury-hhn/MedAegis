@@ -1,0 +1,650 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232b4acb'/%3E%3Cpath d='M16 8v16M8 16h16' stroke='%23fff' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
+    <title>AI 健康助手 - 智康健康</title>
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+    <style>
+        body.wb-native-page {
+            background:
+                radial-gradient(ellipse 95% 32% at 50% 0%, rgba(43, 74, 203, 0.085) 0%, transparent 72%),
+                linear-gradient(180deg, #ecf0f8 0%, #f4f6fb 55%, #eef2f8 100%);
+        }
+
+        /* PLANE 1 & 2: Obsidian Copilot Hero + Physically Overlapping Frosted Control Dock */
+        .ai-hero-cluster { display: grid; gap: 0; }
+        .ai-hero {
+            position: relative;
+            overflow: hidden;
+            padding: 18px 18px 36px;
+            border-radius: 24px;
+            background-color: #0a162c;
+            background-image:
+                linear-gradient(128deg, rgba(10, 22, 44, 0.94) 0%, rgba(16, 40, 82, 0.82) 56%, rgba(11, 86, 102, 0.72) 100%),
+                url('../img/v5/mobile_hero_texture.jpg');
+            background-size: cover;
+            background-position: right center;
+            color: #ffffff;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.22),
+                0 22px 44px -18px rgba(10, 22, 44, 0.56);
+        }
+        .ai-hero-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .ai-hero-brand {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            min-width: 0;
+        }
+        .ai-orb-img {
+            width: 54px;
+            height: 54px;
+            border-radius: 17px;
+            object-fit: cover;
+            box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.24), 0 10px 24px -6px rgba(13, 148, 136, 0.52);
+            flex-shrink: 0;
+        }
+        .ai-hero-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            height: 21px;
+            padding: 0 9px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(8px);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+            font-size: 10.5px;
+            font-weight: 600;
+            color: #99f6e4;
+            margin-bottom: 5px;
+        }
+        .ai-hero h1 {
+            margin: 0;
+            font-size: 18.5px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #ffffff;
+        }
+        .ai-hero p {
+            margin: 3px 0 0;
+            font-size: 12px;
+            color: rgba(226, 232, 240, 0.82);
+            line-height: 1.45;
+        }
+        .ai-hero-new {
+            height: 32px;
+            padding: 0 11px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            background: rgba(255, 255, 255, 0.11);
+            backdrop-filter: blur(10px);
+            color: #ffffff;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            flex-shrink: 0;
+        }
+
+        /* Overlapping Frosted Control Dock (-22px) */
+        .ai-top-controls {
+            position: relative;
+            z-index: 4;
+            margin: -22px 10px 0;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border-radius: 18px;
+            padding: 10px 12px;
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(12, 21, 39, 0.06),
+                0 4px 10px -2px rgba(12, 21, 39, 0.055),
+                0 16px 32px -14px rgba(12, 21, 39, 0.15);
+        }
+        .ai-mode-pills {
+            display: inline-flex;
+            padding: 3px;
+            border-radius: 11px;
+            background: #eef1f7;
+            box-shadow: inset 0 1px 2px rgba(12, 21, 39, 0.06);
+            gap: 2px;
+        }
+        .ai-mode-pills button {
+            height: 30px;
+            padding: 0 13px;
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--hb-ink-secondary);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .ai-mode-pills button.is-active {
+            background: #ffffff;
+            color: var(--hb-primary);
+            box-shadow: 0 2px 6px rgba(12, 21, 39, 0.1);
+            font-weight: 700;
+        }
+        .ai-top-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+        .ai-report-select {
+            height: 34px;
+            padding: 0 10px;
+            border-radius: 10px;
+            border: 1px solid rgba(12, 21, 39, 0.09);
+            background: #f6f8fd;
+            color: var(--hb-ink);
+            font-size: 12.5px;
+            max-width: 210px;
+        }
+        .ai-icon-btn {
+            height: 30px;
+            padding: 0 11px;
+            border-radius: 9px;
+            border: 1px solid rgba(12, 21, 39, 0.09);
+            background: #ffffff;
+            color: var(--hb-ink);
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            cursor: pointer;
+        }
+        .ai-chat-stage { display: grid; gap: 14px; }
+
+        /* Sculpted Prompt Bento Stage */
+        .ai-welcome-stage {
+            background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+            border-radius: 22px;
+            padding: 18px;
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(12, 21, 39, 0.055),
+                0 3px 8px -2px rgba(12, 21, 39, 0.045),
+                0 16px 32px -16px rgba(12, 21, 39, 0.11);
+            display: grid;
+            gap: 12px;
+        }
+        .ai-welcome-title {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            font-size: 13.5px;
+            font-weight: 800;
+            color: var(--hb-ink);
+        }
+        .ai-prompt-grid { display: grid; gap: 9px; }
+        .ai-prompt-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            width: 100%;
+            padding: 12px 14px;
+            border-radius: 15px;
+            border: none;
+            background: linear-gradient(180deg, #f8faff 0%, #f2f5fc 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(12, 21, 39, 0.055);
+            text-align: left;
+            cursor: pointer;
+            transition: transform 140ms ease, box-shadow 140ms ease;
+        }
+        .ai-prompt-card.sheen-blue { background: radial-gradient(circle at 100% 0%, rgba(43, 74, 203, 0.085) 0%, transparent 56%), linear-gradient(180deg, #ffffff 0%, #f7f9fe 100%); }
+        .ai-prompt-card.sheen-green { background: radial-gradient(circle at 100% 0%, rgba(13, 148, 136, 0.09) 0%, transparent 56%), linear-gradient(180deg, #ffffff 0%, #f6fcfb 100%); }
+        .ai-prompt-card.sheen-violet { background: radial-gradient(circle at 100% 0%, rgba(109, 40, 217, 0.08) 0%, transparent 56%), linear-gradient(180deg, #ffffff 0%, #faf8ff 100%); }
+        .ai-prompt-card:hover {
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(43, 74, 203, 0.22), 0 8px 18px -12px rgba(43, 74, 203, 0.28);
+            transform: translateY(-1px);
+        }
+        .ai-prompt-card strong { display: block; font-size: 13.5px; color: var(--hb-ink); }
+        .ai-prompt-card .ai-p-sub { display: block; font-size: 11.5px; color: var(--hb-ink-muted); margin-top: 2px; }
+
+        /* Conversation Bubbles & Spatial Clinical Cards */
+        .ai-user-row { display: flex; justify-content: flex-end; }
+        .ai-user-bubble {
+            max-width: 84%;
+            padding: 12px 16px;
+            border-radius: 18px 18px 4px 18px;
+            background: linear-gradient(135deg, #0d1d3d 0%, #1d3680 100%);
+            color: #ffffff;
+            font-size: 14px;
+            line-height: 1.55;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 12px 24px -10px rgba(10, 22, 44, 0.45);
+        }
+        .ai-answer-card {
+            background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+            border-radius: 22px;
+            padding: 16px 18px;
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(12, 21, 39, 0.06),
+                0 4px 10px -2px rgba(12, 21, 39, 0.05),
+                0 18px 36px -16px rgba(12, 21, 39, 0.12);
+            display: grid;
+            gap: 12px;
+        }
+        .ai-answer-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .ai-meta-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+        .ai-pill {
+            display: inline-flex;
+            align-items: center;
+            height: 23px;
+            padding: 0 9px;
+            border-radius: 999px;
+            font-size: 11.5px;
+            font-weight: 600;
+            background: var(--hb-surface-subtle);
+            color: var(--hb-ink-secondary);
+            font-variant-numeric: tabular-nums;
+        }
+        .ai-pill.is-blue { background: var(--hb-primary-soft); color: var(--hb-primary); }
+        .ai-pill.is-green { background: var(--hb-success-soft); color: var(--hb-success); }
+        .ai-pill.is-amber { background: var(--hb-warning-soft); color: var(--hb-warning); }
+        .ai-pill.is-rose { background: var(--hb-danger-soft); color: var(--hb-danger); }
+
+        .ai-tool-card {
+            padding: 14px 15px;
+            border-radius: 16px;
+            background: radial-gradient(circle at 100% 0%, rgba(43, 74, 203, 0.1) 0%, transparent 60%), linear-gradient(180deg, #f7f9ff 0%, #eef2ff 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(43, 74, 203, 0.16), 0 10px 20px -14px rgba(43, 74, 203, 0.25);
+            display: grid;
+            gap: 10px;
+        }
+        .ai-tool-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+        .ai-tool-title { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; font-weight: 800; color: var(--hb-ink); }
+        .ai-tool-row {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: #ffffff;
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(12, 21, 39, 0.05), 0 2px 6px -2px rgba(12, 21, 39, 0.06);
+            font-size: 13px;
+            font-variant-numeric: tabular-nums;
+        }
+        .ai-subcard {
+            padding: 12px 14px;
+            border-radius: 14px;
+            background: linear-gradient(180deg, #f8faff 0%, #f2f5fb 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(12, 21, 39, 0.05);
+            display: grid;
+            gap: 6px;
+            font-size: 13px;
+        }
+        .ai-answer-body { font-size: 14px; line-height: 1.72; color: var(--hb-ink); white-space: pre-wrap; word-break: break-word; }
+        .ai-disclaimer {
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: linear-gradient(180deg, #fffbeb 0%, #fef3c7 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(180, 83, 9, 0.14);
+            color: #92400e;
+            font-size: 12px;
+            line-height: 1.5;
+        }
+        .ai-trace-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--hb-border-subtle);
+            font-size: 11.5px;
+            color: var(--hb-ink-muted);
+            font-family: var(--hb-font-mono);
+        }
+        .ai-composer {
+            background: rgba(255, 255, 255, 0.94);
+            backdrop-filter: blur(18px);
+            -webkit-backdrop-filter: blur(18px);
+            border-radius: 22px;
+            padding: 13px 14px;
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(12, 21, 39, 0.06),
+                0 14px 30px -14px rgba(12, 21, 39, 0.14);
+            display: grid;
+            gap: 10px;
+        }
+        .ai-composer textarea {
+            width: 100%;
+            min-height: 66px;
+            padding: 10px 12px;
+            border-radius: 13px;
+            border: 1px solid rgba(12, 21, 39, 0.09);
+            background: #f5f7fc;
+            color: var(--hb-ink);
+            font-size: 14px;
+            line-height: 1.5;
+            resize: vertical;
+        }
+        .ai-composer textarea:focus { background: #ffffff; border-color: var(--hb-primary); box-shadow: var(--hb-focus-ring); }
+        .ai-composer-bar { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+        @media (max-width: 768px) {
+            .ai-report-select { max-width: 100%; width: 100%; }
+            .ai-top-right { width: 100%; justify-content: space-between; }
+        }
+    </style>
+</head>
+<body class="wb-native-page">
+<div id="app" class="wb-system-main">
+    <div class="ai-hero-cluster">
+        <section class="ai-hero">
+            <div class="ai-hero-row">
+                <div class="ai-hero-brand">
+                    <img class="ai-orb-img" src="../img/v5/ai_health_orb.jpg" alt="AI 健康助手图标">
+                    <div style="min-width:0;">
+                        <span class="ai-hero-pill">权威医学知识库 · 安全科普护航</span>
+                        <h1>智康 AI 科普助手</h1>
+                        <p>关联多期体检数据，支持流式解读与受控只读号源查询</p>
+                    </div>
+                </div>
+                <button type="button" class="ai-hero-new" @click="startNewSession">新会话</button>
+            </div>
+        </section>
+
+        <!-- Plane 2: Overlapping Frosted Control Dock (-22px) -->
+        <section class="ai-top-controls">
+            <div class="ai-mode-pills" role="tablist" aria-label="AI 助手模式">
+                <button type="button" role="tab" :class="{ 'is-active': tab === 'chat' }" @click="switchTab('chat')">健康问答</button>
+                <button type="button" role="tab" :class="{ 'is-active': tab === 'followup' }" @click="switchTab('followup')">随访话术</button>
+            </div>
+            <div class="ai-top-right">
+                <select v-if="tab === 'chat'" class="ai-report-select" v-model="chat.reportId" aria-label="选择关联报告">
+                    <option value="">自动聚合近 2-3 期趋势</option>
+                    <option v-for="report in reports" :key="'chat-' + report.id" :value="String(report.id)">
+                        {{ formatDate(report.reportDate) }} · 异常{{ report.abnormalCount || 0 }}项
+                    </option>
+                </select>
+                <span class="wb-chip" v-if="turnCount > 0">第 {{ turnCount }} 轮</span>
+            </div>
+        </section>
+    </div>
+
+    <section class="wb-panel" v-if="notice.text" :class="notice.type === 'error' ? 'wb-feedback-shell is-error' : 'wb-feedback-shell is-success'" role="alert" style="padding:12px 16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <span style="font-size:13px;font-weight:600;">{{ notice.text }}</span>
+            <button type="button" class="ai-icon-btn" style="height:28px;" @click="clearNotice">关闭</button>
+        </div>
+    </section>
+
+    <section class="ai-chat-stage" role="region" aria-label="AI 对话结果" aria-live="polite" :aria-busy="loading ? 'true' : 'false'">
+        <section class="ai-welcome-stage" v-if="!output && !structuredResult && !loading">
+            <div class="ai-welcome-title">
+                <span>快捷场景提问</span>
+                <span class="ai-pill is-blue">已关联 {{ reports.length }} 份档案</span>
+            </div>
+            <div class="ai-prompt-grid" v-if="tab === 'chat'">
+                <button type="button" class="ai-prompt-card" :class="item.sheen" v-for="item in promptCards" :key="item.q" @click="useChatPrompt(item.q)">
+                    <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+                        <span class="hb-icon-box" :class="item.tone" style="width:38px;height:38px;border-radius:11px;flex-shrink:0;" aria-hidden="true" v-html="item.icon"></span>
+                        <div style="min-width:0;">
+                            <strong>{{ item.q }}</strong>
+                            <span class="ai-p-sub">{{ item.sub }}</span>
+                        </div>
+                    </div>
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#94a3b8" stroke-width="2" style="flex-shrink:0;" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+                </button>
+            </div>
+        </section>
+
+        <div class="ai-user-row" v-if="lastQuestion && (output || loading)">
+            <div class="ai-user-bubble">{{ lastQuestion }}</div>
+        </div>
+
+        <article class="ai-answer-card" v-if="output || structuredResult || loading">
+            <div class="ai-answer-head">
+                <div style="display:flex;align-items:center;gap:9px;">
+                    <img src="../img/v5/ai_health_orb.jpg" alt="" style="width:28px;height:28px;border-radius:9px;object-fit:cover;">
+                    <strong style="font-size:14.5px;">{{ loading ? '正在流式分析...' : 'AI 科普解读' }}</strong>
+                </div>
+                <div class="ai-meta-pills" v-if="structuredResult">
+                    <span class="ai-pill" :class="riskBadgeClass(structuredResult.riskLevel)">风险 {{ structuredResult.riskLevel || '评估中' }}</span>
+                    <span class="ai-pill" :class="guardrailBadgeClass(structuredResult.guardrailAction)">{{ guardrailLabel(structuredResult.guardrailAction) }}</span>
+                    <span class="ai-pill is-blue" v-if="structuredResult.cached">缓存命中</span>
+                    <span class="ai-pill" v-if="structuredResult.latencyMs != null">{{ structuredResult.latencyMs }} ms</span>
+                </div>
+            </div>
+
+            <div v-if="structuredResult && structuredResult.toolCards && structuredResult.toolCards.length" style="display:grid;gap:10px;">
+                <div class="ai-tool-card" v-for="(card, cIdx) in structuredResult.toolCards" :key="'tool-' + cIdx">
+                    <div class="ai-tool-head">
+                        <span class="ai-tool-title">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#2b4acb" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path></svg>
+                            <span>{{ card.title || '只读查询结果' }}</span>
+                        </span>
+                        <span class="ai-pill is-blue">{{ card.requiresUserConfirmation ? '只读查询 · 需人工确认' : '只读查询' }}</span>
+                    </div>
+                    <p style="margin:0;font-size:12.5px;color:var(--hb-ink-secondary);">{{ card.summary }}</p>
+                    <div style="display:grid;gap:6px;" v-if="card.items && card.items.length">
+                        <div class="ai-tool-row" v-for="(item, iIdx) in card.items.slice(0, 5)" :key="'ti-' + iIdx">
+                            <template v-if="item.orderDate">
+                                <strong>{{ item.orderDate }}</strong>
+                                <span>已约 {{ item.reservations }}/{{ item.capacity }} · <strong style="color:var(--hb-primary);">余 {{ item.remaining }}</strong></span>
+                            </template>
+                            <template v-else>
+                                <div>
+                                    <strong>{{ item.name || '体检套餐' }}</strong>
+                                    <span style="margin-left:8px;color:var(--hb-primary);font-weight:700;">{{ item.price ? ('¥' + item.price) : '' }}</span>
+                                </div>
+                                <a v-if="item.detailUrl" class="wb-inline-link" :href="item.detailUrl">详情</a>
+                            </template>
+                        </div>
+                    </div>
+                    <div v-if="card.actionUrl">
+                        <a class="wb-button" style="min-height:38px;width:100%;font-size:13px;" :href="card.actionUrl">{{ card.actionLabel || '前往预约页人工确认下单' }}</a>
+                    </div>
+                </div>
+            </div>
+
+            <div class="ai-subcard" v-if="structuredResult && structuredResult.trendSummary && structuredResult.trendSummary.length">
+                <div style="display:flex;justify-content:space-between;align-items:center;">
+                    <strong>多期指标趋势</strong>
+                    <span class="ai-pill is-blue">{{ structuredResult.trendSummary.length }} 项</span>
+                </div>
+                <ul style="margin:0;padding-left:18px;color:var(--hb-ink);line-height:1.6;">
+                    <li v-for="(t, idx) in structuredResult.trendSummary" :key="'tr-' + idx" class="hb-tabular">{{ t.summary }}</li>
+                </ul>
+            </div>
+
+            <div class="ai-answer-body">{{ output || '正在连接医学知识库生成回答...' }}</div>
+
+            <div class="ai-subcard" v-if="structuredResult && structuredResult.citations && structuredResult.citations.length">
+                <strong>知识库溯源依据</strong>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;">
+                    <span class="ai-pill is-blue" v-for="c in structuredResult.citations" :key="'cit-' + c.chunkId">[#{{ c.chunkId }}] {{ c.title }}</span>
+                </div>
+            </div>
+
+            <div class="ai-disclaimer">
+                {{ (structuredResult && structuredResult.disclaimer) || '健康提示：仅作体检科普与健康管理参考，不构成医疗诊断或用药依据；如伴胸痛、呼吸困难或症状加重请及时线下就医。' }}
+            </div>
+
+            <div class="ai-trace-bar">
+                <span v-if="structuredResult && structuredResult.traceId">TraceId: {{ structuredResult.traceId }}</span>
+                <span v-else>Session: {{ shortSessionId }}</span>
+                <div style="display:flex;gap:6px;">
+                    <button type="button" class="ai-icon-btn" style="height:28px;font-size:12px;" @click="copyOutput" :disabled="!output">复制</button>
+                    <button type="button" class="ai-icon-btn" style="height:28px;font-size:12px;" @click="clearResult" :disabled="!output && !structuredResult">清空</button>
+                </div>
+            </div>
+        </article>
+    </section>
+
+    <section class="ai-composer" v-if="tab === 'chat'">
+        <textarea v-model="chat.question" placeholder="输入指标疑问、查询近期可约号源，或获取复查套餐建议..." @keydown.ctrl.enter="sendChat"></textarea>
+        <div class="ai-composer-bar">
+            <span style="font-size:12px;color:var(--hb-ink-muted);">已自动关联 {{ reports.length }} 份体检报告</span>
+            <div style="display:flex;gap:8px;">
+                <button type="button" class="wb-button-secondary" style="min-height:38px;" v-if="loading" @click="abortStream">停止</button>
+                <button type="button" class="wb-button" style="min-height:38px;padding:0 18px;" @click="sendChat" :disabled="loading">{{ loading ? '生成中...' : '发送' }}</button>
+            </div>
+        </div>
+    </section>
+
+    <section class="ai-composer" v-else>
+        <div class="wb-form-grid">
+            <label class="wb-field-shell"><span>健康管理目标</span><input v-model.trim="followup.goal" placeholder="如：控制血脂、改善睡眠、减重"></label>
+            <label class="wb-field-shell">
+                <span>关联体检报告</span>
+                <select v-model="followup.reportId">
+                    <option value="">不关联报告</option>
+                    <option v-for="report in reports" :key="report.id" :value="String(report.id)">{{ formatDate(report.reportDate) }} · 异常{{ report.abnormalCount || 0 }}项</option>
+                </select>
+            </label>
+        </div>
+        <div class="wb-chip-row" style="margin-top:0;">
+            <button type="button" class="wb-action-pill" v-for="goal in goalPrompts" :key="goal" @click="followup.goal = goal">{{ goal }}</button>
+        </div>
+        <div class="ai-composer-bar">
+            <button type="button" class="wb-button-secondary" style="min-height:38px;" @click="resetFollowup" :disabled="loading">重置</button>
+            <button type="button" class="wb-button" style="min-height:38px;" @click="generateFollowup" :disabled="loading">{{ loading ? '生成中...' : '生成随访话术' }}</button>
+        </div>
+    </section>
+</div>
+<script>
+new Vue({
+    el: '#app',
+    data: {
+        tab: 'chat', loading: false, output: '', lastQuestion: '', structuredResult: null, streamController: null,
+        sessionId: 'sess-' + Date.now().toString(36), turnCount: 0, reports: [],
+        notice: { type: '', text: '' }, chat: { question: '', reportId: '' }, followup: { goal: '', reportId: '' },
+        promptCards: [
+            { q: '帮我查一下最近几天还有哪些日期可以预约体检？', sub: '触发只读排班查询工具，实时核验未来 14 天余号', tone: 'is-blue', sheen: 'sheen-blue', icon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>' },
+            { q: '我最近几期体检有哪些关键指标变化？', sub: '自动聚合近 2-3 期异常项并计算变化趋势', tone: 'is-green', sheen: 'sheen-green', icon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>' },
+            { q: '结合我的体检情况推荐合适的复查套餐', sub: '基于异常指标匹配在售套餐与检前建议', tone: 'is-violet', sheen: 'sheen-violet', icon: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2.5L14.7 9.1L21.5 11.5L14.7 13.9L12 20.5L9.3 13.9L2.5 11.5L9.3 9.1L12 2.5Z"></path></svg>' }
+        ],
+        goalPrompts: ['控制血脂', '控制血糖', '改善睡眠', '减重管理']
+    },
+    computed: { shortSessionId: function () { return (this.sessionId || '').slice(-6); } },
+    methods: {
+        setNotice: function (type, text) { this.notice.type = type; this.notice.text = text; },
+        clearNotice: function () { this.notice.type = ''; this.notice.text = ''; },
+        switchTab: function (tab) { if (this.tab !== tab) { this.tab = tab; this.clearNotice(); } },
+        startNewSession: function () {
+            if (this.loading) this.abortStream();
+            this.sessionId = 'sess-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 6);
+            this.turnCount = 0; this.output = ''; this.lastQuestion = ''; this.structuredResult = null; this.chat.question = ''; this.tab = 'chat';
+            this.setNotice('success', '已开启新会话，上下文记忆已重置。');
+        },
+        clearResult: function () { this.output = ''; this.lastQuestion = ''; this.structuredResult = null; },
+        riskBadgeClass: function (l) { var s = String(l || ''); return (s.indexOf('高') >= 0 || s === 'HIGH') ? 'is-rose' : (s.indexOf('中') >= 0 || s === 'MEDIUM') ? 'is-amber' : (s.indexOf('低') >= 0 || s === 'LOW') ? 'is-green' : ''; },
+        guardrailBadgeClass: function (a) { return (a === 'INPUT_BLOCKED' || a === 'OUTPUT_BLOCKED') ? 'is-rose' : a === 'INPUT_MASKED' ? 'is-amber' : 'is-green'; },
+        guardrailLabel: function (a) { return a === 'INPUT_BLOCKED' ? '红线拦截' : a === 'OUTPUT_BLOCKED' ? '红线改写' : a === 'INPUT_MASKED' ? '已脱敏' : '合规通过'; },
+        formatDate: function (v) { return formatLocalDate(v); },
+        loadReports: function () { axios.post('/health_report/myList', null, { params: {} }).then((res) => { if (res.data && res.data.flag) this.reports = res.data.data || []; }); },
+        useChatPrompt: function (prompt) { this.chat.question = prompt; this.sendChat(); },
+        resetFollowup: function () { this.followup = { goal: '', reportId: '' }; },
+        copyOutput: function () {
+            if (!this.output) return;
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(this.output).then(() => this.setNotice('success', '已复制到剪贴板')).catch(() => this.setNotice('error', '复制失败'));
+            }
+        },
+        abortStream: function () {
+            if (this.streamController) { try { this.streamController.abort(); } catch (e) {} this.streamController = null; }
+            this.loading = false;
+        },
+        sendChat: function () {
+            var question = (this.chat.question || '').trim();
+            if (!question) { this.setNotice('error', '请输入健康问题或查询需求'); return; }
+            if (this.streamController) { try { this.streamController.abort(); } catch (e) {} }
+            this.lastQuestion = question; this.loading = true; this.output = ''; this.structuredResult = null; this.clearNotice();
+            var payload = { question: question, reportId: this.chat.reportId ? Number(this.chat.reportId) : null, sessionId: this.sessionId };
+            if (typeof window.fetch === 'function' && typeof window.ReadableStream === 'function') {
+                var controller = typeof AbortController === 'function' ? new AbortController() : null;
+                this.streamController = controller;
+                fetch('/api/ai/chat/stream', {
+                    method: 'POST', headers: { 'Content-Type': 'application/json', 'Accept': 'text/event-stream' },
+                    credentials: 'same-origin', body: JSON.stringify(payload), signal: controller ? controller.signal : undefined
+                }).then((response) => {
+                    if (!response.ok || !response.body) throw new Error('SSE HTTP ' + response.status);
+                    var reader = response.body.getReader(), decoder = new TextDecoder('utf-8'), buffer = '', rawText = '', vm = this;
+                    function processBlock(block) {
+                        var lines = block.split(/\r?\n/), eventName = 'message', dataLines = [];
+                        for (var i = 0; i < lines.length; i++) {
+                            if (lines[i].indexOf('event:') === 0) eventName = lines[i].substring(6).trim();
+                            else if (lines[i].indexOf('data:') === 0) dataLines.push(lines[i].substring(5).trim());
+                        }
+                        if (!dataLines.length) return;
+                        var parsed = null; try { parsed = JSON.parse(dataLines.join('\n')); } catch (e) {}
+                        if (eventName === 'meta' && parsed && parsed.sessionId) vm.sessionId = parsed.sessionId;
+                        else if (eventName === 'delta' && parsed && parsed.text) { rawText += parsed.text; vm.output = rawText; }
+                        else if (eventName === 'guardrail_rewrite' && parsed && parsed.text) { vm.output = parsed.text; vm.setNotice('error', '触发医疗红线护栏，已改写为科普建议'); }
+                        else if (eventName === 'result' && parsed) { vm.structuredResult = parsed; if (parsed.sessionId) vm.sessionId = parsed.sessionId; if (parsed.renderedText) vm.output = parsed.renderedText; vm.turnCount += 1; }
+                        else if (eventName === 'error' && parsed) vm.setNotice('error', parsed.message || '流式生成失败');
+                    }
+                    function pump() {
+                        return reader.read().then(function (step) {
+                            if (step.done) { if (buffer.trim()) processBlock(buffer); return; }
+                            buffer += decoder.decode(step.value, { stream: true });
+                            var parts = buffer.split(/\r?\n\r?\n/); buffer = parts.pop() || '';
+                            parts.forEach(function (p) { if (p.trim()) processBlock(p); });
+                            return pump();
+                        });
+                    }
+                    return pump();
+                }).catch((err) => {
+                    if (err && err.name === 'AbortError') return;
+                    return axios.post('/ai/chat/structured', payload).then((res) => {
+                        if (res.data && res.data.flag && res.data.data) {
+                            this.structuredResult = res.data.data;
+                            if (res.data.data.sessionId) this.sessionId = res.data.data.sessionId;
+                            this.output = res.data.data.renderedText || res.data.data.summary || '';
+                            this.turnCount += 1;
+                        } else { this.setNotice('error', (res.data && res.data.message) || '生成失败'); }
+                    });
+                }).finally(() => { this.loading = false; this.streamController = null; });
+                return;
+            }
+            axios.post('/ai/chat/structured', payload).then((res) => {
+                if (res.data && res.data.flag && res.data.data) {
+                    this.structuredResult = res.data.data;
+                    this.output = res.data.data.renderedText || res.data.data.summary || '';
+                    this.turnCount += 1;
+                }
+            }).finally(() => { this.loading = false; });
+        },
+        generateFollowup: function () {
+            if (!(this.followup.goal || '').trim() && !this.followup.reportId) { this.setNotice('error', '请填写目标或关联体检报告'); return; }
+            this.lastQuestion = '生成随访话术：' + (this.followup.goal || '关联报告复查');
+            this.loading = true; this.output = ''; this.structuredResult = null; this.clearNotice();
+            axios.post('/ai/followup', { goal: this.followup.goal, reportId: this.followup.reportId ? Number(this.followup.reportId) : null }).then((res) => {
+                if (res.data && res.data.flag) this.output = res.data.data || '';
+                else this.setNotice('error', (res.data && res.data.message) || '生成失败');
+            }).finally(() => { this.loading = false; });
+        }
+    },
+    mounted: function () { this.loadReports(); }
+});
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>

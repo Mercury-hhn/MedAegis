@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <title>体检预约与报告管理系统</title>
+    <meta name="description" content="体检预约与报告管理系统">
+    <meta name="keywords" content="体检预约与报告管理系统">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="stylesheet" href="../plugins/elementui/index.css">
+    <link rel="stylesheet" href="../plugins/font-awesome/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin-theme.css?v=20261223v5">
+    <link rel="stylesheet" href="../css/admin-embedded.css?v=20261223v5">
+    <script type="text/javascript" src="../js/jquery.min.js"></script>
+    <script src="../js/vue.js"></script>
+    <script src="../plugins/elementui/index.js"></script>
+    <script src="../js/axios-0.18.0.js"></script>
+    <script src="../js/admin-legacy-page.js?v=20261223v5"></script>
+    <script type="text/javascript" src="//api.map.baidu.com/api?v=2.0&ak=XlUIMSlX8Q05eRr0ISMd0lQ7Xzbjp66U"></script>
+    <script>if(window.self!==window.top){document.documentElement.classList.add("in-iframe");}</script>
+</head>
+
+<body class="hold-transition admin-page" style="background: var(--admin-bg, #edf6f3);">
+<div id="app">
+    <div class="content-header">
+        <h1>机构地图
+            <small>查看体检机构分布、坐标状态和默认中心位置</small>
+        </h1>
+        <el-breadcrumb separator-class="el-icon-arrow-right" class="breadcrumb">
+            <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+            <el-breadcrumb-item>机构地图</el-breadcrumb-item>
+        </el-breadcrumb>
+    </div>
+
+    <div class="app-container">
+        <section class="legacy-workspace-head">
+            <div class="legacy-head-copy">
+                <span class="legacy-kicker">机构分布</span>
+                <h2>地图总览</h2>
+                <p>用于核对体检机构经纬度、覆盖数量和地图展示状态。异常时可直接刷新或回到机构列表补充地址信息。</p>
+            </div>
+            <div class="legacy-quick-actions">
+                <el-button icon="el-icon-refresh" @click="reloadMap">刷新地图</el-button>
+                <el-button type="primary" icon="el-icon-office-building" @click="goAddressList">查看机构列表</el-button>
+            </div>
+        </section>
+
+        <section class="legacy-inline-feedback" v-if="legacy.noticeText" :class="'is-' + legacy.noticeType">
+            <div>
+                <h3>{{ legacy.noticeTitle || '地图状态提示' }}</h3>
+                <p>{{ legacy.noticeText }}</p>
+            </div>
+            <el-button v-if="legacy.noticeType === 'error'" size="mini" @click="reloadMap">重新加载</el-button>
+        </section>
+
+        <section class="legacy-status-bar">
+            <article class="legacy-status-chip">
+                <strong>{{ addressList.length }}</strong>
+                <span>已加载机构数量</span>
+            </article>
+            <article class="legacy-status-chip">
+                <strong>{{ mapReady ? '已就绪' : '加载中' }}</strong>
+                <span>地图当前状态</span>
+            </article>
+            <article class="legacy-status-chip">
+                <strong>{{ centerLabel }}</strong>
+                <span>默认中心位置</span>
+            </article>
+            <article class="legacy-status-chip is-note">
+                <strong>{{ legacy.lastAction || '等待刷新' }}</strong>
+                <span>最近操作记录</span>
+            </article>
+        </section>
+
+        <section class="legacy-map-shell">
+            <div class="legacy-section-note">
+                <strong>地图说明</strong>
+                <span>若机构没有显示在地图上，请先检查经纬度字段格式是否为“经度,纬度”，再重新刷新地图。</span>
+            </div>
+
+            <div class="legacy-empty-state" v-if="legacy.ready && !addressList.length">
+                <strong>{{ legacy.emptyTitle }}</strong>
+                <p>{{ legacy.emptyText }}</p>
+                <div class="legacy-empty-actions">
+                    <el-button @click="reloadMap">重新获取机构</el-button>
+                    <el-button type="primary" @click="goAddressList">去维护机构</el-button>
+                </div>
+            </div>
+
+            <div class="legacy-map-frame" v-else v-loading="legacy.loading">
+                <div id="l-map"></div>
+            </div>
+        </section>
+    </div>
+</div>
+</body>
+</html>
+
+<script type="text/javascript">
+    new Vue({
+        el: '#app',
+        mixins: [AdminLegacyPage],
+        data: function () {
+            return {
+                addressList: [],
+                centerLng: 109.42809909,
+                centerLat: 24.32524226,
+                map: null,
+                navigationControlAdded: false,
+                mapReady: false
+            };
+        },
+        computed: {
+            centerLabel: function () {
+                return this.centerLng + ', ' + this.centerLat;
+            }
+        },
+        created: function () {
+            this.reloadMap();
+        },
+        methods: {
+            goAddressList: function () {
+                window.location.href = './address.html';
+            },
+            reloadMap: function () {
+                var vm = this;
+                vm.mapReady = false;
+                vm.legacyStartLoading();
+                axios.get('/address/findAll').then(function (resp) {
+                    if (!(resp.data && resp.data.flag)) {
+                        vm.legacySetError((resp.data && resp.data.message) || '机构地图加载失败，请稍后重试。', '地图尚未加载完成');
+                        return;
+                    }
+                    vm.addressList = resp.data.data || [];
+                    if (!vm.addressList.length) {
+                        vm.legacySetEmpty('当前没有可展示的机构', '请先前往机构管理页补充体检机构名称、电话和经纬度。');
+                        return;
+                    }
+                    vm.legacyRemember('最近刷新', '已同步 ' + vm.addressList.length + ' 家机构');
+                    vm.legacyFinishLoading('地图数据已刷新，可继续拖拽查看机构分布。');
+                    vm.$nextTick(function () {
+                        vm.renderMap();
+                    });
+                }).catch(function () {
+                    vm.legacySetError('网络异常，当前无法获取机构地图数据。', '地图尚未加载完成');
+                });
+            },
+            renderMap: function () {
+                if (typeof BMap === 'undefined' || !document.getElementById('l-map')) {
+                    this.legacySetError('地图服务尚未准备完成，请检查网络或稍后刷新。', '地图尚未加载完成');
+                    return;
+                }
+                try {
+                    if (!this.map) {
+                        this.map = new BMap.Map('l-map');
+                    }
+                    var map = this.map;
+                    if (!map || typeof map.centerAndZoom !== 'function') {
+                        return;
+                    }
+                    map.clearOverlays();
+                    map.centerAndZoom(new BMap.Point(this.centerLng, this.centerLat), 13);
+                    map.enableScrollWheelZoom(true);
+
+                    if (!this.navigationControlAdded && typeof BMap.NavigationControl === 'function') {
+                        map.addControl(new window.BMap.NavigationControl({
+                            anchor: BMAP_ANCHOR_TOP_LEFT,
+                            type: BMAP_NAVIGATION_CONTROL_LARGE
+                        }));
+                        this.navigationControlAdded = true;
+                    }
+
+                    for (var i = 0; i < this.addressList.length; i++) {
+                        var row = this.addressList[i] || {};
+                        var lngAndLat = String(row.lngAndLat || '').split(',');
+                        if (lngAndLat.length < 2) {
+                            continue;
+                        }
+                        var point = new BMap.Point(Number(lngAndLat[0]), Number(lngAndLat[1]));
+                        var marker = new BMap.Marker(point);
+                        map.addOverlay(marker);
+                        marker.setLabel(new BMap.Label((i + 1) + '：' + (row.addressName || '未命名机构'), {
+                            offset: new BMap.Size(20, -10)
+                        }));
+                    }
+
+                    this.mapReady = true;
+                    this.legacyClearNotice();
+                } catch (err) {
+                    this.legacySetError('地图组件加载受限（外部地图服务不可用），机构坐标列表已同步。', '地图渲染降级');
+                }
+            }
+        }
+    });
+</script>
+

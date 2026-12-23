@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>登录 - 智康健康管理平台</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%230c1b36'/%3E%3Cpath d='M5 16h5l3-8 4 16 3-8h7' fill='none' stroke='%23ffffff' stroke-width='2.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E">
+    <link rel="stylesheet" href="css/admin-login-rebuild.css?v=20261223v6">
+</head>
+<body>
+<main class="login-page">
+    <!-- Left Sculpted Obsidian Visual Stage (Clean, Quiet, Zero Jargon) -->
+    <section class="login-brand-side">
+        <div class="brand-top">
+            <div class="brand-logo" aria-hidden="true">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M22 12h-4l-3 9L9 3l-3 9H2"></path>
+                </svg>
+            </div>
+            <div class="brand-meta">
+                <strong>HealthBoot</strong>
+                <span>智康健康管理平台</span>
+            </div>
+        </div>
+
+        <div class="brand-stage">
+            <div class="brand-hero-copy">
+                <h1>智康健康管理中台</h1>
+                <p>体检预约、会员档案与健康随访一体化管理。</p>
+            </div>
+
+            <div class="visual-showcase">
+                <img src="img/v5/backend_login_visual.jpg" alt="智康健康管理平台主视觉">
+            </div>
+        </div>
+
+        <div class="brand-footer-note">
+            <span>© HealthBoot</span>
+            <span>仅限授权医务与运营人员访问</span>
+        </div>
+    </section>
+
+    <!-- Right Precision Sign-In Form -->
+    <section class="login-form-side">
+        <div class="login-card">
+            <div class="login-card-head">
+                <h2>登录管理控制台</h2>
+                <p>请输入管理员或健康管理师账号进入工作区。</p>
+            </div>
+
+            <div id="loginError" class="login-alert" role="alert">账号或密码不正确，请核对后重新登录。</div>
+
+            <form id="loginForm" class="login-form" method="post" action="/login.do">
+                <div class="field-group">
+                    <label for="username">管理账号</label>
+                    <div class="input-wrap">
+                        <span class="input-icon" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg>
+                        </span>
+                        <input id="username" name="username" type="text" autocomplete="username" placeholder="请输入管理账号" required autofocus>
+                    </div>
+                </div>
+
+                <div class="field-group">
+                    <label for="password">登录密码</label>
+                    <div class="input-wrap">
+                        <span class="input-icon" aria-hidden="true">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2"></rect><path d="M7 11V7a5 5 0 0 1 10 0v4"></path></svg>
+                        </span>
+                        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="请输入登录密码" required>
+                        <button type="button" id="togglePwd" class="toggle-pwd-btn" aria-label="显示或隐藏密码">
+                            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"></path><circle cx="12" cy="12" r="3"></circle></svg>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="submit-row">
+                    <button type="submit" class="submit-btn">登录进入工作台</button>
+                    <button type="reset" class="reset-btn">清空</button>
+                </div>
+            </form>
+
+            <div class="login-foot">
+                <span>需要切换至体检预约入口？</span>
+                <a href="http://127.0.0.1:84/pages/login.html" target="_blank" rel="noopener">前往会员端</a>
+            </div>
+        </div>
+    </section>
+</main>
+<script>
+(function () {
+    var params = new URLSearchParams(window.location.search || '');
+    if (params.has('error')) {
+        var el = document.getElementById('loginError');
+        if (el) el.classList.add('show');
+    }
+    var toggle = document.getElementById('togglePwd');
+    var pwd = document.getElementById('password');
+    if (toggle && pwd) {
+        toggle.addEventListener('click', function () {
+            pwd.type = pwd.type === 'password' ? 'text' : 'password';
+        });
+    }
+})();
+</script>
+</body>
+</html>

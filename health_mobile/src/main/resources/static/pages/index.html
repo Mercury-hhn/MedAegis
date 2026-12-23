@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="description" content="智康健康会员端首页">
+    <title>智康健康 - 首页</title>
+    <link rel="icon" href="../img/asset-favico.ico">
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+    <style>
+        body.wb-native-page {
+            background:
+                radial-gradient(ellipse 95% 32% at 50% 0%, rgba(43, 74, 203, 0.085) 0%, transparent 72%),
+                linear-gradient(180deg, #ecf0f8 0%, #f4f6fb 55%, #eef2f8 100%);
+        }
+
+        /* ==================================================================
+           PLANE 1 & 2: Overlapping Spatial Hero + Frosted Glass Quick Dock
+           ================================================================== */
+        .h6-hero-cluster {
+            display: grid;
+            gap: 0;
+        }
+        .h6-hero {
+            position: relative;
+            overflow: hidden;
+            padding: 22px 20px 42px;
+            border-radius: 24px;
+            background-color: #0a162c;
+            background-image:
+                linear-gradient(128deg, rgba(10, 22, 44, 0.93) 0%, rgba(16, 40, 82, 0.8) 56%, rgba(11, 86, 102, 0.68) 100%),
+                url('../img/v5/mobile_hero_texture.jpg');
+            background-size: cover;
+            background-position: right center;
+            color: #ffffff;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.22),
+                0 22px 44px -18px rgba(10, 22, 44, 0.58);
+        }
+        .h6-hero-inner {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+        }
+        .h6-hero-copy { min-width: 0; flex: 1; }
+        .h6-hero-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 23px;
+            padding: 0 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(10px);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+            font-size: 11px;
+            font-weight: 600;
+            color: #99f6e4;
+            margin-bottom: 8px;
+        }
+        .h6-hero h1 {
+            margin: 0;
+            font-size: clamp(21px, 2.5vw, 26px);
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            color: #ffffff;
+            line-height: 1.22;
+        }
+        .h6-hero p {
+            margin: 6px 0 0;
+            font-size: 13px;
+            line-height: 1.5;
+            color: rgba(226, 232, 240, 0.86);
+        }
+        .h6-hero-cta {
+            margin-top: 14px;
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+        .h6-cta-solid {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 36px;
+            padding: 0 15px;
+            border-radius: 10px;
+            background: #ffffff;
+            color: #0a162c !important;
+            font-size: 13px;
+            font-weight: 700;
+            text-decoration: none;
+            box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.3);
+        }
+        .h6-cta-glass {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            height: 36px;
+            padding: 0 14px;
+            border-radius: 10px;
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(10px);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+            color: #ffffff !important;
+            font-size: 13px;
+            font-weight: 600;
+            text-decoration: none;
+        }
+
+        /* Dual Concentric Glowing Apple Health Rings */
+        .h6-ring-box {
+            width: 92px;
+            height: 92px;
+            position: relative;
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+        }
+        .h6-ring-box svg {
+            width: 92px;
+            height: 92px;
+            transform: rotate(-90deg);
+            filter: drop-shadow(0 4px 12px rgba(52, 211, 153, 0.3));
+        }
+        .h6-ring-label {
+            position: absolute;
+            text-align: center;
+            line-height: 1.1;
+        }
+        .h6-ring-label strong {
+            display: block;
+            font-size: 17px;
+            font-weight: 800;
+            color: #ffffff;
+            font-variant-numeric: tabular-nums;
+        }
+        .h6-ring-label span {
+            display: block;
+            font-size: 9.5px;
+            color: rgba(226, 232, 240, 0.8);
+            margin-top: 2px;
+        }
+
+        /* Overlapping Frosted-Glass Quick-Action Dock (-26px Z-Layer Overlap!) */
+        .h6-dock {
+            position: relative;
+            z-index: 4;
+            margin: -26px 10px 0;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border-radius: 20px;
+            padding: 13px 10px;
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(12, 21, 39, 0.06),
+                0 4px 10px -2px rgba(12, 21, 39, 0.06),
+                0 18px 36px -14px rgba(12, 21, 39, 0.16);
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 6px;
+        }
+        .h6-dock-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+            text-decoration: none;
+            color: var(--hb-ink);
+            padding: 3px 2px;
+            border-radius: 14px;
+            transition: transform 140ms ease;
+        }
+        .h6-dock-item:active { transform: scale(0.95); }
+        .h6-dock-item .hb-icon-box {
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 4px 10px -4px rgba(12, 21, 39, 0.14);
+        }
+        .h6-dock-label { font-size: 12px; font-weight: 700; color: var(--hb-ink); }
+
+        /* ==================================================================
+           PLANE 3: Satin-Beveled Vital Bento Cards with Ambient Corner Sheen
+           ================================================================== */
+        .h6-vital-grid {
+            display: grid;
+            grid-template-columns: repeat(4, minmax(0, 1fr));
+            gap: 12px;
+        }
+        .h6-vital-card {
+            position: relative;
+            overflow: hidden;
+            background: linear-gradient(180deg, #ffffff 0%, #fafcff 100%);
+            border-radius: 18px;
+            padding: 14px 15px;
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(12, 21, 39, 0.055),
+                0 3px 8px -2px rgba(12, 21, 39, 0.045),
+                0 14px 28px -14px rgba(12, 21, 39, 0.11);
+            text-decoration: none;
+            color: inherit;
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+            transition: transform 150ms ease, box-shadow 150ms ease;
+        }
+        .h6-vital-card.sheen-blue { background: radial-gradient(circle at 100% 0%, rgba(43, 74, 203, 0.08) 0%, transparent 58%), linear-gradient(180deg, #ffffff 0%, #fbfcff 100%); }
+        .h6-vital-card.sheen-rose { background: radial-gradient(circle at 100% 0%, rgba(190, 18, 60, 0.075) 0%, transparent 58%), linear-gradient(180deg, #ffffff 0%, #fffcfd 100%); }
+        .h6-vital-card.sheen-jade { background: radial-gradient(circle at 100% 0%, rgba(13, 148, 136, 0.085) 0%, transparent 58%), linear-gradient(180deg, #ffffff 0%, #fafffe 100%); }
+        .h6-vital-card.sheen-amber { background: radial-gradient(circle at 100% 0%, rgba(180, 83, 9, 0.075) 0%, transparent 58%), linear-gradient(180deg, #ffffff 0%, #fffdf9 100%); }
+        .h6-vital-card:active { transform: scale(0.98); }
+        .h6-vital-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 12px;
+            font-weight: 600;
+            color: var(--hb-ink-muted);
+        }
+        .h6-vital-icon {
+            width: 28px;
+            height: 28px;
+            border-radius: 9px;
+            display: inline-grid;
+            place-items: center;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8), 0 2px 6px -2px rgba(12, 21, 39, 0.12);
+        }
+        .h6-vital-mid {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 6px;
+        }
+        .h6-vital-val {
+            font-size: 21px;
+            font-weight: 800;
+            color: var(--hb-ink);
+            letter-spacing: -0.025em;
+            font-variant-numeric: tabular-nums;
+            line-height: 1.3;
+        }
+        .h6-vital-sub {
+            font-size: 11.5px;
+            color: var(--hb-ink-secondary);
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* ==================================================================
+           PLANE 4: 3D Notched Boarding-Pass + Live Indicator Snapshot Cards
+           ================================================================== */
+        .h6-row-2 {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+        .h6-card {
+            background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+            border-radius: 20px;
+            padding: 17px 18px;
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(12, 21, 39, 0.055),
+                0 3px 8px -2px rgba(12, 21, 39, 0.045),
+                0 16px 32px -16px rgba(12, 21, 39, 0.11);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+        .h6-card-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .h6-card-head h2 {
+            margin: 0;
+            font-size: 15.5px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--hb-ink);
+        }
+        .h6-card-more { font-size: 12.5px; font-weight: 600; color: var(--hb-primary); text-decoration: none; }
+
+        /* True Physical Side-Notched Boarding Pass */
+        .h6-ticket {
+            position: relative;
+            border-radius: 16px;
+            background: linear-gradient(180deg, #f6f8fd 0%, #f1f4fb 100%);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(12, 21, 39, 0.055);
+            overflow: visible;
+        }
+        .h6-ticket-top { padding: 13px 15px 12px; }
+        .h6-ticket-perf {
+            position: relative;
+            height: 1px;
+            margin: 0 14px;
+            border-top: 1.5px dashed #cbd5e1;
+        }
+        .h6-ticket-perf::before,
+        .h6-ticket-perf::after {
+            content: "";
+            position: absolute;
+            top: -8px;
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            background: #ffffff;
+        }
+        .h6-ticket-perf::before { left: -22px; box-shadow: inset -1px 0 0 rgba(12, 21, 39, 0.07); }
+        .h6-ticket-perf::after { right: -22px; box-shadow: inset 1px 0 0 rgba(12, 21, 39, 0.07); }
+        .h6-ticket-foot {
+            padding: 11px 15px 12px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+        .h6-ticket-title { margin: 6px 0 0; font-size: 15px; font-weight: 800; color: var(--hb-ink); }
+        .h6-ticket-meta { margin: 4px 0 0; font-size: 12.5px; color: var(--hb-ink-secondary); line-height: 1.5; }
+
+        /* Mini Clinical Reference Range Track inside Home Report Card */
+        .h6-mini-inds {
+            display: grid;
+            gap: 8px;
+        }
+        .h6-mini-ind {
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: #f6f8fd;
+            box-shadow: inset 0 0 0 1px rgba(12, 21, 39, 0.045);
+            display: grid;
+            gap: 6px;
+        }
+        .h6-mini-ind.is-bad {
+            background: #fff5f7;
+            box-shadow: inset 0 0 0 1px var(--hb-danger-border);
+        }
+        .h6-mini-track {
+            position: relative;
+            height: 5px;
+            border-radius: 999px;
+            background: #e2e8f0;
+        }
+        .h6-mini-safe {
+            position: absolute;
+            left: 20%;
+            width: 60%;
+            top: 0;
+            bottom: 0;
+            border-radius: 999px;
+            background: rgba(13, 148, 136, 0.3);
+        }
+        .h6-mini-dot {
+            position: absolute;
+            top: 50%;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            border: 2px solid #ffffff;
+            box-shadow: 0 1px 4px rgba(12, 21, 39, 0.28);
+        }
+
+        /* VisionOS AI Quick-Ask Capsule */
+        .h6-ai-capsule {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 12px 14px;
+            border-radius: 18px;
+            background: linear-gradient(135deg, #ffffff 0%, #f3f6ff 100%);
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(43, 74, 203, 0.12),
+                0 12px 26px -14px rgba(43, 74, 203, 0.22);
+            text-decoration: none;
+            color: var(--hb-ink);
+        }
+        .h6-mgr-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+        .h6-mgr-avatar {
+            width: 44px;
+            height: 44px;
+            border-radius: 14px;
+            background: linear-gradient(135deg, #0b162c 0%, #2b4acb 100%);
+            color: #ffffff;
+            font-weight: 700;
+            font-size: 17px;
+            display: grid;
+            place-items: center;
+            flex-shrink: 0;
+            box-shadow: 0 6px 14px -6px rgba(11, 22, 44, 0.45);
+        }
+        .h6-services-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+        .h6-srv-link {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 11px 12px;
+            border-radius: 13px;
+            background: linear-gradient(180deg, #f8faff 0%, #f2f5fb 100%);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.9), inset 0 0 0 1px rgba(12, 21, 39, 0.045);
+            text-decoration: none;
+            color: var(--hb-ink);
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        @media (max-width: 768px) {
+            .h6-hero { padding: 20px 16px 38px; border-radius: 22px; }
+            .h6-dock { margin: -24px 6px 0; padding: 12px 6px; }
+            .h6-vital-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+            .h6-row-2 { grid-template-columns: 1fr; gap: 12px; }
+            .h6-vital-val { font-size: 19px; }
+        }
+    </style>
+</head>
+<body class="wb-native-page">
+<div id="app" class="wb-system-main">
+    <!-- PLANE 1 + 2: Sculpted Obsidian Hero + Physically Overlapping Frosted-Glass Quick Dock -->
+    <section class="h6-hero-cluster">
+        <div class="h6-hero">
+            <div class="h6-hero-inner">
+                <div class="h6-hero-copy">
+                    <span class="h6-hero-pill">{{ latestReport ? (latestReport.riskLevel || '健康守护中') : '健康档案在线' }} · 已同步 {{ publishedReportCount }} 期报告</span>
+                    <h1>你好，{{ member.name || '会员' }}</h1>
+                    <p>{{ nextAction.desc }}</p>
+                    <div class="h6-hero-cta">
+                        <a class="h6-cta-solid" :href="nextAction.href">{{ nextAction.cta }}</a>
+                        <a class="h6-cta-glass" href="/pages/ai_assistant.html">问 AI 助手</a>
+                    </div>
+                </div>
+                <!-- Dual Concentric Apple Health Rings -->
+                <div class="h6-ring-box" aria-label="指标达标与档案进度">
+                    <svg viewBox="0 0 92 92">
+                        <circle cx="46" cy="46" r="38" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="6.5"></circle>
+                        <circle cx="46" cy="46" r="38" fill="none" stroke="#34d399" stroke-width="6.5" stroke-linecap="round"
+                                :stroke-dasharray="outerCirc" :stroke-dashoffset="outerOffset"></circle>
+                        <circle cx="46" cy="46" r="28" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="5.5"></circle>
+                        <circle cx="46" cy="46" r="28" fill="none" stroke="#60a5fa" stroke-width="5.5" stroke-linecap="round"
+                                :stroke-dasharray="innerCirc" :stroke-dashoffset="innerOffset"></circle>
+                    </svg>
+                    <div class="h6-ring-label">
+                        <strong>{{ normalRate }}%</strong>
+                        <span>达标率</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Overlapping Frosted-Glass Quick-Action Dock -->
+        <nav class="h6-dock" aria-label="核心服务入口">
+            <a class="h6-dock-item" href="/pages/setmeal.html">
+                <span class="hb-icon-box is-blue" aria-hidden="true">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><rect x="3" y="4" width="18" height="17" rx="2.5" fill="rgba(43,74,203,0.14)"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg>
+                </span>
+                <span class="h6-dock-label">预约体检</span>
+            </a>
+            <a class="h6-dock-item" href="/pages/health_report_list.html">
+                <span class="hb-icon-box is-green" aria-hidden="true">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M14 2H6.5A1.5 1.5 0 0 0 5 3.5v17A1.5 1.5 0 0 0 6.5 22h11a1.5 1.5 0 0 0 1.5-1.5V7L14 2z" fill="rgba(13,122,95,0.14)"></path><polyline points="14 2 14 7 19 7"></polyline><line x1="8.5" y1="13" x2="15.5" y2="13"></line><line x1="8.5" y1="17" x2="13" y2="17"></line></svg>
+                </span>
+                <span class="h6-dock-label">体检报告</span>
+            </a>
+            <a class="h6-dock-item" href="/pages/ai_assistant.html">
+                <span class="hb-icon-box is-violet" aria-hidden="true">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M12 2.5L14.7 9.1L21.5 11.5L14.7 13.9L12 20.5L9.3 13.9L2.5 11.5L9.3 9.1L12 2.5Z" fill="rgba(91,69,216,0.16)"></path></svg>
+                </span>
+                <span class="h6-dock-label">AI 科普</span>
+            </a>
+            <a class="h6-dock-item" href="/pages/consult_center.html">
+                <span class="hb-icon-box is-cyan" aria-hidden="true">
+                    <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9"><path d="M21 14.5a2 2 0 0 1-2 2H7.5L3 20.5V5.5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9z" fill="rgba(13,122,95,0.14)"></path></svg>
+                </span>
+                <span class="h6-dock-label">找健康师</span>
+            </a>
+        </nav>
+    </section>
+
+    <!-- PLANE 3: Satin-Beveled Vital Bento Grid with Ambient Corner Sheen -->
+    <section class="h6-vital-grid" aria-label="健康核心数据">
+        <a class="h6-vital-card sheen-blue" href="/pages/orderList.html">
+            <div class="h6-vital-head">
+                <span>下次预约</span>
+                <span class="h6-vital-icon hb-icon-box is-blue" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                </span>
+            </div>
+            <div class="h6-vital-mid">
+                <div class="h6-vital-val">{{ nextOrder ? shortDate(nextOrder.orderDate) : '无预约' }}</div>
+            </div>
+            <div class="h6-vital-sub">{{ nextOrder ? (nextOrder.appointmentSlot || '已锁定排班') : '查看历史记录' }}</div>
+        </a>
+
+        <a class="h6-vital-card sheen-rose" :href="latestReport ? ('/pages/health_report_detail.html?reportId=' + latestReport.id) : '/pages/health_report_list.html'">
+            <div class="h6-vital-head">
+                <span>异常指标</span>
+                <span class="h6-vital-icon hb-icon-box" :class="abnormalCount > 0 ? 'is-rose' : 'is-green'" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M22 12h-4l-3 9L9 3l-3 9H2"></path></svg>
+                </span>
+            </div>
+            <div class="h6-vital-mid">
+                <div class="h6-vital-val">{{ abnormalCount }} 项</div>
+                <span class="status-pill" style="height:20px;font-size:10.5px;padding:0 7px;" :class="reportRiskClass">{{ latestReport ? (latestReport.riskLevel || '评估') : '--' }}</span>
+            </div>
+            <div class="h6-vital-sub">点击查看指标区间</div>
+        </a>
+
+        <a class="h6-vital-card sheen-jade" href="/pages/health_report_trend.html">
+            <div class="h6-vital-head">
+                <span>历次报告</span>
+                <span class="h6-vital-icon hb-icon-box is-green" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"></polyline></svg>
+                </span>
+            </div>
+            <div class="h6-vital-mid">
+                <div class="h6-vital-val">{{ publishedReportCount }} 份</div>
+                <svg width="42" height="18" viewBox="0 0 42 18" fill="none" aria-hidden="true">
+                    <path d="M2 14 L12 10 L22 11 L32 6 L40 4" stroke="#0d9488" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+                </svg>
+            </div>
+            <div class="h6-vital-sub">{{ latestReport ? ('最新 ' + shortDate(latestReport.reportDate)) : '多期趋势追踪' }}</div>
+        </a>
+
+        <a class="h6-vital-card sheen-amber" href="/pages/message_center.html">
+            <div class="h6-vital-head">
+                <span>未读提醒</span>
+                <span class="h6-vital-icon hb-icon-box is-amber" aria-hidden="true">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path><path d="M13.73 21a2 2 0 0 1-3.46 0"></path></svg>
+                </span>
+            </div>
+            <div class="h6-vital-mid">
+                <div class="h6-vital-val">{{ unreadTotal }} 条</div>
+            </div>
+            <div class="h6-vital-sub">{{ unreadTotal > 0 ? '预约与报告通知' : '消息已全部处理' }}</div>
+        </a>
+    </section>
+
+    <!-- VisionOS Glass AI Quick-Ask Capsule -->
+    <a class="h6-ai-capsule" href="/pages/ai_assistant.html">
+        <div style="display:flex;align-items:center;gap:11px;min-width:0;">
+            <img src="../img/v5/ai_health_orb.jpg" alt="" style="width:38px;height:38px;border-radius:11px;object-fit:cover;box-shadow:0 4px 12px -4px rgba(43,74,203,0.35);flex-shrink:0;">
+            <div style="min-width:0;">
+                <strong style="display:block;font-size:13.5px;color:var(--hb-ink);">向智康 AI 助手提问</strong>
+                <span style="display:block;font-size:12px;color:var(--hb-ink-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">“帮我解读最近报告指标变化或查可约号源”</span>
+            </div>
+        </div>
+        <span class="wb-chip" style="background:var(--hb-gradient-primary);color:#fff;">去提问</span>
+    </a>
+
+    <!-- PLANE 4: 3D Ticket-Notched Boarding Pass + Live Key Clinical Indicators Snapshot -->
+    <section class="h6-row-2">
+        <section class="h6-card">
+            <div class="h6-card-head">
+                <h2>近期预约凭证</h2>
+                <a class="h6-card-more" href="/pages/orderList.html">全部预约</a>
+            </div>
+            <div class="h6-ticket" v-if="nextOrder">
+                <div class="h6-ticket-top">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                        <span class="status-pill pending">{{ nextOrder.orderStatus || '待到检' }}</span>
+                        <span style="font-size:12px;color:var(--hb-ink-muted);font-variant-numeric:tabular-nums;">{{ formatDate(nextOrder.orderDate) }}</span>
+                    </div>
+                    <h3 class="h6-ticket-title">{{ nextOrder.setmealName || '体检套餐' }}</h3>
+                    <p class="h6-ticket-meta">{{ nextOrder.patientName || member.name || '本人' }} · {{ nextOrder.addressName || '体检机构' }}</p>
+                </div>
+                <div class="h6-ticket-perf"></div>
+                <div class="h6-ticket-foot">
+                    <span style="font-size:12px;font-weight:700;color:var(--hb-ink-secondary);">{{ nextOrder.appointmentSlot || '按日期到院' }}</span>
+                    <div style="display:flex;gap:6px;">
+                        <a class="wb-button-secondary" style="min-height:32px;padding:0 11px;font-size:12px;" href="/pages/orderNotice.html">须知</a>
+                        <a class="wb-button" style="min-height:32px;padding:0 12px;font-size:12px;" :href="'/pages/order_detail.html?orderId=' + nextOrder.orderId">预约详情</a>
+                    </div>
+                </div>
+            </div>
+            <div class="wb-empty-note" v-else>
+                暂无待检预约
+                <div style="margin-top:10px;"><a class="wb-button" style="min-height:36px;font-size:13px;" href="/pages/setmeal.html">选购体检套餐</a></div>
+            </div>
+        </section>
+
+        <section class="h6-card">
+            <div class="h6-card-head">
+                <h2>最新核心指标快照</h2>
+                <a class="h6-card-more" :href="latestReport ? ('/pages/health_report_detail.html?reportId=' + latestReport.id) : '/pages/health_report_list.html'">完整报告</a>
+            </div>
+            <div class="h6-mini-inds" v-if="latestItems.length">
+                <div class="h6-mini-ind" :class="{ 'is-bad': isBad(item) }" v-for="item in latestItems.slice(0, 3)" :key="item.id">
+                    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;">
+                        <strong style="color:var(--hb-ink);">{{ item.indicatorName }}</strong>
+                        <span class="hb-tabular" :style="{ fontWeight: 800, color: isBad(item) ? 'var(--hb-danger)' : 'var(--hb-ink)' }">
+                            {{ item.valueNum != null ? item.valueNum : (item.valueText || '-') }} <small style="font-weight:500;color:var(--hb-ink-muted);">{{ item.unit || '' }}</small>
+                        </span>
+                    </div>
+                    <div class="h6-mini-track" v-if="hasRange(item)">
+                        <div class="h6-mini-safe"></div>
+                        <div class="h6-mini-dot" :style="{ left: dotPosition(item) + '%', background: isBad(item) ? '#be123c' : '#0d9488' }"></div>
+                    </div>
+                </div>
+            </div>
+            <div class="wb-empty-note" v-else>暂无已发布的体检指标</div>
+        </section>
+    </section>
+
+    <!-- Health Manager & Family Services -->
+    <section class="h6-row-2">
+        <section class="h6-card">
+            <div class="h6-card-head">
+                <h2>专属健康管理师</h2>
+                <a class="h6-card-more" href="/pages/consult_center.html">进入沟通</a>
+            </div>
+            <div class="h6-mgr-row">
+                <div style="display:flex;align-items:center;gap:12px;min-width:0;">
+                    <div class="h6-mgr-avatar">{{ (managerDisplayName || '健').slice(0, 1) }}</div>
+                    <div style="min-width:0;">
+                        <div style="font-size:15px;font-weight:700;color:var(--hb-ink);">{{ managerDisplayName }}</div>
+                        <div style="font-size:12px;color:var(--hb-ink-secondary);margin-top:2px;">{{ managerProfile.managerPhone || '专属健康顾问在线' }}</div>
+                    </div>
+                </div>
+                <a class="wb-button-secondary" style="min-height:34px;padding:0 13px;font-size:12.5px;" href="/pages/consult_center.html">发消息</a>
+            </div>
+            <div style="padding:11px 13px;border-radius:12px;background:#f6f8fd;" v-if="plan">
+                <div style="font-size:12px;font-weight:700;color:var(--hb-primary);">个性化健康建议</div>
+                <p style="margin:4px 0 0;font-size:12.5px;color:var(--hb-ink-secondary);line-height:1.55;">{{ plan.dietAdvice || plan.sportAdvice || plan.followUpSchedule || '已生成个人健康随访计划' }}</p>
+            </div>
+        </section>
+
+        <section class="h6-card">
+            <div class="h6-card-head">
+                <h2>家庭与扩展服务</h2>
+                <a class="h6-card-more" href="/pages/member_detail.html">个人中心</a>
+            </div>
+            <div class="h6-services-grid">
+                <a class="h6-srv-link" href="/pages/family_manage.html">
+                    <span class="hb-icon-box is-blue" style="width:32px;height:32px;border-radius:9px;" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path><circle cx="9" cy="7" r="4"></circle></svg>
+                    </span>
+                    <span>家属档案 ({{ families.length }})</span>
+                </a>
+                <a class="h6-srv-link" href="/pages/intervention_plan.html">
+                    <span class="hb-icon-box is-green" style="width:32px;height:32px;border-radius:9px;" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                    </span>
+                    <span>健康计划</span>
+                </a>
+                <a class="h6-srv-link" href="/pages/favorite_list.html">
+                    <span class="hb-icon-box is-amber" style="width:32px;height:32px;border-radius:9px;" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon></svg>
+                    </span>
+                    <span>我的收藏</span>
+                </a>
+                <a class="h6-srv-link" href="/pages/health-information.html">
+                    <span class="hb-icon-box is-cyan" style="width:32px;height:32px;border-radius:9px;" aria-hidden="true">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"></path><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"></path></svg>
+                    </span>
+                    <span>健康科普</span>
+                </a>
+            </div>
+        </section>
+    </section>
+</div>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+<script>
+new Vue({
+    el: '#app',
+    data: {member: {}, stats: {}, families: [], reports: [], latestItems: [], orders: [], managerProfile: {}, plan: null, categoryCounts: {ORDER: 0, REPORT: 0, CONSULT: 0, SYSTEM: 0}},
+    computed: {
+        latestReport: function () { return this.reports && this.reports.length ? this.reports[0] : null; },
+        abnormalCount: function () { return this.latestReport ? Number(this.latestReport.abnormalCount || 0) : 0; },
+        normalRate: function () {
+            if (!this.latestReport) return 100;
+            var total = Number(this.latestReport.indicatorCount || 0);
+            if (!total) return 100;
+            return Math.round((Math.max(0, total - this.abnormalCount) / total) * 100);
+        },
+        outerCirc: function () { return 2 * Math.PI * 38; },
+        outerOffset: function () { return this.outerCirc * (1 - this.normalRate / 100); },
+        innerCirc: function () { return 2 * Math.PI * 28; },
+        innerOffset: function () {
+            var ratio = Math.min(1, Math.max(0.25, (this.publishedReportCount || 1) / 6));
+            return this.innerCirc * (1 - ratio);
+        },
+        reportRiskClass: function () {
+            var level = String((this.latestReport && this.latestReport.riskLevel) || '');
+            if (level.indexOf('高') >= 0) return 'rejected';
+            if (level.indexOf('中') >= 0) return 'pending';
+            return 'approved';
+        },
+        nextOrder: function () {
+            var list = this.orders || [];
+            for (var i = 0; i < list.length; i++) if (list[i].orderStatus === '未到诊') return list[i];
+            return list.length ? list[0] : null;
+        },
+        managerDisplayName: function () { return this.managerProfile.managerName || this.member.healthmanager || '健康管理师'; },
+        unreadTotal: function () { return (this.categoryCounts.ORDER || 0) + (this.categoryCounts.REPORT || 0) + (this.categoryCounts.CONSULT || 0) + (this.categoryCounts.SYSTEM || 0); },
+        publishedReportCount: function () { return this.reports ? this.reports.length : 0; },
+        nextAction: function () {
+            if (this.nextOrder) return {cta: '查看预约码', desc: '下次到检 ' + this.formatDate(this.nextOrder.orderDate) + ' · ' + (this.nextOrder.setmealName || '体检套餐'), href: '/pages/order_detail.html?orderId=' + this.nextOrder.orderId};
+            if (this.latestReport) return {cta: '查看最新报告', desc: '最新体检报告已出，异常 ' + this.abnormalCount + ' 项，建议查看趋势解读。', href: '/pages/health_report_detail.html?reportId=' + this.latestReport.id};
+            return {cta: '预约体检套餐', desc: '选择适合的体检套餐，在线锁定机构与时段。', href: '/pages/setmeal.html'};
+        }
+    },
+    methods: {
+        isBad: function (item) { return item && (item.isAbnormal === 1 || item.isAbnormal === '1'); },
+        hasRange: function (item) { return item && item.valueNum != null && item.refMin != null && item.refMax != null && Number(item.refMax) > Number(item.refMin); },
+        dotPosition: function (item) {
+            var v = Number(item.valueNum), min = Number(item.refMin), max = Number(item.refMax);
+            return Math.max(6, Math.min(94, Math.round(20 + ((v - min) / (max - min)) * 60)));
+        },
+        formatDate: function (value) { return formatLocalDate(value, '--'); },
+        shortDate: function (value) { var d = formatLocalDate(value, ''); return d && d.length >= 10 ? d.slice(5, 10) : (d || '--'); },
+        onlyPublishedReports: function (list) { return (list || []).filter(function (i) { return isPublishedReportStatus(i.reportStatus); }); },
+        loadUnreadCount: function (key) {
+            axios.post('/message/unreadCount', null, {params: {category: key}}).then((res) => {
+                if (res.data && res.data.flag) this.$set(this.categoryCounts, key, res.data.data || 0);
+            });
+        },
+        loadLatestItems: function (reportId) {
+            if (!reportId) return;
+            axios.post('/health_report/items', null, {params: {reportId: reportId}}).then((res) => {
+                if (res.data && res.data.flag) this.latestItems = res.data.data || [];
+            });
+        },
+        loadDashboard: function () {
+            axios.get('/member/playBackMemberMessage').then((res) => { this.member = res.data || {}; });
+            axios.get('/member/reportStats').then((res) => { if (res.data && res.data.flag) this.stats = res.data.data || {}; });
+            axios.post('/member_family/myList').then((res) => { if (res.data && res.data.flag) this.families = res.data.data || []; });
+            axios.post('/health_report/myList').then((res) => {
+                if (res.data && res.data.flag) {
+                    this.reports = this.onlyPublishedReports(res.data.data || []);
+                    if (this.reports.length) this.loadLatestItems(this.reports[0].id);
+                }
+            });
+            axios.post('/order/findAll4OrderAndSetmeal').then((res) => { if (res.data && res.data.flag) this.orders = res.data.data || []; });
+            axios.post('/consult/managerProfile').then((res) => { if (res.data && res.data.flag) this.managerProfile = res.data.data || {}; });
+            axios.post('/recommendation/memberPlan').then((res) => { if (res.data && res.data.flag) this.plan = res.data.data || null; });
+            this.loadUnreadCount('ORDER');
+            this.loadUnreadCount('REPORT');
+            this.loadUnreadCount('CONSULT');
+            this.loadUnreadCount('SYSTEM');
+        }
+    },
+    mounted: function () { this.loadDashboard(); }
+});
+</script>
+</body>
+</html>

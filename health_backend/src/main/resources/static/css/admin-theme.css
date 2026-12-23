@@ -1,0 +1,55 @@
+@import url('./hb-design-tokens.css');
+
+/* ==========================================================================
+   Health Boot Backend Theme Harmonizer v5
+   Overrides ElementUI 2 legacy defaults with Stripe/Arco precision styling
+   ========================================================================== */
+
+body.admin-page {
+    background: var(--hb-bg);
+    color: var(--hb-ink);
+    font-family: var(--hb-font-sans);
+}
+
+.el-button {
+    font-family: var(--hb-font-sans);
+    transition: background-color var(--hb-duration-fast) var(--hb-ease-out), border-color var(--hb-duration-fast) var(--hb-ease-out), color var(--hb-duration-fast) var(--hb-ease-out), transform var(--hb-duration-fast) var(--hb-ease-out);
+}
+
+.el-message {
+    border-radius: 12px;
+    box-shadow: var(--hb-shadow-overlay);
+    border: none;
+}
+
+.el-message-box {
+    border-radius: 16px;
+    border: none;
+    box-shadow: var(--hb-shadow-modal);
+    padding-bottom: 16px;
+}
+
+.el-select-dropdown {
+    border-radius: 12px;
+    border: none;
+    box-shadow: var(--hb-shadow-overlay);
+}
+
+.el-select-dropdown__item.selected {
+    color: var(--hb-primary);
+    font-weight: 700;
+}
+
+.el-date-picker {
+    border-radius: 14px;
+    border: none;
+    box-shadow: var(--hb-shadow-overlay);
+}
+
+.el-date-table td.current:not(.disabled) span {
+    background-color: var(--hb-primary);
+}
+
+.el-date-table td.today span {
+    color: var(--hb-primary);
+}

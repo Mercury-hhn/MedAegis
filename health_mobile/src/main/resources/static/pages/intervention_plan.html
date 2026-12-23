@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="icon" href="../img/asset-favico.ico">
+    <title>干预计划</title>
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+</head>
+<body class="wb-native-page">
+<div id="app" class="app">
+    <div class="contentBox detail-shell">
+        <section class="page-hero">
+            <span class="eyebrow">干预执行</span>
+            <h1>{{latest ? ('当前计划 V' + latest.versionNo) : '暂无干预计划'}}</h1>
+            <p>查看当前干预计划、历史版本和执行反馈。</p>
+            <div class="detail-highlight-grid">
+                <div class="detail-highlight">
+                    <strong>{{latest ? ('V' + latest.versionNo) : '--'}}</strong>
+                    <span>当前版本</span>
+                </div>
+                <div class="detail-highlight">
+                    <strong>{{latestStatus}}</strong>
+                    <span>当前状态</span>
+                </div>
+                <div class="detail-highlight">
+                    <strong>{{history.length}}</strong>
+                    <span>历史版本</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel-shell">
+            <div class="section-title-row">
+                <div>
+                    <h2>当前计划</h2>
+                    <p>查看当前执行方案、反馈状态和计划结果。</p>
+                </div>
+                <span class="status-pill" :class="latest && (latest.status || 'ACTIVE') === 'CLOSED' ? 'rejected' : 'approved'">{{latestStatus}}</span>
+            </div>
+            <div class="detail-card" v-if="latest">
+                <div class="detail-grid">
+                    <div class="detail-row-line">
+                        <span class="detail-label">饮食方案</span>
+                        <span class="detail-value">{{latest.foodPlan || '暂无'}}</span>
+                    </div>
+                    <div class="detail-row-line">
+                        <span class="detail-label">运动方案</span>
+                        <span class="detail-value">{{latest.sportPlan || '暂无'}}</span>
+                    </div>
+                    <div class="detail-row-line">
+                        <span class="detail-label">备注</span>
+                        <span class="detail-value">{{latest.comment || '暂无'}}</span>
+                    </div>
+                    <div class="detail-row-line">
+                        <span class="detail-label">更新时间</span>
+                        <span class="detail-value">{{formatTime(latest.updatedTime)}}</span>
+                    </div>
+                    <div class="detail-row-line">
+                        <span class="detail-label">最近反馈状态</span>
+                        <span class="detail-value">{{latest.confirmStatus || '待反馈'}}</span>
+                    </div>
+                </div>
+            </div>
+            <div class="empty-panel" v-else>暂无干预计划，请联系健康管理师。</div>
+
+            <section class="composer-card" v-if="latest && (latest.status || 'ACTIVE') !== 'CLOSED'">
+                <div class="section-title-row">
+                    <div>
+                        <h2>提交反馈</h2>
+                        <p>填写当前执行反馈并提交处理结果。</p>
+                    </div>
+                </div>
+                <div class="record-form">
+                    <label>
+                        <span>确认结果</span>
+                        <select v-model="feedback.confirmStatus">
+                            <option value="已确认">已确认</option>
+                            <option value="需调整">需调整</option>
+                        </select>
+                    </label>
+                </div>
+                <textarea v-model="feedback.feedbackText" placeholder="填写执行反馈、遇到的问题或调整建议"></textarea>
+                <div class="button-row">
+                    <button type="button" class="primary-button" @click="submitFeedback">提交反馈</button>
+                </div>
+            </section>
+
+            <div class="detail-card" v-if="latest && (latest.status || 'ACTIVE') === 'CLOSED'" style="margin-top: 14px;">
+                <div class="detail-grid">
+                    <div class="detail-row-line">
+                        <span class="detail-label">达标情况</span>
+                        <span class="detail-value">{{String(latest.goalAchieved || 0) === '1' ? '已达标' : '未达标'}}</span>
+                    </div>
+                    <div class="detail-row-line" v-if="String(latest.goalAchieved || 0) === '1' && latest.achievedNote">
+                        <span class="detail-label">达标说明</span>
+                        <span class="detail-value">{{latest.achievedNote}}</span>
+                    </div>
+                    <div class="detail-row-line" v-if="latest.closeTime">
+                        <span class="detail-label">关闭时间</span>
+                        <span class="detail-value">{{formatTime(latest.closeTime)}}</span>
+                    </div>
+                    <div class="detail-row-line" v-if="latest.closeBy">
+                        <span class="detail-label">关闭人</span>
+                        <span class="detail-value">{{latest.closeBy}}</span>
+                    </div>
+                    <div class="detail-row-line" v-if="latest.closeReason">
+                        <span class="detail-label">关闭原因</span>
+                        <span class="detail-value">{{latest.closeReason}}</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section>
+            <div class="section-title-row">
+                <div>
+                    <h2>历史版本</h2>
+                    <p>按时间查看计划更新、反馈结果和处理记录。</p>
+                </div>
+                <span class="count-badge">{{history.length}} 条</span>
+            </div>
+            <div class="reply-list" v-if="history.length > 0">
+                <div class="reply-card" v-for="item in history" :key="item.id">
+                    <strong>V{{item.versionNo || '-'}} ｜ {{item.confirmStatus || '待反馈'}}</strong>
+                    <p>{{item.updatedBy || 'system'}} ｜ {{formatTime(item.updatedTime)}}</p>
+                    <p style="margin-top: 8px;">饮食方案：{{item.foodPlan || '暂无'}}</p>
+                    <p>运动方案：{{item.sportPlan || '暂无'}}</p>
+                    <p>变更原因：{{item.changeReason || '未填写'}}</p>
+                    <p v-if="item.feedbackText">反馈内容：{{item.feedbackText}}</p>
+                </div>
+            </div>
+            <div class="empty-panel" v-else>暂无历史版本</div>
+        </section>
+    </div>
+</div>
+<script>
+    new Vue({
+        el: '#app',
+        data: {
+            latest: null,
+            history: [],
+            feedback: {
+                confirmStatus: '已确认',
+                feedbackText: ''
+            }
+        },
+        computed: {
+            latestStatus: function () {
+                if (!this.latest) return '暂无';
+                return (this.latest.status || 'ACTIVE') === 'CLOSED' ? '已关闭' : '进行中';
+            }
+        },
+        methods: {
+            loadLatest: function () {
+                axios.post('/intervention_plan/latest').then((response) => {
+                    if (response.data.flag) {
+                        this.latest = response.data.data;
+                        if (this.latest && this.latest.confirmStatus) {
+                            this.feedback.confirmStatus = this.latest.confirmStatus;
+                        }
+                    } else {
+                        alert(response.data.message || '查询失败');
+                    }
+                });
+            },
+            loadHistory: function () {
+                axios.post('/intervention_plan/history').then((response) => {
+                    if (response.data.flag) {
+                        this.history = response.data.data || [];
+                    }
+                });
+            },
+            submitFeedback: function () {
+                if (!this.latest || !this.latest.id) {
+                    alert('暂无可反馈计划');
+                    return;
+                }
+                if ((this.latest.status || 'ACTIVE') === 'CLOSED') {
+                    alert('该计划已关闭，无法提交反馈');
+                    return;
+                }
+                axios.post('/intervention_plan/feedback', {
+                    recordId: this.latest.id,
+                    confirmStatus: this.feedback.confirmStatus,
+                    feedbackText: this.feedback.feedbackText
+                }).then((response) => {
+                    if (response.data.flag) {
+                        alert(response.data.message || '反馈已提交');
+                        this.feedback.feedbackText = '';
+                        this.loadLatest();
+                        this.loadHistory();
+                    } else {
+                        alert(response.data.message || '提交失败');
+                    }
+                });
+            },
+            formatTime: function (value) {
+                return formatLocalDateTime(value, '').substring(0, 16);
+            }
+        },
+        mounted: function () {
+            this.loadLatest();
+            this.loadHistory();
+        }
+    });
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>
+
+
+
+
+

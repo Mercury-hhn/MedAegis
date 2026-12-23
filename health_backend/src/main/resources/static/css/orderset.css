@@ -1,0 +1,390 @@
+/* ==========================================================================
+   Spatial-Depth Clinical Booking Schedule (ordersetting.html)
+   Obsidian Command Deck + Sculpted Porcelain Calendar Matrix
+   ========================================================================== */
+
+body.admin-page {
+    background:
+        radial-gradient(ellipse 75% 42% at 50% -12%, rgba(43, 74, 203, 0.08) 0%, transparent 72%),
+        linear-gradient(180deg, #edf1f9 0%, #f4f6fb 55%, #eef2f8 100%) !important;
+}
+
+.ordersetting {
+    background: transparent;
+    display: grid;
+    gap: 16px;
+}
+
+/* STAGE 1: Obsidian-Jade Spatial Command Header */
+.sched-deck {
+    position: relative;
+    border-radius: 22px;
+    padding: 18px 22px 20px;
+    overflow: hidden;
+    background-color: #0b162c;
+    background-image:
+        linear-gradient(128deg, rgba(10, 20, 42, 0.94) 0%, rgba(18, 40, 82, 0.82) 56%, rgba(12, 86, 102, 0.72) 100%),
+        url('../img/v5/mobile_hero_texture.jpg');
+    background-size: cover;
+    background-position: right center;
+    color: #ffffff;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        0 2px 6px rgba(10, 20, 42, 0.12),
+        0 24px 48px -22px rgba(10, 20, 42, 0.52);
+    display: grid;
+    gap: 16px;
+}
+
+.sched-toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0;
+    background: transparent;
+    border: none;
+    box-shadow: none;
+}
+
+.sched-toolbar-left,
+.sched-toolbar-right {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+}
+
+.sched-month-title {
+    margin: 0;
+    font-size: 21px;
+    font-weight: 800;
+    letter-spacing: -0.025em;
+    color: #ffffff;
+    font-variant-numeric: tabular-nums;
+    min-width: 124px;
+}
+
+.sched-nav-group {
+    display: inline-flex;
+    align-items: center;
+    border-radius: 10px;
+    overflow: hidden;
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(12px);
+    box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+}
+
+.sched-nav-btn {
+    height: 32px;
+    padding: 0 12px;
+    border: none;
+    border-right: 1px solid rgba(255, 255, 255, 0.14);
+    background: transparent;
+    color: rgba(255, 255, 255, 0.92);
+    font-size: 13px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 140ms ease, color 140ms ease;
+}
+
+.sched-nav-btn:last-child {
+    border-right: none;
+}
+
+.sched-nav-btn:hover {
+    background: rgba(255, 255, 255, 0.18);
+    color: #ffffff;
+}
+
+.sched-glass-btn {
+    height: 34px;
+    padding: 0 13px;
+    border-radius: 10px;
+    border: 1px solid rgba(255, 255, 255, 0.18);
+    background: rgba(255, 255, 255, 0.1);
+    backdrop-filter: blur(12px);
+    color: #ffffff;
+    font-size: 12.5px;
+    font-weight: 600;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+    transition: background-color 140ms ease;
+}
+.sched-glass-btn:hover { background: rgba(255, 255, 255, 0.18); }
+
+.sched-solid-btn {
+    height: 34px;
+    padding: 0 15px;
+    border-radius: 10px;
+    border: none;
+    background: #ffffff;
+    color: #0b162c;
+    font-size: 12.5px;
+    font-weight: 700;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    cursor: pointer;
+    box-shadow: 0 6px 16px -4px rgba(0, 0, 0, 0.34);
+    transition: background-color 140ms ease;
+}
+.sched-solid-btn:hover { background: #eef3ff; }
+
+.sched-deck .el-input__inner {
+    height: 34px !important;
+    line-height: 34px !important;
+    background: rgba(255, 255, 255, 0.1) !important;
+    border: 1px solid rgba(255, 255, 255, 0.18) !important;
+    color: #ffffff !important;
+    border-radius: 10px !important;
+    font-size: 12.5px !important;
+}
+.sched-deck .el-select .el-input .el-select__caret {
+    color: rgba(255, 255, 255, 0.78) !important;
+}
+
+.sched-pod-grid {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.sched-pod {
+    border-radius: 15px;
+    padding: 13px 15px;
+    background: linear-gradient(160deg, rgba(255, 255, 255, 0.12) 0%, rgba(255, 255, 255, 0.05) 100%);
+    backdrop-filter: blur(16px);
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.2),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.11),
+        0 8px 20px -12px rgba(0, 0, 0, 0.36);
+    display: grid;
+    gap: 5px;
+}
+
+.sched-pod span {
+    font-size: 12px;
+    font-weight: 600;
+    color: rgba(226, 232, 240, 0.8);
+}
+
+.sched-pod strong {
+    font-size: 24px;
+    font-weight: 800;
+    color: #ffffff;
+    letter-spacing: -0.025em;
+    line-height: 1.1;
+    font-variant-numeric: tabular-nums;
+}
+
+.sched-pod small {
+    font-size: 11.5px;
+    color: rgba(203, 213, 225, 0.82);
+    font-variant-numeric: tabular-nums;
+}
+
+.ordersetting .el-upload--text {
+    position: static;
+    display: inline-block;
+}
+
+/* STAGE 2: Sculpted Porcelain Calendar Grid Card */
+.cal-card {
+    background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+    border: none;
+    border-radius: 20px;
+    box-shadow:
+        inset 0 1px 0 rgba(255, 255, 255, 0.96),
+        0 0 0 1px rgba(12, 21, 39, 0.06),
+        0 4px 10px -2px rgba(12, 21, 39, 0.045),
+        0 18px 38px -18px rgba(12, 21, 39, 0.12);
+    overflow-x: auto;
+}
+
+.cal-weekdays {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(118px, 1fr));
+    background: linear-gradient(180deg, #f4f7fc 0%, #edf1f8 100%);
+    border-bottom: 1px solid rgba(12, 21, 39, 0.07);
+}
+
+.cal-weekdays li {
+    padding: 11px 13px;
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: 0.02em;
+    color: #475569;
+    text-align: left;
+    border-right: 1px solid rgba(12, 21, 39, 0.05);
+}
+
+.cal-weekdays li:last-child {
+    border-right: none;
+}
+
+.cal-days {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(118px, 1fr));
+}
+
+.cal-days li {
+    min-height: 90px;
+    border-right: 1px solid rgba(12, 21, 39, 0.055);
+    border-bottom: 1px solid rgba(12, 21, 39, 0.055);
+    background: #ffffff;
+    box-sizing: border-box;
+    overflow: hidden;
+}
+
+.cal-days li:nth-child(7n) {
+    border-right: none;
+}
+
+.cal-cell {
+    box-sizing: border-box;
+    height: 100%;
+    min-height: 90px;
+    padding: 9px 10px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 6px;
+    transition: background-color 150ms ease, box-shadow 150ms ease;
+}
+
+.cal-cell.is-other {
+    background: #f5f7fb;
+    color: var(--hb-ink-muted);
+}
+
+.cal-cell.is-today {
+    background: radial-gradient(circle at 0% 0%, rgba(43, 74, 203, 0.09) 0%, rgba(255, 255, 255, 0) 68%), #f9fbff;
+    box-shadow: inset 0 0 0 1.5px rgba(43, 74, 203, 0.28);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .cal-cell:not(.is-other):hover {
+        background: #f4f8ff;
+    }
+}
+
+.cal-cell-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+}
+
+.cal-day-num {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 25px;
+    height: 25px;
+    border-radius: 999px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--hb-ink);
+    font-variant-numeric: tabular-nums;
+}
+
+.cal-cell.is-other .cal-day-num {
+    color: #94a3b8;
+    font-weight: 500;
+}
+
+.cal-cell.is-today .cal-day-num {
+    background: linear-gradient(135deg, #2b4acb 0%, #1c3599 100%);
+    color: #ffffff;
+    box-shadow: 0 3px 10px -2px rgba(43, 74, 203, 0.55);
+}
+
+.cal-edit-btn {
+    border: 1px solid rgba(12, 21, 39, 0.09);
+    background: rgba(255, 255, 255, 0.92);
+    color: var(--hb-ink-secondary);
+    border-radius: 7px;
+    padding: 2px 8px;
+    font-size: 11.5px;
+    font-weight: 600;
+    cursor: pointer;
+    box-shadow: 0 1px 2px rgba(12, 21, 39, 0.04);
+    transition: border-color 140ms ease, color 140ms ease, background-color 140ms ease;
+}
+
+@media (hover: hover) and (pointer: fine) {
+    .cal-edit-btn:hover {
+        border-color: var(--hb-primary);
+        background: var(--hb-primary);
+        color: #ffffff;
+    }
+}
+
+.cal-quota-box {
+    padding: 7px 9px;
+    border-radius: 10px;
+    background: linear-gradient(180deg, #f2f5ff 0%, #e9eeff 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 0 1px rgba(43, 74, 203, 0.14);
+    display: grid;
+    gap: 5px;
+}
+
+.cal-quota-box.is-full {
+    background: linear-gradient(180deg, #fff2f4 0%, #ffe6ea 100%);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.85), 0 0 0 1px rgba(190, 18, 60, 0.18);
+}
+
+.cal-quota-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--hb-primary-hover);
+    font-variant-numeric: tabular-nums;
+}
+
+.cal-quota-box.is-full .cal-quota-row {
+    color: var(--hb-danger);
+}
+
+.cal-quota-bar {
+    height: 4px;
+    border-radius: 999px;
+    background: rgba(43, 74, 203, 0.14);
+    overflow: hidden;
+}
+
+.cal-quota-box.is-full .cal-quota-bar {
+    background: rgba(190, 18, 60, 0.16);
+}
+
+.cal-quota-fill {
+    height: 100%;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #2b4acb 0%, #0d9488 100%);
+}
+
+.cal-quota-box.is-full .cal-quota-fill {
+    background: linear-gradient(90deg, #e11d48 0%, #be123c 100%);
+}
+
+.cal-empty-slot {
+    font-size: 11.5px;
+    color: #94a3b8;
+}
+
+@media (max-width: 1024px) {
+    .sched-pod-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}

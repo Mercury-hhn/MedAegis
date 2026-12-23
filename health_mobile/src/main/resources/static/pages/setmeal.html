@@ -1,0 +1,426 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232b4acb'/%3E%3Cpath d='M16 8v16M8 16h16' stroke='%23fff' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
+    <title>体检套餐 - 智康健康</title>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+    <style>
+        body.wb-native-page {
+            background:
+                radial-gradient(ellipse 95% 32% at 50% 0%, rgba(43, 74, 203, 0.085) 0%, transparent 72%),
+                linear-gradient(180deg, #ecf0f8 0%, #f4f6fb 55%, #eef2f8 100%);
+        }
+
+        /* PLANE 1 & 2: Obsidian Catalog Hero + Overlapping Frosted Search Capsule */
+        .cat-hero-cluster { display: grid; gap: 0; }
+        .cat-hero {
+            position: relative;
+            overflow: hidden;
+            padding: 20px 18px 40px;
+            border-radius: 24px;
+            background-color: #0a162c;
+            background-image:
+                linear-gradient(128deg, rgba(10, 22, 44, 0.93) 0%, rgba(16, 40, 82, 0.8) 56%, rgba(11, 86, 102, 0.7) 100%),
+                url('../img/v5/mobile_hero_texture.jpg');
+            background-size: cover;
+            background-position: right center;
+            color: #ffffff;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.22),
+                0 22px 44px -18px rgba(10, 22, 44, 0.56);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .cat-hero-pill {
+            display: inline-flex;
+            align-items: center;
+            height: 22px;
+            padding: 0 9px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.13);
+            backdrop-filter: blur(8px);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+            font-size: 11px;
+            font-weight: 600;
+            color: #99f6e4;
+            margin-bottom: 6px;
+        }
+        .cat-hero h1 {
+            margin: 0;
+            font-size: clamp(20px, 2.3vw, 24px);
+            font-weight: 800;
+            letter-spacing: -0.025em;
+            color: #ffffff;
+        }
+        .cat-hero p {
+            margin: 5px 0 0;
+            font-size: 12.5px;
+            color: rgba(226, 232, 240, 0.84);
+        }
+        .cat-hero-ai {
+            height: 36px;
+            padding: 0 12px;
+            border-radius: 11px;
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(12px);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+            color: #ffffff !important;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            flex-shrink: 0;
+        }
+
+        /* Overlapping Frosted Search & Filter Dock (-24px) */
+        .cat-search-bar {
+            position: relative;
+            z-index: 4;
+            margin: -24px 10px 0;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border-radius: 20px;
+            padding: 12px 14px;
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(12, 21, 39, 0.06),
+                0 4px 10px -2px rgba(12, 21, 39, 0.06),
+                0 18px 34px -14px rgba(12, 21, 39, 0.16);
+            display: grid;
+            gap: 10px;
+        }
+        .cat-search-input {
+            position: relative;
+            display: flex;
+            align-items: center;
+        }
+        .cat-search-input svg {
+            position: absolute;
+            left: 12px;
+            color: var(--hb-ink-muted);
+            pointer-events: none;
+        }
+        .cat-search-input input {
+            width: 100%;
+            height: 40px;
+            padding: 0 12px 0 36px;
+            border-radius: 12px;
+            border: 1px solid rgba(12, 21, 39, 0.08);
+            background: #f4f7fc;
+            color: var(--hb-ink);
+            font-size: 13.5px;
+        }
+        .cat-search-input input:focus {
+            background: #ffffff;
+            border-color: var(--hb-primary);
+            box-shadow: var(--hb-focus-ring);
+        }
+        .cat-filter-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+        .cat-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+        .cat-pill {
+            height: 30px;
+            padding: 0 13px;
+            border-radius: 999px;
+            border: none;
+            background: #eef1f7;
+            color: var(--hb-ink-secondary);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+        }
+        .cat-pill.is-active {
+            background: linear-gradient(135deg, #0b162c 0%, #1d3680 100%);
+            color: #ffffff;
+            box-shadow: 0 4px 12px -4px rgba(11, 22, 44, 0.45);
+        }
+
+        /* PLANE 3: Sculpted Studio-Photography Product Cards */
+        .cat-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 14px;
+        }
+        .pkg-card {
+            background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+            border-radius: 22px;
+            overflow: hidden;
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(12, 21, 39, 0.06),
+                0 4px 10px -2px rgba(12, 21, 39, 0.05),
+                0 18px 34px -16px rgba(12, 21, 39, 0.13);
+            display: flex;
+            flex-direction: column;
+            transition: transform 160ms ease, box-shadow 160ms ease;
+        }
+        .pkg-card:hover {
+            transform: translateY(-2px);
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(43, 74, 203, 0.16),
+                0 22px 42px -16px rgba(12, 21, 39, 0.18);
+        }
+        .pkg-media {
+            position: relative;
+            height: 162px;
+            overflow: hidden;
+            background: #0d1a33;
+        }
+        .pkg-media img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+        .pkg-media::after {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background: linear-gradient(180deg, rgba(10, 22, 44, 0.06) 35%, rgba(10, 22, 44, 0.56) 100%);
+            pointer-events: none;
+        }
+        .pkg-media-badges {
+            position: absolute;
+            left: 12px;
+            right: 12px;
+            bottom: 10px;
+            z-index: 2;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .pkg-glass-badge {
+            height: 24px;
+            padding: 0 10px;
+            border-radius: 999px;
+            background: rgba(10, 22, 44, 0.68);
+            backdrop-filter: blur(10px);
+            -webkit-backdrop-filter: blur(10px);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.14);
+            color: #ffffff;
+            font-size: 11.5px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+        }
+        .pkg-body {
+            padding: 15px 16px 16px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            flex: 1;
+        }
+        .pkg-title {
+            margin: 0;
+            font-size: 16.5px;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: var(--hb-ink);
+            line-height: 1.35;
+        }
+        .pkg-desc {
+            margin: 0;
+            font-size: 13px;
+            color: var(--hb-ink-secondary);
+            line-height: 1.5;
+        }
+        .pkg-perks { display: flex; flex-wrap: wrap; gap: 6px; }
+        .pkg-perk {
+            font-size: 11.5px;
+            font-weight: 600;
+            padding: 3px 9px;
+            border-radius: 8px;
+            background: linear-gradient(180deg, #f6f8fd 0%, #eef2fa 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(12, 21, 39, 0.05);
+            color: var(--hb-ink-secondary);
+        }
+        .pkg-footer {
+            margin-top: auto;
+            padding-top: 12px;
+            border-top: 1px solid var(--hb-border-subtle);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .pkg-price {
+            font-size: 24px;
+            font-weight: 800;
+            color: var(--hb-ink);
+            font-variant-numeric: tabular-nums;
+            letter-spacing: -0.025em;
+        }
+        .pkg-price small {
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--hb-primary);
+            margin-right: 1px;
+        }
+        .cat-advisor-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+            padding: 15px 17px;
+            border-radius: 20px;
+            background: radial-gradient(circle at 0% 50%, rgba(43, 74, 203, 0.09) 0%, transparent 55%), linear-gradient(180deg, #ffffff 0%, #f9fbff 100%);
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(43, 74, 203, 0.14),
+                0 14px 28px -16px rgba(43, 74, 203, 0.22);
+        }
+        @media (max-width: 768px) {
+            .cat-grid { grid-template-columns: 1fr; gap: 14px; }
+            .pkg-media { height: 152px; }
+        }
+    </style>
+</head>
+<body class="wb-native-page">
+<div id="app" class="wb-system-main">
+    <div class="cat-hero-cluster">
+        <section class="cat-hero">
+            <div style="min-width:0;">
+                <span class="cat-hero-pill">{{ displayList.length }} 套在售 · {{ priceRange }}</span>
+                <h1>甄选临床体检方案</h1>
+                <p>电子报告 · 指标趋势追踪 · 实时余号预约</p>
+            </div>
+            <a class="cat-hero-ai" href="/pages/ai_assistant.html">
+                <img src="../img/v5/ai_health_orb.jpg" alt="" style="width:20px;height:20px;border-radius:6px;object-fit:cover;">
+                <span>AI 选套餐</span>
+            </a>
+        </section>
+
+        <!-- Plane 2: Overlapping Frosted Search & Filter Capsule (-24px) -->
+        <section class="cat-search-bar">
+            <div class="cat-search-input">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+                <input v-model.trim="keyword" type="text" placeholder="搜索套餐名称或检查关键词">
+            </div>
+            <div class="cat-filter-row">
+                <div class="cat-pills" role="group" aria-label="适用人群筛选">
+                    <button type="button" class="cat-pill" :class="{ 'is-active': audienceFilter === 'ALL' }" @click="audienceFilter = 'ALL'">全部</button>
+                    <button type="button" class="cat-pill" :class="{ 'is-active': audienceFilter === 'MALE' }" @click="audienceFilter = 'MALE'">男士</button>
+                    <button type="button" class="cat-pill" :class="{ 'is-active': audienceFilter === 'FEMALE' }" @click="audienceFilter = 'FEMALE'">女士</button>
+                    <button type="button" class="cat-pill" :class="{ 'is-active': audienceFilter === 'GENERAL' }" @click="audienceFilter = 'GENERAL'">通用</button>
+                </div>
+                <span class="wb-chip">共 {{ displayList.length }} 套</span>
+            </div>
+        </section>
+    </div>
+
+    <section class="cat-grid" v-if="displayList.length">
+        <article class="pkg-card" v-for="setmeal in displayList" :key="setmeal.id">
+            <div class="pkg-media">
+                <img :src="coverFor(setmeal)" :alt="setmeal.name">
+                <div class="pkg-media-badges">
+                    <span class="pkg-glass-badge">{{ genderText(setmeal.sex) }}</span>
+                    <span class="pkg-glass-badge">{{ setmeal.age ? (setmeal.age + ' 岁') : '全年龄段' }}</span>
+                </div>
+            </div>
+            <div class="pkg-body">
+                <div>
+                    <h2 class="pkg-title">{{ setmeal.name }}</h2>
+                    <p class="pkg-desc">{{ setmeal.remark || '标准临床基础筛查，支持在线预约与电子报告趋势解读。' }}</p>
+                </div>
+                <div class="pkg-perks">
+                    <span class="pkg-perk">电子报告</span>
+                    <span class="pkg-perk">AI 指标趋势</span>
+                    <span class="pkg-perk">免排队核销码</span>
+                </div>
+                <div class="pkg-footer">
+                    <div class="pkg-price" v-if="setmeal.price != null && setmeal.price !== ''">
+                        <small>¥</small>{{ setmeal.price }}
+                    </div>
+                    <div class="pkg-price" style="font-size:15px;" v-else>待定价</div>
+                    <div style="display:flex;gap:8px;">
+                        <a class="wb-button-secondary" style="min-height:36px;padding:0 12px;font-size:13px;" :href="'/pages/setmeal_detail.html?id=' + setmeal.id">检查项</a>
+                        <a class="wb-button" style="min-height:36px;padding:0 15px;font-size:13px;" :href="'/pages/orderInfo.html?id=' + setmeal.id">立即预约</a>
+                    </div>
+                </div>
+            </div>
+        </article>
+    </section>
+
+    <div class="wb-empty-note" v-else>当前筛选条件下暂无可选套餐，请调整搜索词或切换“全部”。</div>
+
+    <section class="cat-advisor-card">
+        <div style="display:flex;align-items:center;gap:12px;">
+            <img src="../img/v5/ai_health_orb.jpg" alt="" style="width:42px;height:42px;border-radius:13px;object-fit:cover;flex-shrink:0;box-shadow:0 4px 12px -3px rgba(43,74,203,0.35);">
+            <div>
+                <strong style="display:block;font-size:14.5px;color:var(--hb-ink);">不确定选哪套体检？</strong>
+                <span style="display:block;font-size:12.5px;color:var(--hb-ink-secondary);margin-top:2px;">让 AI 结合历次体检报告为你智能推荐复查套餐</span>
+            </div>
+        </div>
+        <a class="wb-button" style="min-height:36px;padding:0 14px;font-size:12.5px;white-space:nowrap;" href="/pages/ai_assistant.html">智能推荐</a>
+    </section>
+</div>
+<script>
+new Vue({
+    el: '#app',
+    data: { setmealList: [], audienceFilter: 'ALL', keyword: '' },
+    computed: {
+        displayList: function () {
+            var q = (this.keyword || '').toLowerCase();
+            return this.setmealList.filter((item) => {
+                var name = String(item.name || '').trim();
+                var remark = String(item.remark || '').trim();
+                var hasPrice = item.price !== null && item.price !== undefined && String(item.price).trim() !== '';
+                if (!name) return false;
+                if (/^\d+$/.test(name) && !remark && !hasPrice) return false;
+                if (q && name.toLowerCase().indexOf(q) < 0 && remark.toLowerCase().indexOf(q) < 0) return false;
+                if (this.audienceFilter === 'MALE') return item.sex === '0' || item.sex === '1';
+                if (this.audienceFilter === 'FEMALE') return item.sex === '0' || item.sex === '2';
+                if (this.audienceFilter === 'GENERAL') return item.sex === '0' || item.sex === null || item.sex === '';
+                return true;
+            });
+        },
+        priceRange: function () {
+            if (!this.displayList.length) return '--';
+            var prices = this.displayList.map(function (i) { return Number(i.price || 0); }).filter(function (p) { return !isNaN(p) && p > 0; });
+            if (!prices.length) return '--';
+            var min = Math.min.apply(null, prices), max = Math.max.apply(null, prices);
+            return min === max ? ('¥' + min) : ('¥' + min + '–¥' + max);
+        }
+    },
+    methods: {
+        coverFor: function (setmeal) {
+            var name = String((setmeal && setmeal.name) || '').toLowerCase();
+            if (name.indexOf('covid') >= 0 || name.indexOf('核酸') >= 0 || name.indexOf('检测') >= 0 || name.indexOf('专项') >= 0) {
+                return '../img/v5/pkg_checkup_lab.jpg';
+            }
+            return '../img/v5/pkg_checkup_general.jpg';
+        },
+        genderText: function (sex) {
+            if (sex === '1') return '男性专享';
+            if (sex === '2') return '女性专享';
+            return '男女通用';
+        }
+    },
+    mounted: function () {
+        axios.post('/setmeal/getSetmeal').then((response) => {
+            if (response.data.flag) this.setmealList = response.data.data || [];
+        });
+    }
+});
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>

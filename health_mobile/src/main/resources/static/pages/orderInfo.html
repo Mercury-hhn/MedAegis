@@ -1,0 +1,681 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="description" content="智康健康体检预约办理">
+    <title>预约体检 - 智康健康</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232b4acb'/%3E%3Cpath d='M16 8v16M8 16h16' stroke='%23fff' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+    <script type="text/javascript" src="//api.map.baidu.com/api?v=2.0&ak=98XNslGfUeI2OoqQTAn7m6oy2BVgVDdQ"></script>
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+    <style>
+        body.wb-native-page {
+            background:
+                radial-gradient(ellipse 95% 32% at 50% 0%, rgba(43, 74, 203, 0.085) 0%, transparent 72%),
+                linear-gradient(180deg, #ecf0f8 0%, #f4f6fb 55%, #eef2f8 100%);
+        }
+
+        /* PLANE 1 & 2: Obsidian Booking Hero + Overlapping Frosted 3-Step Dock */
+        .ord-hero-cluster { display: grid; gap: 0; }
+        .ord-pkg-hero {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            padding: 18px 18px 36px;
+            border-radius: 24px;
+            background-color: #0a162c;
+            background-image: linear-gradient(128deg, rgba(10, 22, 44, 0.94) 0%, rgba(16, 40, 82, 0.82) 58%, rgba(11, 86, 102, 0.7) 100%), url('../img/v5/mobile_hero_texture.jpg');
+            background-size: cover;
+            background-position: right center;
+            color: #ffffff;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.22),
+                0 22px 44px -18px rgba(10, 22, 44, 0.56);
+        }
+        .ord-hero-pill {
+            display: inline-flex;
+            align-items: center;
+            height: 21px;
+            padding: 0 9px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.13);
+            backdrop-filter: blur(8px);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.16);
+            font-size: 10.5px;
+            font-weight: 600;
+            color: #99f6e4;
+            margin-bottom: 5px;
+        }
+        .ord-pkg-hero h1 { margin: 0; font-size: 17px; font-weight: 800; color: #ffffff; line-height: 1.3; }
+        .ord-pkg-hero p { margin: 4px 0 0; font-size: 12px; color: rgba(226, 232, 240, 0.84); }
+        .ord-pkg-price {
+            font-size: 24px;
+            font-weight: 800;
+            color: #ffffff;
+            font-variant-numeric: tabular-nums;
+            white-space: nowrap;
+            padding: 6px 12px;
+            border-radius: 13px;
+            background: rgba(255, 255, 255, 0.11);
+            backdrop-filter: blur(10px);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        /* Overlapping Frosted 3-Step Segmented Dock (-22px) */
+        .ord-stepper {
+            position: relative;
+            z-index: 4;
+            margin: -22px 10px 0;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border-radius: 18px;
+            padding: 8px;
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(12, 21, 39, 0.06),
+                0 4px 10px -2px rgba(12, 21, 39, 0.055),
+                0 16px 32px -14px rgba(12, 21, 39, 0.16);
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 6px;
+        }
+        .ord-step-btn {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            padding: 9px 6px;
+            border-radius: 12px;
+            border: none;
+            background: transparent;
+            color: var(--hb-ink-secondary);
+            font-size: 12.5px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background-color 140ms ease, color 140ms ease, box-shadow 140ms ease;
+        }
+        .ord-step-num {
+            width: 21px;
+            height: 21px;
+            border-radius: 999px;
+            background: #eef1f7;
+            color: var(--hb-ink-muted);
+            font-size: 11px;
+            font-weight: 800;
+            display: inline-grid;
+            place-items: center;
+            flex-shrink: 0;
+        }
+        .ord-step-btn.is-active {
+            background: linear-gradient(135deg, #0b162c 0%, #1d3680 100%);
+            box-shadow: 0 6px 14px -5px rgba(11, 22, 44, 0.45);
+            color: #ffffff;
+            font-weight: 700;
+        }
+        .ord-step-btn.is-active .ord-step-num { background: rgba(255, 255, 255, 0.22); color: #ffffff; }
+        .ord-step-btn.is-done { color: var(--hb-ink); }
+        .ord-step-btn.is-done .ord-step-num { background: var(--hb-success); color: #ffffff; }
+
+        .wb-panel {
+            background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%) !important;
+            border-radius: 22px !important;
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(12, 21, 39, 0.055),
+                0 3px 8px -2px rgba(12, 21, 39, 0.045),
+                0 16px 32px -16px rgba(12, 21, 39, 0.11) !important;
+        }
+
+        /* Custom Patient Avatar Picker (Replaces raw <select>) */
+        .ord-picker-label {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--hb-ink-secondary);
+            margin-bottom: 8px;
+            display: block;
+        }
+        .ord-patient-strip {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            max-width: 100%;
+            min-width: 0;
+            padding-bottom: 4px;
+            margin-bottom: 14px;
+        }
+        .ord-patient-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 12px;
+            border-radius: 13px;
+            border: none;
+            background: linear-gradient(180deg, #f8faff 0%, #f1f5fc 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(12, 21, 39, 0.07);
+            color: var(--hb-ink);
+            font-size: 13px;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+            flex-shrink: 0;
+        }
+        .ord-patient-chip.is-active {
+            background: linear-gradient(180deg, #f2f5ff 0%, #e7edff 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1.5px var(--hb-primary);
+            color: var(--hb-primary);
+        }
+        .ord-patient-ava {
+            width: 24px;
+            height: 24px;
+            border-radius: 8px;
+            background: var(--hb-gradient-hero);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 700;
+            display: inline-grid;
+            place-items: center;
+        }
+
+        /* Custom Gender Segmented Control */
+        .ord-gender-seg {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            padding: 3px;
+            border-radius: 11px;
+            background: #eef1f7;
+            box-shadow: inset 0 1px 2px rgba(12, 21, 39, 0.06);
+            height: 44px;
+        }
+        .ord-gender-seg button {
+            border: none;
+            border-radius: 8px;
+            background: transparent;
+            color: var(--hb-ink-secondary);
+            font-size: 13.5px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .ord-gender-seg button.is-active {
+            background: #ffffff;
+            color: var(--hb-primary);
+            box-shadow: 0 2px 6px rgba(12, 21, 39, 0.1);
+            font-weight: 700;
+        }
+
+        /* Custom Institution Cards (Replaces raw <select>) */
+        .ord-inst-list {
+            display: grid;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .ord-inst-card {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+            padding: 12px 14px;
+            border-radius: 15px;
+            border: none;
+            background: linear-gradient(180deg, #f8faff 0%, #f1f5fc 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(12, 21, 39, 0.06);
+            text-align: left;
+            cursor: pointer;
+            width: 100%;
+        }
+        .ord-inst-card.is-active {
+            background: radial-gradient(circle at 100% 0%, rgba(43, 74, 203, 0.09) 0%, transparent 60%), linear-gradient(180deg, #f4f7ff 0%, #eaf0ff 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1.5px var(--hb-primary);
+        }
+        .ord-inst-card strong { display: block; font-size: 14px; color: var(--hb-ink); }
+        .ord-inst-card span { display: block; font-size: 12px; color: var(--hb-ink-muted); margin-top: 2px; }
+
+        /* Horizontal Apple Calendar Date Strip (Replaces raw <select>) */
+        .ord-date-strip {
+            display: flex;
+            gap: 8px;
+            overflow-x: auto;
+            max-width: 100%;
+            min-width: 0;
+            padding-bottom: 6px;
+            margin-bottom: 14px;
+        }
+        .ord-date-card {
+            min-width: 78px;
+            padding: 10px 8px;
+            border-radius: 15px;
+            border: none;
+            background: linear-gradient(180deg, #f8faff 0%, #f1f5fc 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(12, 21, 39, 0.065);
+            text-align: center;
+            cursor: pointer;
+            flex-shrink: 0;
+            display: grid;
+            gap: 3px;
+        }
+        .ord-date-card.is-active {
+            background: linear-gradient(135deg, #0b162c 0%, #1d3680 100%);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 8px 18px -6px rgba(11, 22, 44, 0.5);
+            color: #ffffff;
+        }
+        .ord-date-week { font-size: 11px; color: var(--hb-ink-muted); }
+        .ord-date-day { font-size: 14px; font-weight: 800; color: var(--hb-ink); font-variant-numeric: tabular-nums; }
+        .ord-date-rem { font-size: 11px; font-weight: 600; color: var(--hb-success); font-variant-numeric: tabular-nums; }
+        .ord-date-card.is-active .ord-date-week { color: rgba(226, 232, 240, 0.8); }
+        .ord-date-card.is-active .ord-date-day { color: #ffffff; }
+        .ord-date-card.is-active .ord-date-rem { color: #5eead4; }
+
+        /* Time-Slot Pill Grid */
+        .ord-slot-pills {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .ord-slot-pill {
+            padding: 11px 12px;
+            border-radius: 13px;
+            border: none;
+            background: linear-gradient(180deg, #f8faff 0%, #f1f5fc 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(12, 21, 39, 0.065);
+            text-align: left;
+            cursor: pointer;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 13px;
+            font-weight: 600;
+            color: var(--hb-ink);
+        }
+        .ord-slot-pill.is-active {
+            background: linear-gradient(180deg, #f2f5ff 0%, #e7edff 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1.5px var(--hb-primary);
+            color: var(--hb-primary);
+        }
+        .ord-slot-pill:disabled { opacity: 0.45; cursor: not-allowed; }
+
+        .ord-summary-box {
+            display: grid;
+            gap: 8px;
+            padding: 14px 16px;
+            border-radius: 15px;
+            background: linear-gradient(180deg, #f8faff 0%, #f1f5fb 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(12, 21, 39, 0.06);
+            font-size: 13px;
+            margin-bottom: 14px;
+        }
+        .ord-summary-line { display: flex; justify-content: space-between; gap: 10px; }
+        .ord-summary-line span { color: var(--hb-ink-muted); flex-shrink: 0; }
+        .ord-summary-line strong { color: var(--hb-ink); text-align: right; }
+
+        @media (max-width: 768px) {
+            .ord-slot-pills { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body class="wb-native-page">
+<div id="app" class="wb-system-main">
+    <div class="ord-hero-cluster">
+        <!-- Selected Setmeal Obsidian-Indigo Glass Header -->
+        <section class="ord-pkg-hero">
+            <div style="min-width:0;">
+                <span class="ord-hero-pill">{{ sexText }} · {{ availableDates.length }} 天开放排班</span>
+                <h1>{{ setmeal.name || '体检套餐预约' }}</h1>
+                <p>{{ addresses.length }} 家认证体检中心 · 实时余号锁座</p>
+            </div>
+            <div class="ord-pkg-price" v-if="setmeal.price">{{ '¥' + setmeal.price }}</div>
+        </section>
+
+        <!-- Plane 2: Overlapping Frosted 3-Step Dock (-22px) -->
+        <nav class="ord-stepper" aria-label="预约步骤">
+            <button type="button" class="ord-step-btn" :class="{ 'is-active': activeStep === 1, 'is-done': basicInfoReady && activeStep !== 1 }" @click="setActiveStep(1)">
+                <span class="ord-step-num">1</span><span>体检人</span>
+            </button>
+            <button type="button" class="ord-step-btn" :class="{ 'is-active': activeStep === 2, 'is-done': scheduleReady && activeStep !== 2 }" @click="setActiveStep(2)">
+                <span class="ord-step-num">2</span><span>机构时段</span>
+            </button>
+            <button type="button" class="ord-step-btn" :class="{ 'is-active': activeStep === 3 }" @click="setActiveStep(3)">
+                <span class="ord-step-num">3</span><span>验证提交</span>
+            </button>
+        </nav>
+    </div>
+
+    <section class="wb-panel" v-if="notice.text" :class="notice.type === 'error' ? 'wb-feedback-shell is-error' : 'wb-feedback-shell is-success'" role="alert" aria-live="polite" style="padding:12px 16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <span style="font-size:13px;font-weight:600;">{{ notice.text }}</span>
+            <button class="wb-button-secondary" style="min-height:30px;padding:0 10px;font-size:12px;" type="button" @click="clearNotice">关闭</button>
+        </div>
+    </section>
+
+    <!-- Step 1: Custom Patient Avatar Selector + Gender Segmented Toggle -->
+    <section class="wb-panel" v-show="activeStep === 1">
+        <div class="wb-section-head">
+            <h2 class="wb-panel-title">选择体检人</h2>
+            <button class="wb-inline-link" style="background:none;border:none;cursor:pointer;" type="button" @click="resetPatient">恢复本人</button>
+        </div>
+
+        <span class="ord-picker-label">快捷切换体检人</span>
+        <div class="ord-patient-strip" role="radiogroup" aria-label="体检人选择">
+            <button type="button" class="ord-patient-chip" :class="{ 'is-active': !form.familyId }" @click="selectPatient('')">
+                <span class="ord-patient-ava">本</span>
+                <span>本人 · {{ defaultPatientName || '会员' }}</span>
+            </button>
+            <button type="button" class="ord-patient-chip" v-for="item in families" :key="item.id"
+                    :class="{ 'is-active': String(form.familyId) === String(item.id) }"
+                    @click="selectPatient(String(item.id))">
+                <span class="ord-patient-ava" style="background:var(--hb-accent-jade);">{{ (item.relationship || '家').slice(0,1) }}</span>
+                <span>{{ item.relationship || '家属' }} · {{ item.name }}</span>
+            </button>
+        </div>
+
+        <div class="wb-form-grid">
+            <label class="wb-field-shell">
+                <span>体检人姓名</span>
+                <input v-model.trim="form.patientName" type="text" placeholder="请输入体检人真实姓名">
+            </label>
+            <div class="wb-field-shell">
+                <span>性别</span>
+                <div class="ord-gender-seg" role="radiogroup" aria-label="体检人性别">
+                    <button type="button" :class="{ 'is-active': form.sex === '1' }" @click="form.sex = '1'">男</button>
+                    <button type="button" :class="{ 'is-active': form.sex === '2' }" @click="form.sex = '2'">女</button>
+                </div>
+            </div>
+            <label class="wb-field-shell is-span-2">
+                <span>身份证号</span>
+                <input v-model.trim="form.patientIdCard" type="text" placeholder="用于到院核验身份与报告自动关联">
+            </label>
+        </div>
+        <div class="wb-card-actions" style="margin-top:16px;justify-content:flex-end;">
+            <button class="wb-button" style="width:100%;min-height:44px;" type="button" @click="goNextStep">下一步：选择机构与时段</button>
+        </div>
+    </section>
+
+    <!-- Step 2: Visual Institution Cards + Horizontal Calendar Date Strip + Slot Grid -->
+    <section class="wb-panel" v-show="activeStep === 2">
+        <div class="wb-section-head">
+            <h2 class="wb-panel-title">选择机构与到检时间</h2>
+            <span class="wb-chip" v-if="selectedSlot">{{ selectedSlot.label }}</span>
+        </div>
+
+        <span class="ord-picker-label">体检机构</span>
+        <div class="ord-inst-list">
+            <button type="button" class="ord-inst-card" v-for="item in addresses" :key="item.id"
+                    :class="{ 'is-active': String(form.addressId) === String(item.id) }"
+                    @click="selectAddress(item)">
+                <div>
+                    <strong>{{ item.addressName }}</strong>
+                    <span>{{ item.telephone || item.phone || '已认证合作体检中心' }}</span>
+                </div>
+                <span class="status-pill" :class="String(form.addressId) === String(item.id) ? 'approved' : ''" style="font-size:11.5px;">
+                    {{ String(form.addressId) === String(item.id) ? '已选' : '选择' }}
+                </span>
+            </button>
+        </div>
+
+        <span class="ord-picker-label">可约日期（左右滑动查看）</span>
+        <div class="ord-date-strip" v-if="availableDates.length">
+            <button type="button" class="ord-date-card" v-for="item in availableDates.slice(0, 14)" :key="item.date"
+                    :class="{ 'is-active': form.orderDate === item.date }"
+                    @click="form.orderDate = item.date">
+                <span class="ord-date-week">{{ weekdayLabel(item.date) }}</span>
+                <span class="ord-date-day">{{ item.date.slice(5) }}</span>
+                <span class="ord-date-rem">余 {{ item.remain }}</span>
+            </button>
+        </div>
+        <div class="wb-empty-note" style="padding:14px;margin-bottom:14px;" v-else>近期暂无可约排班日期</div>
+
+        <span class="ord-picker-label">预约时段 {{ loadingSlots ? '（加载中...）' : '' }}</span>
+        <div class="ord-slot-pills" v-if="slotOptions.length">
+            <button type="button" class="ord-slot-pill" v-for="item in slotOptions" :key="item.code"
+                    :class="{ 'is-active': String(form.appointmentSlot) === String(item.code) }"
+                    :disabled="!item.enabled"
+                    @click="form.appointmentSlot = item.code">
+                <span>{{ item.label }}</span>
+                <span class="hb-tabular" style="font-size:12px;color:var(--hb-success);">余 {{ item.remain }}</span>
+            </button>
+        </div>
+        <div class="wb-empty-note" style="padding:14px;" v-else>请先选择体检机构与日期</div>
+
+        <div class="wb-card-actions" style="margin-top:16px;justify-content:space-between;">
+            <button class="wb-button-secondary" type="button" @click="goPrevStep">上一步</button>
+            <button class="wb-button" style="flex:1;" type="button" @click="goNextStep">下一步：验证并提交</button>
+        </div>
+    </section>
+
+    <!-- Step 3: Boarding-Pass Summary + Verification -->
+    <section class="wb-panel" v-show="activeStep === 3">
+        <div class="wb-section-head">
+            <h2 class="wb-panel-title">核对预约信息</h2>
+            <span class="status-pill approved">{{ idempotencyToken ? '防重锁已就绪' : '签发中' }}</span>
+        </div>
+
+        <div class="ord-summary-box">
+            <div class="ord-summary-line"><span>体检套餐</span><strong>{{ setmeal.name || '-' }}</strong></div>
+            <div class="ord-summary-line"><span>体检人</span><strong>{{ selectedPatientSummary }}</strong></div>
+            <div class="ord-summary-line"><span>机构与时间</span><strong>{{ selectedScheduleSummary }}</strong></div>
+            <div class="ord-summary-line"><span>确认邮箱</span><strong>{{ maskedEmail }}</strong></div>
+        </div>
+
+        <div class="form-field">
+            <label for="orderValidateCode">邮箱验证码</label>
+            <div class="inline-field">
+                <input id="orderValidateCode" v-model.trim="form.validateCode" type="text" inputmode="numeric" placeholder="请输入 4 位验证码">
+                <button type="button" @click="sendValidateCode" :disabled="verifyCountdown > 0 || !form.telephone">
+                    {{ verifyCountdown > 0 ? (verifyCountdown + 's') : '发送验证码' }}
+                </button>
+            </div>
+        </div>
+
+        <div class="wb-card-actions" style="margin-top:16px;justify-content:space-between;">
+            <button class="wb-button-secondary" type="button" @click="goPrevStep">返回修改</button>
+            <button class="wb-button" style="flex:1;" type="button" @click="submitOrder" :disabled="submitting">{{ submitting ? '正在锁定号源...' : '确认提交预约' }}</button>
+        </div>
+    </section>
+
+    <!-- Collapsible Checklist & Map -->
+    <details class="wb-collapsible-panel" v-if="appointmentChecklist.length">
+        <summary>到检准备清单（{{ appointmentChecklist.length }} 项）</summary>
+        <div style="display:grid;gap:6px;font-size:13px;color:var(--hb-ink-secondary);line-height:1.6;">
+            <div v-for="(item, index) in appointmentChecklist" :key="index">{{ index + 1 }}. {{ item }}</div>
+        </div>
+    </details>
+
+    <details class="wb-collapsible-panel" @toggle="onMapToggle">
+        <summary>体检机构地址地图（{{ addresses.length }} 家）</summary>
+        <div id="order-map" class="wb-map-canvas"></div>
+    </details>
+</div>
+<script>
+new Vue({
+    el: '#app',
+    data: {
+        setmealId: getUrlParam('id'), setmeal: {}, addresses: [], families: [], slotOptions: [],
+        form: { setmealId: getUrlParam('id'), familyId: '', sex: '1', telephone: '', validateCode: '', addressId: '', orderDate: '', appointmentSlot: '', name: '', patientName: '', idCard: '', patientIdCard: '' },
+        activeStep: 1, maskedEmail: '未绑定邮箱', defaultPatientName: '', defaultPatientIdCard: '', defaultSex: '1',
+        verifyCountdown: 0, countdownTimer: null, map: null, submitting: false, idempotencyToken: '',
+        notice: { type: '', text: '' }, availableDates: [], loadingAvailableDates: false, loadingSlots: false
+    },
+    computed: {
+        sexText: function () { return String(this.setmeal.sex) === '1' ? '男性专享' : String(this.setmeal.sex) === '2' ? '女性专享' : '男女通用'; },
+        selectedAddress: function () { return this.addresses.find((a) => String(a.id) === String(this.form.addressId)) || null; },
+        selectedSlot: function () { return this.slotOptions.find((s) => String(s.code) === String(this.form.appointmentSlot)) || null; },
+        appointmentChecklist: function () {
+            if (!this.form.orderDate || !this.selectedSlot || !this.selectedAddress) return [];
+            var phone = this.selectedAddress.telephone || this.selectedAddress.phone || '待补充';
+            return [
+                '到检时间：' + this.form.orderDate + ' ' + this.selectedSlot.label,
+                '空腹要求：体检前一晚 22:00 后禁食，晨起空腹到检。',
+                '携带证件：身份证原件与系统电子核销码。',
+                '机构地点：' + (this.selectedAddress.addressName || '体检机构') + '（' + phone + '）'
+            ];
+        },
+        basicInfoReady: function () { return !!(this.form.patientName && this.form.patientIdCard && this.form.sex); },
+        scheduleReady: function () { return !!(this.basicInfoReady && this.form.addressId && this.form.orderDate && this.form.appointmentSlot); },
+        selectedPatientSummary: function () {
+            if (!this.form.patientName) return '待填写';
+            return this.form.patientName + ' · ' + (this.form.sex === '2' ? '女' : '男') + ' · ' + this.maskIdCard(this.form.patientIdCard);
+        },
+        selectedScheduleSummary: function () {
+            if (!this.form.addressId || !this.form.orderDate || !this.selectedSlot) return '待选择';
+            return (this.selectedAddress ? this.selectedAddress.addressName : '体检机构') + ' · ' + this.form.orderDate + ' ' + this.selectedSlot.label;
+        }
+    },
+    watch: {
+        'form.orderDate': function () { this.loadSlotOptions(); },
+        'form.addressId': function () { this.loadSlotOptions(); }
+    },
+    methods: {
+        weekdayLabel: function (dateStr) {
+            var d = new Date(dateStr + 'T00:00:00');
+            var names = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'];
+            return isNaN(d.getTime()) ? '' : names[d.getDay()];
+        },
+        setNotice: function (type, text) { this.notice.type = type || 'success'; this.notice.text = text || ''; window.scrollTo({ top: 0, behavior: 'smooth' }); },
+        clearNotice: function () { this.notice.type = ''; this.notice.text = ''; },
+        onMapToggle: function (e) { if (e && e.target && e.target.open) this.$nextTick(this.renderMap); },
+        selectPatient: function (familyId) {
+            this.form.familyId = familyId;
+            if (!familyId) { this.resetPatient(); return; }
+            var found = this.families.find(function (f) { return String(f.id) === String(familyId); });
+            if (found) {
+                this.form.patientName = found.name || '';
+                this.form.patientIdCard = found.idCard || '';
+                this.form.sex = (found.sex === 2 || found.sex === '2' || found.sex === '女') ? '2' : '1';
+            }
+        },
+        loadSetmeal: function () {
+            axios.post('/setmeal/findById?id=' + this.setmealId).then((res) => {
+                if (res.data && res.data.flag) {
+                    var payload = res.data.data || {};
+                    this.setmeal = payload.setmeal || {};
+                    this.form.telephone = payload.email || '';
+                    this.form.name = payload.memberName || '';
+                    this.form.patientName = payload.memberName || '';
+                    this.form.idCard = payload.idCard || '';
+                    this.form.patientIdCard = payload.idCard || '';
+                    this.defaultPatientName = payload.memberName || '';
+                    this.defaultPatientIdCard = payload.idCard || '';
+                    this.defaultSex = this.form.sex;
+                    this.maskedEmail = this.maskValue(payload.email, 3, 4);
+                }
+            });
+        },
+        loadAddresses: function () {
+            axios.get('/address/findAllAddress').then((res) => {
+                if (res.data && res.data.flag) {
+                    this.addresses = res.data.data || [];
+                    if (!this.form.addressId && this.addresses.length) this.form.addressId = String(this.addresses[0].id);
+                }
+            });
+        },
+        loadFamilies: function () {
+            axios.post('/member_family/myList').then((res) => { if (res.data && res.data.flag) this.families = res.data.data || []; }).catch(() => {});
+        },
+        monthOffset: function (offset) {
+            var d = new Date(); d.setDate(1); d.setMonth(d.getMonth() + offset);
+            return d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2);
+        },
+        isBookableDate: function (dateText) {
+            if (!dateText) return false;
+            var t = new Date(dateText + 'T00:00:00');
+            if (isNaN(t.getTime())) return false;
+            var today = new Date(); today.setHours(0, 0, 0, 0);
+            return t.getTime() >= today.getTime();
+        },
+        loadAvailableDates: function () {
+            var vm = this;
+            vm.loadingAvailableDates = true;
+            var months = [vm.monthOffset(0), vm.monthOffset(1), vm.monthOffset(2)];
+            Promise.all(months.map(function (m) { return axios.get('/ordersetting/getOrderSettingByMonth', { params: { date: m } }); })).then(function (responses) {
+                var merged = [];
+                for (var i = 0; i < responses.length; i++) {
+                    var res = responses[i];
+                    if (!(res.data && res.data.flag)) continue;
+                    (res.data.data || []).forEach(function (item) {
+                        var date = months[i] + '-' + ('0' + item.date).slice(-2);
+                        var remain = Number(item.number || 0) - Number(item.reservations || 0);
+                        if (vm.isBookableDate(date) && remain > 0) merged.push({ date: date, remain: remain });
+                    });
+                }
+                merged.sort(function (a, b) { return String(a.date).localeCompare(String(b.date)); });
+                vm.availableDates = merged;
+                if (!vm.form.orderDate || !vm.isBookableDate(vm.form.orderDate)) vm.form.orderDate = merged.length ? merged[0].date : '';
+            }).finally(function () { vm.loadingAvailableDates = false; });
+        },
+        loadSlotOptions: function () {
+            if (!this.form.orderDate || !this.form.addressId) { this.slotOptions = []; this.form.appointmentSlot = ''; return; }
+            this.loadingSlots = true;
+            axios.post('/order/slotOptions', null, { params: { orderDate: this.form.orderDate, addressId: this.form.addressId } }).then((res) => {
+                if (res.data && res.data.flag) {
+                    this.slotOptions = res.data.data || [];
+                    var matched = this.slotOptions.some((s) => String(s.code) === String(this.form.appointmentSlot) && s.enabled);
+                    if (!matched) { var first = this.slotOptions.find((s) => s.enabled); this.form.appointmentSlot = first ? first.code : ''; }
+                } else { this.slotOptions = []; this.form.appointmentSlot = ''; }
+            }).finally(() => { this.loadingSlots = false; });
+        },
+        maskValue: function (v, p, s) { if (!v) return '未绑定邮箱'; var t = String(v); return t.length <= p + s ? t : t.substr(0, p) + '****' + t.substr(t.length - s); },
+        maskIdCard: function (v) { if (!v) return '待填写'; var t = String(v); return t.length <= 8 ? t : t.substring(0, 4) + '********' + t.substring(t.length - 4); },
+        setActiveStep: function (step) {
+            if (step === 2 && !this.basicInfoReady) { this.setNotice('error', '请先完善体检人姓名与身份证号'); return; }
+            if (step === 3 && !this.scheduleReady) { this.setNotice('error', '请先选择机构、日期与时段'); return; }
+            this.activeStep = step; this.clearNotice();
+        },
+        goNextStep: function () { if (this.activeStep === 1) this.setActiveStep(2); else if (this.activeStep === 2) this.setActiveStep(3); },
+        goPrevStep: function () { if (this.activeStep > 1) this.activeStep -= 1; },
+        resetPatient: function () { this.form.familyId = ''; this.form.patientName = this.defaultPatientName || ''; this.form.patientIdCard = this.defaultPatientIdCard || ''; this.form.sex = this.defaultSex || '1'; },
+        sendValidateCode: function () {
+            if (!this.form.telephone) { this.setNotice('error', '当前账号未绑定邮箱'); return; }
+            axios.post('/validateCode/send4Order?telephone=' + encodeURIComponent(this.form.telephone)).then((res) => {
+                if (res.data && res.data.flag) { this.startCountdown(); this.setNotice('success', res.data.message || '验证码已发送'); }
+                else { this.setNotice('error', (res.data && res.data.message) || '发送失败'); }
+            }).catch(() => { this.setNotice('error', '网络异常'); });
+        },
+        startCountdown: function () {
+            var vm = this; if (vm.countdownTimer) clearInterval(vm.countdownTimer);
+            vm.verifyCountdown = 60;
+            vm.countdownTimer = setInterval(function () { vm.verifyCountdown--; if (vm.verifyCountdown <= 0) { clearInterval(vm.countdownTimer); vm.countdownTimer = null; } }, 1000);
+        },
+        selectAddress: function (item) { this.form.addressId = String(item.id); this.$nextTick(this.renderMap); },
+        renderMap: function () {
+            if (typeof BMap === 'undefined') return;
+            var container = document.getElementById('order-map'); if (!container) return;
+            if (!this.map) { this.map = new BMap.Map('order-map'); this.map.enableScrollWheelZoom(true); }
+            this.map.clearOverlays();
+            var s = this.selectedAddress;
+            var arr = s && s.lngAndLat ? String(s.lngAndLat).split(',') : [];
+            var pt = arr.length >= 2 ? new BMap.Point(Number(arr[0]), Number(arr[1])) : new BMap.Point(109.42809909, 24.33144226);
+            this.map.centerAndZoom(pt, 13);
+            this.map.addOverlay(new BMap.Marker(pt));
+        },
+        submitOrder: function () {
+            if (!this.form.patientName || !this.form.patientIdCard) { this.setNotice('error', '请完善体检人信息'); return; }
+            if (!this.form.addressId || !this.form.orderDate || !this.form.appointmentSlot) { this.setNotice('error', '请先选择机构、日期与时段'); return; }
+            if (!this.form.validateCode) { this.setNotice('error', '请输入邮箱验证码'); return; }
+            var payload = {
+                setmealId: this.setmealId, sex: this.form.sex, telephone: this.form.telephone, validateCode: this.form.validateCode,
+                addressId: Number(this.form.addressId), orderDate: this.form.orderDate, appointmentSlot: this.form.appointmentSlot,
+                name: this.form.name || this.form.patientName, patientName: this.form.patientName,
+                idCard: this.form.patientIdCard, patientIdCard: this.form.patientIdCard, idempotencyToken: this.idempotencyToken || ''
+            };
+            this.submitting = true;
+            axios.post('/order/submit', payload).then((res) => {
+                if (res.data && res.data.flag) window.location.href = '/pages/orderSuccess.html?orderId=' + res.data.data;
+                else { this.setNotice('error', (res.data && res.data.message) || '预约提交失败'); this.refreshIdempotencyToken(); }
+            }).catch(() => { this.setNotice('error', '网络异常'); this.refreshIdempotencyToken(); }).finally(() => { this.submitting = false; });
+        },
+        refreshIdempotencyToken: function () {
+            axios.get('/order/idempotencyToken').then((res) => { if (res.data && res.data.flag && res.data.data) this.idempotencyToken = res.data.data; }).catch(() => {});
+        }
+    },
+    mounted: function () { this.loadSetmeal(); this.loadAddresses(); this.loadFamilies(); this.loadAvailableDates(); this.refreshIdempotencyToken(); },
+    beforeDestroy: function () { if (this.countdownTimer) clearInterval(this.countdownTimer); }
+});
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>

@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="icon" href="../img/asset-favico.ico">
+    <title>PDF 预览</title>
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+</head>
+<body>
+<div id="app" class="app">
+    <div class="contentBox pdf-shell">
+        <section class="page-hero">
+            <span class="eyebrow">报告预览</span>
+            <h1>{{reportId ? ('报告 ' + reportId) : '报告预览'}}</h1>
+            <p>在线浏览或下载本次体检报告 PDF 原件。</p>
+            <div class="detail-highlight-grid">
+                <div class="detail-highlight">
+                    <strong>{{reportId || '--'}}</strong>
+                    <span>报告编号</span>
+                </div>
+                <div class="detail-highlight">
+                    <strong>{{reportId ? '已就绪' : '缺少参数'}}</strong>
+                    <span>加载状态</span>
+                </div>
+                <div class="detail-highlight">
+                    <strong>PDF</strong>
+                    <span>预览格式</span>
+                </div>
+            </div>
+        </section>
+
+        <section class="panel-shell">
+            <div class="section-title-row">
+                <div>
+                    <h2>查看方式</h2>
+                    <p>浏览器内直接预览，必要时可下载到本地查看。</p>
+                </div>
+            </div>
+            <div class="action-strip">
+                <button type="button" class="secondary-button" onclick="history.go(-1)">返回上一页</button>
+                <button type="button" class="primary-button" onclick="downloadPdf()" :disabled="!reportId">下载 PDF</button>
+            </div>
+        </section>
+
+        <section class="detail-card" v-if="reportId">
+            <iframe id="pdfFrame" class="pdf-frame" title="PDF预览"></iframe>
+        </section>
+
+        <section class="detail-card" v-else>
+            <div class="empty-panel">缺少 `reportId`，无法预览 PDF。</div>
+        </section>
+    </div>
+</div>
+
+<script>
+    var reportId = getUrlParam('reportId');
+    function pdfUrl(download) {
+        var url = '/health_report/pdf?reportId=' + reportId;
+        if (download) {
+            url += '&download=1';
+        }
+        return url;
+    }
+    function downloadPdf() {
+        if (!reportId) {
+            alert('缺少 reportId，无法下载 PDF');
+            return;
+        }
+        window.open(pdfUrl(true), '_blank');
+    }
+    if (reportId) {
+        document.addEventListener('DOMContentLoaded', function () {
+            document.getElementById('pdfFrame').src = pdfUrl(false);
+        });
+    }
+    new Vue({
+        el: '#app',
+        data: {
+            reportId: reportId
+        }
+    });
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>
+
+
+
+
+

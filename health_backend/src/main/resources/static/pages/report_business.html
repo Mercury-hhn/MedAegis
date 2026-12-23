@@ -1,0 +1,333 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <title>运营数据统计 - HealthBoot</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <script>if (window.self !== window.top) { document.documentElement.classList.add('in-iframe'); }</script>
+    <link rel="stylesheet" href="../plugins/elementui/index.css">
+    <link rel="stylesheet" href="../css/admin-theme.css?v=20261223v5">
+    <link rel="stylesheet" href="../css/admin-embedded.css?v=20261223v5">
+    <script src="../js/vue.js"></script>
+    <script src="../js/axios-0.18.0.js"></script>
+    <script src="../plugins/elementui/index.js"></script>
+    <script src="../plugins/echarts/echarts.js"></script>
+    <style>
+        body.admin-page {
+            background:
+                radial-gradient(ellipse 75% 42% at 50% -12%, rgba(43, 74, 203, 0.08) 0%, transparent 72%),
+                linear-gradient(180deg, #edf1f9 0%, #f4f6fb 55%, #eef2f8 100%) !important;
+        }
+        .biz-grid { display: grid; gap: 16px; }
+
+        /* STAGE 1: Obsidian-Jade Executive Command Deck */
+        .biz-deck {
+            position: relative;
+            border-radius: 22px;
+            padding: 20px 22px 22px;
+            overflow: hidden;
+            background-color: #0b162c;
+            background-image:
+                linear-gradient(128deg, rgba(10, 20, 42, 0.94) 0%, rgba(18, 40, 82, 0.82) 56%, rgba(12, 86, 102, 0.72) 100%),
+                url('../img/v5/mobile_hero_texture.jpg');
+            background-size: cover;
+            background-position: right center;
+            color: #ffffff;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.2),
+                0 2px 6px rgba(10, 20, 42, 0.12),
+                0 24px 48px -22px rgba(10, 20, 42, 0.52);
+            display: grid;
+            gap: 18px;
+        }
+        .biz-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; }
+        .biz-top h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.025em; color: #ffffff; }
+        .biz-top span { display: inline-block; margin-top: 3px; font-size: 12.5px; color: rgba(226, 232, 240, 0.8); }
+        .biz-glass-btn {
+            height: 36px;
+            padding: 0 14px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 255, 255, 0.18);
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(12px);
+            color: #ffffff;
+            font-size: 13px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+        }
+        .biz-glass-btn:hover { background: rgba(255, 255, 255, 0.18); }
+        .biz-solid-btn {
+            height: 36px;
+            padding: 0 15px;
+            border-radius: 10px;
+            border: none;
+            background: #ffffff;
+            color: #0b162c;
+            font-size: 13px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            cursor: pointer;
+            box-shadow: 0 6px 18px -4px rgba(0, 0, 0, 0.34);
+        }
+        .biz-solid-btn:hover { background: #eef3ff; }
+
+        .biz-kpi-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+        .biz-kpi {
+            border-radius: 16px;
+            padding: 15px 16px;
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.05) 100%);
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.2),
+                inset 0 0 0 1px rgba(255, 255, 255, 0.11),
+                0 10px 22px -12px rgba(0, 0, 0, 0.38);
+            display: flex;
+            flex-direction: column;
+            gap: 7px;
+        }
+        .biz-kpi span { font-size: 12.5px; color: rgba(226, 232, 240, 0.82); font-weight: 600; }
+        .biz-kpi-mid { display: flex; align-items: flex-end; justify-content: space-between; gap: 8px; }
+        .biz-kpi strong { font-size: 28px; font-weight: 800; color: #ffffff; font-variant-numeric: tabular-nums; letter-spacing: -0.03em; line-height: 1.05; }
+        .biz-kpi small { font-size: 11.5px; color: rgba(203, 213, 225, 0.84); font-variant-numeric: tabular-nums; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+        /* STAGE 2: Levitating Porcelain Analytics Cards */
+        .biz-two-col { display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr); gap: 16px; }
+        .biz-card {
+            background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+            border-radius: 20px;
+            padding: 20px 22px;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.96),
+                0 0 0 1px rgba(12, 21, 39, 0.06),
+                0 3px 8px -2px rgba(12, 21, 39, 0.045),
+                0 16px 34px -16px rgba(12, 21, 39, 0.11);
+        }
+        .biz-card-head { display: flex; justify-content: space-between; align-items: center; gap: 10px; margin-bottom: 14px; }
+        .biz-card h3 { margin: 0; font-size: 15.5px; font-weight: 800; letter-spacing: -0.015em; color: var(--hb-ink); }
+        .biz-donut-wrap { position: relative; }
+        .biz-chart { width: 100%; height: 286px; }
+        .biz-donut-center {
+            position: absolute;
+            top: 43%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            text-align: center;
+            pointer-events: none;
+        }
+        .biz-donut-center strong {
+            display: block;
+            font-size: 28px;
+            font-weight: 800;
+            letter-spacing: -0.03em;
+            color: var(--hb-ink);
+            line-height: 1.05;
+            font-variant-numeric: tabular-nums;
+        }
+        .biz-donut-center span {
+            display: block;
+            margin-top: 3px;
+            font-size: 11.5px;
+            font-weight: 600;
+            color: var(--hb-ink-muted);
+        }
+        .hot-list { display: grid; gap: 12px; }
+        .hot-item {
+            display: grid;
+            gap: 8px;
+            padding: 13px 15px;
+            border-radius: 14px;
+            background: linear-gradient(180deg, #f8faff 0%, #f1f5fc 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(12, 21, 39, 0.055);
+        }
+        .hot-rank {
+            display: inline-grid;
+            place-items: center;
+            width: 22px;
+            height: 22px;
+            border-radius: 7px;
+            background: var(--hb-gradient-primary);
+            color: #ffffff;
+            font-size: 11px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            margin-right: 6px;
+        }
+        .hot-bar {
+            height: 8px;
+            border-radius: 999px;
+            background: #e2e8f5;
+            box-shadow: inset 0 1px 2px rgba(12, 21, 39, 0.08);
+            overflow: hidden;
+        }
+        .hot-fill {
+            height: 100%;
+            border-radius: 999px;
+            background: linear-gradient(90deg, #2b4acb 0%, #0d9488 100%);
+        }
+        @media (max-width: 1024px) {
+            .biz-kpi-grid { grid-template-columns: repeat(2, 1fr); }
+            .biz-two-col { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+<body class="hold-transition admin-page">
+<div id="app">
+    <div class="content-header">
+        <h1>统计分析<small>运营数据总览</small></h1>
+    </div>
+    <div class="app-container">
+        <div class="biz-grid">
+            <section class="biz-deck">
+                <div class="biz-top">
+                    <div>
+                        <h2>核心运营指标总览</h2>
+                        <span>统计基准日期 {{ reportData.reportDate || '--' }} · 会员增长、预约到诊与热门套餐实时聚合</span>
+                    </div>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="biz-glass-btn" @click="exportExcel"><i class="el-icon-document"></i>导出 Excel</button>
+                        <button type="button" class="biz-solid-btn" @click="exportPDF"><i class="el-icon-download"></i>导出 PDF 简报</button>
+                    </div>
+                </div>
+
+                <div class="biz-kpi-grid">
+                    <div class="biz-kpi">
+                        <span>累计注册会员</span>
+                        <div class="biz-kpi-mid">
+                            <strong>{{ reportData.totalMember }}</strong>
+                            <svg width="64" height="24" viewBox="0 0 64 24" fill="none" aria-hidden="true"><path d="M2 19L16 15L30 16L46 9L62 4" stroke="#93c5fd" stroke-width="2" stroke-linecap="round"/></svg>
+                        </div>
+                        <small>今日新增 {{ reportData.todayNewMember }} · 本月新增 {{ reportData.thisMonthNewMember }}</small>
+                    </div>
+                    <div class="biz-kpi">
+                        <span>热门套餐累计预约</span>
+                        <div class="biz-kpi-mid">
+                            <strong style="color:#93c5fd;">{{ totalHotOrders }}</strong>
+                            <svg width="64" height="24" viewBox="0 0 64 24" fill="none" aria-hidden="true"><path d="M2 18L18 13L34 11L50 6L62 5" stroke="#5eead4" stroke-width="2" stroke-linecap="round"/></svg>
+                        </div>
+                        <small>涵盖 {{ (reportData.hotSetmeal || []).length }} 个主力在售套餐</small>
+                    </div>
+                    <div class="biz-kpi">
+                        <span>本月预约 / 到诊</span>
+                        <div class="biz-kpi-mid">
+                            <strong style="color:#5eead4;">{{ reportData.thisMonthOrderNumber }} / {{ reportData.thisMonthVisitsNumber }}</strong>
+                        </div>
+                        <small>今日预约 {{ reportData.todayOrderNumber }} · 本周预约 {{ reportData.thisWeekOrderNumber }}</small>
+                    </div>
+                    <div class="biz-kpi">
+                        <span>热门主力占比</span>
+                        <div class="biz-kpi-mid">
+                            <strong style="color:#fde68a;">{{ topSetmealShare }}%</strong>
+                        </div>
+                        <small>{{ topSetmealName }}</small>
+                    </div>
+                </div>
+            </section>
+
+            <section class="biz-two-col">
+                <div class="biz-card">
+                    <div class="biz-card-head">
+                        <h3>热门体检套餐预约分布</h3>
+                        <span style="font-size:12px;color:var(--hb-ink-muted);">实时占比结构</span>
+                    </div>
+                    <div class="biz-donut-wrap">
+                        <div id="bizSetmealChart" class="biz-chart"></div>
+                        <div class="biz-donut-center">
+                            <strong>{{ totalHotOrders }}</strong>
+                            <span>热门累计预约</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="biz-card">
+                    <div class="biz-card-head">
+                        <h3>热门体检套餐排行明细</h3>
+                        <span style="font-size:12px;color:var(--hb-ink-muted);">按预约单量降序</span>
+                    </div>
+                    <div class="hot-list" v-if="reportData.hotSetmeal && reportData.hotSetmeal.length">
+                        <div class="hot-item" v-for="(s, idx) in reportData.hotSetmeal" :key="idx">
+                            <div style="display:flex;justify-content:space-between;font-size:13.5px;align-items:center;gap:10px;">
+                                <div style="display:flex;align-items:center;min-width:0;">
+                                    <span class="hot-rank">0{{ idx + 1 }}</span>
+                                    <strong style="color:var(--hb-ink);">{{ s.name }}</strong>
+                                </div>
+                                <span class="hb-tabular" style="font-weight:800;color:var(--hb-primary);white-space:nowrap;">{{ s.setmeal_count }} 单 · {{ ((s.proportion || 0) * 100).toFixed(1) }}%</span>
+                            </div>
+                            <div class="hot-bar">
+                                <div class="hot-fill" :style="{ width: Math.min(100, Math.round((s.proportion || 0) * 100)) + '%' }"></div>
+                            </div>
+                            <span style="font-size:12px;color:var(--hb-ink-muted);">{{ s.remark || '标准临床体检套餐' }}</span>
+                        </div>
+                    </div>
+                    <div v-else style="padding:40px 0;text-align:center;color:var(--hb-ink-muted);font-size:13px;">暂无热门套餐统计</div>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+<script>
+new Vue({
+    el: '#app',
+    data: {
+        reportData: {
+            reportDate: null, todayNewMember: 0, totalMember: 0, thisWeekNewMember: 0, thisMonthNewMember: 0,
+            todayOrderNumber: 0, todayVisitsNumber: 0, thisWeekOrderNumber: 0, thisWeekVisitsNumber: 0,
+            thisMonthOrderNumber: 0, thisMonthVisitsNumber: 0, hotSetmeal: []
+        },
+        chart: null
+    },
+    computed: {
+        totalHotOrders: function () {
+            return (this.reportData.hotSetmeal || []).reduce(function (s, i) { return s + Number(i.setmeal_count || 0); }, 0);
+        },
+        topSetmealShare: function () {
+            var first = (this.reportData.hotSetmeal || [])[0];
+            return first ? ((first.proportion || 0) * 100).toFixed(1) : '0.0';
+        },
+        topSetmealName: function () {
+            var first = (this.reportData.hotSetmeal || [])[0];
+            return first ? first.name : '暂无主力套餐';
+        }
+    },
+    created: function () {
+        axios.get('/report/getBusinessReportData').then((res) => {
+            if (res.data.flag) {
+                this.reportData = res.data.data || this.reportData;
+                this.$nextTick(this.renderChart);
+            } else {
+                this.$message.error(res.data.message);
+            }
+        });
+    },
+    methods: {
+        renderChart: function () {
+            var el = document.getElementById('bizSetmealChart');
+            if (!el || typeof echarts === 'undefined') return;
+            if (!this.chart) this.chart = echarts.init(el);
+            var list = this.reportData.hotSetmeal || [];
+            var pieData = list.map(function (s) { return { name: s.name, value: Number(s.setmeal_count || 0) }; });
+            this.chart.setOption({
+                color: ['#2b4acb', '#0d9488', '#5b45d8', '#d97706'],
+                tooltip: { trigger: 'item', backgroundColor: '#0a162c', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12 }, formatter: '{b}: {c} 单 ({d}%)' },
+                legend: { bottom: 0, left: 'center', icon: 'circle', itemWidth: 9, itemHeight: 9, textStyle: { color: '#435068', fontSize: 12 } },
+                series: [{
+                    type: 'pie', radius: ['54%', '76%'], center: ['50%', '43%'],
+                    itemStyle: { borderRadius: 8, borderColor: '#fff', borderWidth: 3 },
+                    label: { show: false },
+                    data: pieData.length ? pieData : [{ name: '暂无数据', value: 1 }]
+                }]
+            }, true);
+        },
+        exportExcel: function () { window.location.href = '/report/exportBusinessReport'; },
+        exportPDF: function () { window.location.href = '/report/exportBusinessReport4PDF'; }
+    }
+});
+</script>
+</body>
+</html>

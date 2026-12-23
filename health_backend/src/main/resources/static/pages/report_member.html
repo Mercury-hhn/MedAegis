@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+    <head>
+        <!-- 页面meta -->
+        <meta charset="utf-8">
+        <meta http-equiv="X-UA-Compatible" content="IE=edge">
+        <title>体检预约与报告管理系统</title>
+        <meta name="description" content="体检预约与报告管理系统">
+        <meta name="keywords" content="体检预约与报告管理系统">
+        <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+        <!-- 引入样式 -->
+        <link rel="stylesheet" href="../css/style.css">
+    <link rel="stylesheet" href="../css/admin-theme.css?v=20261223v5">
+    <link rel="stylesheet" href="../css/admin-embedded.css?v=20261223v5">
+        <script src="../plugins/echarts/echarts.js"></script>
+        <script>if(window.self!==window.top){document.documentElement.classList.add("in-iframe");}</script>
+</head>
+    <body class="hold-transition admin-page">
+        <div id="app">
+            <div class="content-header">
+                <h1>统计分析<small>会员数量</small></h1>
+                <el-breadcrumb separator-class="el-icon-arrow-right" class="breadcrumb">
+                    <el-breadcrumb-item :to="{ path: '/' }">首页</el-breadcrumb-item>
+                    <el-breadcrumb-item>统计分析</el-breadcrumb-item>
+                    <el-breadcrumb-item>会员数量</el-breadcrumb-item>
+                </el-breadcrumb>
+            </div>
+            <div class="app-container">
+                <div class="box">
+                    <!-- 为 ECharts 准备一个具备大小（宽高）的 DOM -->
+                    <div id="chart1" style="height:600px;"></div>
+                </div>
+            </div>
+        </div>
+    </body>
+    <!-- 引入组件库 -->
+    <script src="../js/vue.js"></script>
+    <script src="../js/axios-0.18.0.js"></script>
+    <script type="text/javascript">
+        // 基于准备好的dom，初始化echarts实例
+        var myChart1 = echarts.init(document.getElementById('chart1'));
+
+        // 使用刚指定的配置项和数据显示图表。
+        //myChart.setOption(option);
+
+        axios.get("/report/getMemberReport").then((res)=>{
+            myChart1.setOption(
+                                {
+                                    title: {
+                                        text: '会员数量'
+                                    },
+                                    tooltip: {},
+                                    legend: {
+                                        data:['会员数量']
+                                    },
+                                    xAxis: {
+                                        data: res.data.data.months//动态数据
+                                    },
+                                    yAxis: {
+                                        type:'value'
+                                    },
+                                    series: [{
+                                        name: '会员数量',
+                                        type: 'line',
+                                        data: res.data.data.memberCount
+                                    }]
+                                });
+        });
+    </script>
+</html>
+

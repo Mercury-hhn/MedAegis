@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge,chrome=1">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="description" content="体检预约与报告管理系统健康档案工作台">
+    <title>健康档案工作台</title>
+    <link rel="icon" href="../img/asset-favico.ico">
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+</head>
+<body class="wb-native-page">
+<div id="app" class="wb-system-main wb-assistant-shell">
+    <section class="wb-hero-grid">
+        <section class="wb-hero-panel">
+            <div class="wb-section-head">
+                <div>
+                    <span class="wb-kicker">健康档案</span>
+                    <h1 class="wb-panel-title">{{ member.name || '当前会员' }}的健康档案</h1>
+                    <p class="wb-panel-copy">档案页只做两件事：汇总当前会员的基础资料和报告记录，并把结构化入口收进同一个工作区。</p>
+                </div>
+                <span class="wb-count-chip">{{ archiveState }}</span>
+            </div>
+            <div class="wb-property-grid" style="margin-top: 18px;">
+                <article class="wb-property-row">
+                    <span>档案号</span>
+                    <strong>{{ member.fileNumber || '待生成' }}</strong>
+                </article>
+                <article class="wb-property-row">
+                    <span>管理师</span>
+                    <strong>{{ member.healthmanager || '暂未分配' }}</strong>
+                </article>
+                <article class="wb-property-row">
+                    <span>最近报告</span>
+                    <strong>{{ latestReportDateValue }}</strong>
+                </article>
+                <article class="wb-property-row">
+                    <span>风险等级</span>
+                    <strong>{{ latestRiskLevelValue }}</strong>
+                </article>
+            </div>
+            <div class="wb-card-actions" style="margin-top: 18px;">
+                <a class="wb-button" href="/pages/health_report_list.html">进入报告中心</a>
+                <a class="wb-button-secondary" href="/pages/member_detail.html">维护个人资料</a>
+            </div>
+        </section>
+
+        <section class="wb-side-panel">
+            <article class="wb-data-card">
+                <span class="wb-stat-label">结构化资料</span>
+                <strong>{{ archiveMetricCount }}</strong>
+                <p>已汇总基础资料、身体指标、家庭成员和报告摘要。</p>
+            </article>
+            <article class="wb-data-card">
+                <span class="wb-stat-label">已出具报告</span>
+                <strong>{{ reportCountValue }}</strong>
+                <p>异常 {{ latestAbnormalCountValue }} / {{ latestIndicatorCountValue }}</p>
+            </article>
+            <article class="wb-data-card">
+                <span class="wb-stat-label">已到诊记录</span>
+                <strong>{{ checkedOrders.length }}</strong>
+                <p>用于回看历史体检和报告来源。</p>
+            </article>
+            <article class="wb-data-card">
+                <span class="wb-stat-label">家庭成员</span>
+                <strong>{{ families.length }}</strong>
+                <p>已纳入当前账号管理的家属数量。</p>
+            </article>
+        </section>
+    </section>
+
+    <section class="wb-panel">
+        <div class="wb-section-head">
+            <div>
+                <span class="wb-kicker">档案分区</span>
+                <h2 class="wb-panel-title">档案结构入口</h2>
+                <p class="wb-panel-copy">不再用一排旧图标堆入口，直接按档案结构展开。</p>
+            </div>
+        </div>
+        <div class="wb-link-grid">
+            <article class="wb-link-card">
+                <span class="wb-card-kicker">基础资料</span>
+                <h3>基本信息</h3>
+                <p>姓名、性别、生日、联系方式、身份证和档案号。</p>
+                <a class="wb-link-action" href="/pages/health-recordDetail.html?section=base">查看基础资料</a>
+            </article>
+            <article class="wb-link-card">
+                <span class="wb-card-kicker">身体数据</span>
+                <h3>身体指标</h3>
+                <p>身高、体重、BMI、年龄和血型等当前账号资料。</p>
+                <a class="wb-link-action" href="/pages/health-recordDetail.html?section=physical">查看身体指标</a>
+            </article>
+            <article class="wb-link-card">
+                <span class="wb-card-kicker">家庭结构</span>
+                <h3>家属与家庭信息</h3>
+                <p>当前已维护的家属、关系和报告联动状态。</p>
+                <a class="wb-link-action" href="/pages/health-recordDetail.html?section=family">查看家庭信息</a>
+            </article>
+            <article class="wb-link-card">
+                <span class="wb-card-kicker">历史记录</span>
+                <h3>病例与报告摘要</h3>
+                <p>已出具报告、异常摘要和已到诊记录汇总。</p>
+                <a class="wb-link-action" href="/pages/health-recordDetail.html?section=history">查看历史摘要</a>
+            </article>
+        </div>
+    </section>
+
+    <section class="wb-list-split">
+        <section class="wb-list-card">
+            <div class="wb-section-head">
+                <div>
+                    <span class="wb-kicker">最近报告</span>
+                    <h2 class="wb-panel-title">最近报告</h2>
+                    <p class="wb-panel-copy">优先呈现最新报告，不让档案页退化成静态说明页。</p>
+                </div>
+                <a class="wb-inline-link" href="/pages/health_report_list.html">全部报告</a>
+            </div>
+            <div class="wb-report-list" v-if="recentReports.length">
+                <article class="wb-report-item-shell" v-for="report in recentReports" :key="report.id">
+                    <span class="wb-card-kicker">{{ formatDate(report.reportDate) }} ｜ {{ report.reportStatus || '未发布' }}</span>
+                    <h3>{{ report.riskLevel || '未分级报告' }}</h3>
+                    <p>{{ report.overallSummary || report.abnormalSummary || '进入详情页查看完整报告摘要。' }}</p>
+                    <div class="wb-report-meta-grid">
+                        <span>异常 {{ report.abnormalCount || 0 }}</span>
+                        <span>指标 {{ report.indicatorCount || 0 }}</span>
+                        <span>{{ report.institutionName || '未设置机构' }}</span>
+                    </div>
+                    <div class="wb-card-actions" style="margin-top: 14px;">
+                        <a class="wb-button-secondary" :href="'/pages/health_report_detail.html?reportId=' + report.id">报告详情</a>
+                        <a class="wb-button-secondary" :href="'/pages/health_report_trend.html?patientIdCard=' + (member.idCard || '')">趋势分析</a>
+                    </div>
+                </article>
+            </div>
+            <div class="wb-empty-note" v-else>当前账号暂无已发布报告。</div>
+        </section>
+
+        <section class="wb-list-card">
+            <div class="wb-section-head">
+                <div>
+                    <span class="wb-kicker">既往到检</span>
+                    <h2 class="wb-panel-title">已到诊记录</h2>
+                    <p class="wb-panel-copy">把已经完成的体检记录保留在档案页，便于回看来源套餐和体检日期。</p>
+                </div>
+                <a class="wb-inline-link" href="/pages/checkrecord_list.html">全部记录</a>
+            </div>
+            <div class="wb-record-list" v-if="checkedOrders.length">
+                <article class="wb-record-item" v-for="item in checkedOrders.slice(0, 4)" :key="item.orderId || item.id">
+                    <span class="wb-card-kicker">{{ formatDate(item.orderDate) }}</span>
+                    <h3>{{ item.setmealName || '体检记录' }}</h3>
+                    <p>{{ item.setmealRemark || '可从记录页查看套餐和报告联动信息。' }}</p>
+                    <div class="wb-record-meta">
+                        <span>{{ item.orderStatus || '已到诊' }}</span>
+                        <span>{{ item.setmealPrice ? ('￥' + item.setmealPrice) : '价格待补充' }}</span>
+                    </div>
+                    <div class="wb-card-actions" style="margin-top: 14px;">
+                        <a class="wb-button-secondary" :href="'/pages/member_order_detail.html?id=' + item.setmealId + '&orderId=' + item.orderId + '&setmealImg=' + (item.setmealImg || 'nopicture.jpg')">查看详情</a>
+                    </div>
+                </article>
+            </div>
+            <div class="wb-empty-note" v-else>当前账号暂无已到诊记录。</div>
+        </section>
+    </section>
+</div>
+<script>
+new Vue({
+    el: '#app',
+    data: {
+        member: {},
+        stats: {},
+        reports: [],
+        checkedOrders: [],
+        families: []
+    },
+    computed: {
+        recentReports: function () {
+            return (this.reports || []).slice(0, 4);
+        },
+        latestReport: function () {
+            return this.recentReports.length ? this.recentReports[0] : null;
+        },
+        reportCountValue: function () {
+            return this.reports.length || this.stats.reportCount || 0;
+        },
+        latestReportDateValue: function () {
+            if (this.latestReport && this.latestReport.reportDate) {
+                return this.formatDate(this.latestReport.reportDate);
+            }
+            return this.stats.latestReportDate || '暂无';
+        },
+        latestRiskLevelValue: function () {
+            if (this.latestReport) {
+                return this.latestReport.riskLevel || '未分级';
+            }
+            return this.stats.latestRiskLevel || '未分级';
+        },
+        latestAbnormalCountValue: function () {
+            if (this.latestReport) {
+                return this.latestReport.abnormalCount || 0;
+            }
+            return this.stats.latestAbnormalCount || 0;
+        },
+        latestIndicatorCountValue: function () {
+            if (this.latestReport) {
+                return this.latestReport.indicatorCount || 0;
+            }
+            return this.stats.latestIndicatorCount || 0;
+        },
+        archiveState: function () {
+            if (this.reportCountValue > 0) {
+                return '已形成档案';
+            }
+            return '资料整理中';
+        },
+        archiveMetricCount: function () {
+            var count = 0;
+            if (this.member.fileNumber) count++;
+            if (this.member.idCard) count++;
+            if (this.member.heightCm) count++;
+            if (this.member.weightKg) count++;
+            if (this.member.bloodType) count++;
+            if (this.families.length) count++;
+            if (this.reportCountValue > 0) count++;
+            return count;
+        }
+    },
+    methods: {
+        loadMember: function () {
+            axios.post('/member/playBackMemberMessage').then((res) => {
+                this.member = res.data || {};
+            });
+        },
+        loadStats: function () {
+            axios.post('/member/reportStats').then((res) => {
+                if (res.data && res.data.flag) {
+                    this.stats = res.data.data || {};
+                }
+            });
+        },
+        loadReports: function () {
+            axios.post('/health_report/myList').then((res) => {
+                if (res.data && res.data.flag) {
+                    this.reports = (res.data.data || []).filter(function (item) {
+                        return isPublishedReportStatus(item.reportStatus);
+                    });
+                }
+            });
+        },
+        loadCheckedOrders: function () {
+            axios.post('/order/findCheckedOrderAndSetMeal').then((res) => {
+                if (res.data && res.data.flag) {
+                    this.checkedOrders = res.data.data || [];
+                }
+            });
+        },
+        loadFamilies: function () {
+            axios.post('/member_family/myList').then((res) => {
+                if (res.data && res.data.flag) {
+                    this.families = res.data.data || [];
+                }
+            });
+        },
+        formatDate: function (value) {
+            return formatLocalDate(value);
+        }
+    },
+    mounted: function () {
+        this.loadMember();
+        this.loadStats();
+        this.loadReports();
+        this.loadCheckedOrders();
+        this.loadFamilies();
+    }
+});
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>
+
+
+
+
+

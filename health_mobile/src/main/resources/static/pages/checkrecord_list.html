@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <meta name="description" content="报告查询">
+    <link rel="icon" href="../img/asset-favico.ico">
+    <title>报告查询</title>
+    <link rel="stylesheet" href="../plugins/elementui/index.css"/>
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <script src="../plugins/jquery/dist/jquery.min.js"></script>
+    <script src="../plugins/healthmobile.js"></script>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+    <script src="../plugins/elementui/index.js"></script>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+</head>
+<body>
+<div id="app" class="app">
+    <div class="contentBox">
+        <section class="list-column1">
+            <div class="panel-eyebrow">检查记录</div>
+            <h2 class="panel-title">已就诊记录</h2>
+            <p class="panel-subtitle">查看已完成的体检记录，并进入对应套餐详情和报告页面。</p>
+            <ul class="list" v-if="orderAndSetmealList.length">
+                <li class="list-item" v-for="order in orderAndSetmealList" :key="order.orderId">
+                    <a class="link-page" :href="'member_order_detail.html?id=' + order.setmealId + '&orderId=' + order.orderId + '&setmealImg=' + order.setmealImg">
+                        <img class="img-object" :src="coverOf(order.setmealImg)" alt="套餐图片">
+                        <div class="item-body">
+                            <h4 class="ellipsis item-title">{{ order.setmealName }}</h4>
+                            <p class="ellipsis-more item-desc">{{ order.setmealRemark }}</p>
+                            <p>就诊日期：{{ order.orderDate }}</p>
+                            <p>处理状态：{{ order.orderStatus }}</p>
+                        </div>
+                    </a>
+                </li>
+            </ul>
+            <div class="system-note" v-else>当前账号暂无已就诊记录。</div>
+        </section>
+    </div>
+</div>
+<script>
+new Vue({
+    el: '#app',
+    data: {
+        orderAndSetmealList: []
+    },
+    methods: {
+        coverOf: function (img) {
+            return '/images/' + (img ? img : 'nopicture.jpg');
+        }
+    },
+    mounted: function () {
+        var vm = this;
+        axios.post('/order/findCheckedOrderAndSetMeal').then(function (response) {
+            if (response.data.flag) {
+                vm.orderAndSetmealList = response.data.data || [];
+            } else {
+                vm.$message.error(response.data.message || '查询失败');
+            }
+        });
+    }
+});
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>
+
+
+

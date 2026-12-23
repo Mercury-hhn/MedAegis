@@ -1,0 +1,462 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0">
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232b4acb'/%3E%3Cpath d='M16 8v16M8 16h16' stroke='%23fff' stroke-width='3.2' stroke-linecap='round'/%3E%3C/svg%3E">
+    <title>报告详情 - 智康健康</title>
+    <script src="../plugins/vue/vue.js"></script>
+    <script src="../plugins/vue/axios-0.18.0.js"></script>
+    <script src="../plugins/healthmobile.js"></script>
+    <link rel="stylesheet" href="../css/mobile-rebuild.css?v=20261223v5"/>
+    <link rel="stylesheet" href="../css/member-workbench.css?v=20261223v5"/>
+    <style>
+        body.wb-native-page {
+            background:
+                radial-gradient(ellipse 95% 32% at 50% 0%, rgba(43, 74, 203, 0.085) 0%, transparent 72%),
+                linear-gradient(180deg, #ecf0f8 0%, #f4f6fb 55%, #eef2f8 100%);
+        }
+
+        /* PLANE 1 & 2: Obsidian Clinical Hero + Overlapping Frosted Action Dock */
+        .rd-hero-cluster { display: grid; gap: 0; }
+        .rd-hero {
+            position: relative;
+            overflow: hidden;
+            padding: 20px 18px 40px;
+            border-radius: 24px;
+            background-color: #0a162c;
+            background-image:
+                linear-gradient(128deg, rgba(10, 22, 44, 0.94) 0%, rgba(16, 40, 82, 0.82) 56%, rgba(11, 86, 102, 0.7) 100%),
+                url('../img/v5/mobile_hero_texture.jpg');
+            background-size: cover;
+            background-position: right center;
+            color: #ffffff;
+            box-shadow:
+                inset 0 1px 0 rgba(255, 255, 255, 0.22),
+                0 22px 44px -18px rgba(10, 22, 44, 0.56);
+            display: grid;
+            gap: 14px;
+        }
+        .rd-hero-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .rd-hero-copy { min-width: 0; flex: 1; }
+        .rd-risk-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 23px;
+            padding: 0 10px;
+            border-radius: 999px;
+            background: rgba(255, 255, 255, 0.13);
+            backdrop-filter: blur(10px);
+            box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.18);
+            font-size: 11px;
+            font-weight: 700;
+            color: #99f6e4;
+            margin-bottom: 7px;
+        }
+        .rd-risk-pill.is-warn { color: #fde68a; background: rgba(251, 191, 36, 0.18); }
+        .rd-risk-pill.is-high { color: #fda4af; background: rgba(244, 63, 94, 0.22); }
+        .rd-hero h1 {
+            margin: 0;
+            font-size: clamp(19px, 2.2vw, 23px);
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #ffffff;
+            word-break: break-all;
+        }
+        .rd-hero p {
+            margin: 5px 0 0;
+            font-size: 12.5px;
+            color: rgba(226, 232, 240, 0.84);
+        }
+        .rd-ring-box {
+            width: 82px;
+            height: 82px;
+            position: relative;
+            flex-shrink: 0;
+            display: grid;
+            place-items: center;
+        }
+        .rd-ring-box svg {
+            width: 82px;
+            height: 82px;
+            transform: rotate(-90deg);
+            filter: drop-shadow(0 4px 12px rgba(52, 211, 153, 0.34));
+        }
+        .rd-ring-label { position: absolute; text-align: center; line-height: 1.1; }
+        .rd-ring-label strong { display: block; font-size: 16px; font-weight: 800; color: #ffffff; font-variant-numeric: tabular-nums; }
+        .rd-ring-label span { display: block; font-size: 9.5px; color: rgba(226, 232, 240, 0.8); margin-top: 2px; }
+
+        .rd-hero-stats {
+            display: grid;
+            grid-template-columns: repeat(3, minmax(0, 1fr));
+            gap: 8px;
+        }
+        .rd-stat-pod {
+            border-radius: 13px;
+            padding: 9px 11px;
+            background: linear-gradient(160deg, rgba(255, 255, 255, 0.13) 0%, rgba(255, 255, 255, 0.05) 100%);
+            backdrop-filter: blur(12px);
+            box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 0 0 1px rgba(255, 255, 255, 0.11);
+            text-align: center;
+        }
+        .rd-stat-pod strong { display: block; font-size: 19px; font-weight: 800; color: #ffffff; font-variant-numeric: tabular-nums; line-height: 1.15; }
+        .rd-stat-pod span { display: block; font-size: 11px; color: rgba(226, 232, 240, 0.78); margin-top: 2px; }
+
+        /* Overlapping Frosted-Glass Quick Action Dock (-24px) */
+        .rd-dock {
+            position: relative;
+            z-index: 4;
+            margin: -24px 10px 0;
+            background: rgba(255, 255, 255, 0.92);
+            backdrop-filter: blur(22px);
+            -webkit-backdrop-filter: blur(22px);
+            border-radius: 18px;
+            padding: 10px;
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(12, 21, 39, 0.06),
+                0 4px 10px -2px rgba(12, 21, 39, 0.06),
+                0 18px 34px -14px rgba(12, 21, 39, 0.16);
+            display: grid;
+            grid-template-columns: 1.25fr 1fr 1fr;
+            gap: 8px;
+        }
+        .rd-dock-btn {
+            height: 38px;
+            border-radius: 12px;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            font-size: 12.5px;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            transition: transform 140ms ease;
+            white-space: nowrap;
+        }
+        .rd-dock-btn:active { transform: scale(0.97); }
+        .rd-dock-btn.is-primary {
+            background: linear-gradient(135deg, #2b4acb 0%, #1d3699 100%);
+            color: #ffffff !important;
+            box-shadow: 0 6px 14px -5px rgba(43, 74, 203, 0.55);
+        }
+        .rd-dock-btn.is-soft {
+            background: linear-gradient(180deg, #f6f8fd 0%, #edf1f9 100%);
+            color: var(--hb-ink);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(12, 21, 39, 0.06);
+        }
+
+        /* PLANE 3: Elevated Porcelain Clinical Panels */
+        .rd-panel {
+            background: linear-gradient(180deg, #ffffff 0%, #fcfdff 100%);
+            border-radius: 20px;
+            padding: 16px 18px;
+            box-shadow:
+                inset 0 1px 0 #ffffff,
+                0 0 0 1px rgba(12, 21, 39, 0.055),
+                0 3px 8px -2px rgba(12, 21, 39, 0.045),
+                0 16px 32px -16px rgba(12, 21, 39, 0.11);
+            display: grid;
+            gap: 12px;
+        }
+        .rd-panel.sheen-blue {
+            background: radial-gradient(circle at 100% 0%, rgba(43, 74, 203, 0.07) 0%, transparent 52%), linear-gradient(180deg, #ffffff 0%, #fbfcff 100%);
+        }
+        .rd-abnormal-banner {
+            padding: 10px 12px;
+            border-radius: 12px;
+            background: linear-gradient(180deg, #fff5f7 0%, #ffeef1 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(190, 18, 60, 0.14);
+            font-size: 12.5px;
+            color: #9f1239;
+            line-height: 1.55;
+        }
+        .rd-filter-seg {
+            display: inline-flex;
+            padding: 3px;
+            border-radius: 10px;
+            background: #eef1f7;
+            box-shadow: inset 0 1px 2px rgba(12, 21, 39, 0.06);
+            gap: 2px;
+        }
+        .rd-filter-seg button {
+            height: 26px;
+            padding: 0 10px;
+            border: none;
+            border-radius: 7px;
+            background: transparent;
+            color: var(--hb-ink-secondary);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+        }
+        .rd-filter-seg button.is-active {
+            background: #ffffff;
+            color: var(--hb-primary);
+            box-shadow: 0 2px 6px rgba(12, 21, 39, 0.1);
+        }
+
+        /* Satin-Beveled Apple Health Reference Range Cards */
+        .rd-ind-card {
+            position: relative;
+            padding: 13px 15px;
+            border-radius: 15px;
+            background: linear-gradient(180deg, #f8faff 0%, #f3f6fc 100%);
+            box-shadow: inset 0 1px 0 #ffffff, 0 0 0 1px rgba(12, 21, 39, 0.055);
+            display: grid;
+            gap: 8px;
+        }
+        .rd-ind-card.is-bad {
+            background: radial-gradient(circle at 100% 0%, rgba(190, 18, 60, 0.085) 0%, transparent 55%), linear-gradient(180deg, #fff8f9 0%, #fff1f4 100%);
+            box-shadow: inset 3px 0 0 #be123c, inset 0 1px 0 #ffffff, 0 0 0 1px rgba(190, 18, 60, 0.16);
+        }
+        .rd-ind-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .rd-ind-val {
+            font-size: 17px;
+            font-weight: 800;
+            font-variant-numeric: tabular-nums;
+            text-align: right;
+            white-space: nowrap;
+        }
+        .rd-range-track {
+            position: relative;
+            height: 7px;
+            border-radius: 999px;
+            background: #e1e7f2;
+            box-shadow: inset 0 1px 2px rgba(12, 21, 39, 0.08);
+            margin-top: 2px;
+        }
+        .rd-range-safe {
+            position: absolute;
+            left: 20%;
+            width: 60%;
+            top: 0;
+            bottom: 0;
+            border-radius: 999px;
+            background: linear-gradient(90deg, rgba(13, 148, 136, 0.34), rgba(16, 185, 129, 0.34));
+        }
+        .rd-range-dot {
+            position: absolute;
+            top: 50%;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            transform: translate(-50%, -50%);
+            border: 2px solid #ffffff;
+            box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.18), 0 2px 5px rgba(12, 21, 39, 0.25);
+        }
+        .rd-range-dot.is-bad {
+            box-shadow: 0 0 0 3px rgba(190, 18, 60, 0.22), 0 2px 5px rgba(190, 18, 60, 0.3);
+        }
+        .rd-range-meta {
+            display: flex;
+            justify-content: space-between;
+            font-size: 11px;
+            color: var(--hb-ink-muted);
+            font-variant-numeric: tabular-nums;
+        }
+    </style>
+</head>
+<body class="wb-native-page">
+<div id="app" class="wb-system-main">
+    <div class="rd-hero-cluster" v-if="report">
+        <section class="rd-hero">
+            <div class="rd-hero-top">
+                <div class="rd-hero-copy">
+                    <span class="rd-risk-pill" :class="riskClass(report.riskLevel)">{{ report.riskLevel || '临床已发布' }}</span>
+                    <h1>{{ report.reportNo || ('报告 #' + reportId) }}</h1>
+                    <p>{{ report.institutionName || '体检中心' }} · {{ formatDate(report.reportDate) }}</p>
+                </div>
+                <div class="rd-ring-box" aria-label="指标达标率">
+                    <svg viewBox="0 0 88 88">
+                        <defs>
+                            <linearGradient id="rdRingGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+                                <stop offset="0%" stop-color="#34d399"/>
+                                <stop offset="100%" stop-color="#2dd4bf"/>
+                            </linearGradient>
+                        </defs>
+                        <circle cx="44" cy="44" r="35" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="7"></circle>
+                        <circle cx="44" cy="44" r="35" fill="none" stroke="url(#rdRingGrad)" stroke-width="7" stroke-linecap="round"
+                                stroke-dasharray="219.9" :stroke-dashoffset="normalRingOffset"></circle>
+                    </svg>
+                    <div class="rd-ring-label">
+                        <strong>{{ normalRate }}%</strong>
+                        <span>正常率</span>
+                    </div>
+                </div>
+            </div>
+            <div class="rd-hero-stats">
+                <div class="rd-stat-pod"><strong :style="{ color: (report.abnormalCount || 0) > 0 ? '#fda4af' : '#5eead4' }">{{ report.abnormalCount || 0 }}</strong><span>异常指标</span></div>
+                <div class="rd-stat-pod"><strong>{{ report.indicatorCount || items.length }}</strong><span>检测项总数</span></div>
+                <div class="rd-stat-pod"><strong style="color:#93c5fd;">{{ compareSummary.improveCount || 0 }}</strong><span>较上期改善</span></div>
+            </div>
+        </section>
+
+        <!-- Plane 2: Physically Overlapping Frosted-Glass Clinical Action Dock -->
+        <nav class="rd-dock" aria-label="报告快捷操作">
+            <a class="rd-dock-btn is-primary" href="/pages/ai_assistant.html">
+                <img src="../img/v5/ai_health_orb.jpg" alt="" style="width:18px;height:18px;border-radius:6px;object-fit:cover;">
+                <span>AI 深度解读</span>
+            </a>
+            <button class="rd-dock-btn is-soft" type="button" @click="openTrend">指标趋势</button>
+            <button class="rd-dock-btn is-soft" type="button" @click="openPdf">PDF 报告</button>
+        </nav>
+    </div>
+
+    <section class="wb-panel" v-if="notice.text" :class="notice.type === 'error' ? 'wb-feedback-shell is-error' : 'wb-feedback-shell is-success'" role="alert" style="padding:12px 16px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;">
+            <span style="font-size:13px;">{{ notice.text }}</span>
+            <button class="wb-button-secondary" style="min-height:30px;padding:0 10px;font-size:12px;" type="button" @click="clearNotice">关闭</button>
+        </div>
+    </section>
+
+    <section class="rd-panel sheen-blue" v-if="report">
+        <div class="wb-section-head" style="margin-bottom:0;">
+            <h2 class="wb-panel-title">临床总评与健康建议</h2>
+            <button class="wb-inline-link" style="background:none;border:none;cursor:pointer;" type="button" @click="openConsult">咨询健康师</button>
+        </div>
+        <p style="margin:0;font-size:14px;line-height:1.68;color:var(--hb-ink);">{{ report.overallSummary || '暂无总评结论。' }}</p>
+        <div class="rd-abnormal-banner" v-if="report.abnormalSummary">
+            <strong>异常重点摘要：</strong>{{ report.abnormalSummary }}
+        </div>
+    </section>
+
+    <section class="rd-panel">
+        <div class="wb-section-head" style="margin-bottom:0;flex-wrap:wrap;gap:8px;">
+            <div>
+                <h2 class="wb-panel-title">检测指标参考区间</h2>
+                <p class="wb-panel-copy">红点表示超出临床参考范围，绿点表示处于理想区间</p>
+            </div>
+            <div class="rd-filter-seg" role="group" aria-label="指标筛选">
+                <button type="button" :class="{ 'is-active': itemFilter === 'ALL' }" @click="itemFilter = 'ALL'">全部 {{ items.length }}</button>
+                <button type="button" :class="{ 'is-active': itemFilter === 'BAD' }" @click="itemFilter = 'BAD'">异常 {{ abnormalItemCount }}</button>
+            </div>
+        </div>
+        <div style="display:grid;gap:10px;" v-if="filteredItems.length">
+            <div class="rd-ind-card" :class="{ 'is-bad': isBad(item) }" v-for="item in filteredItems" :key="item.id">
+                <div class="rd-ind-head">
+                    <div style="display:flex;align-items:center;gap:7px;min-width:0;">
+                        <strong style="font-size:14px;color:var(--hb-ink);">{{ item.indicatorName || item.indicatorCode || '-' }}</strong>
+                        <span class="status-pill" style="height:20px;font-size:11px;padding:0 7px;flex-shrink:0;" :class="isBad(item) ? 'rejected' : 'approved'">{{ isBad(item) ? '异常' : '正常' }}</span>
+                    </div>
+                    <div class="rd-ind-val" :style="{ color: isBad(item) ? 'var(--hb-danger)' : 'var(--hb-ink)' }">
+                        {{ formatValue(item.valueNum, item.valueText) }} <small style="font-size:11.5px;font-weight:500;color:var(--hb-ink-muted);">{{ item.unit || '' }}</small>
+                    </div>
+                </div>
+                <div class="rd-range-track" v-if="hasRange(item)">
+                    <div class="rd-range-safe"></div>
+                    <div class="rd-range-dot" :class="{ 'is-bad': isBad(item) }" :style="{ left: dotPosition(item) + '%', background: isBad(item) ? '#be123c' : '#0d9488' }"></div>
+                </div>
+                <div class="rd-range-meta">
+                    <span>参考区间 {{ formatRef(item.refMin, item.refMax) }}</span>
+                    <span :style="{ color: isBad(item) ? '#be123c' : '#0d7a5f', fontWeight: 600 }">{{ isBad(item) ? '超出参考范围' : '处于理想区间' }}</span>
+                </div>
+            </div>
+        </div>
+        <div class="wb-empty-note" v-else>{{ itemFilter === 'BAD' ? '本次检测暂无异常指标' : '暂无指标明细' }}</div>
+    </section>
+
+    <details class="wb-collapsible-panel" v-if="compareItems.length">
+        <summary>历史报告对比（改善 {{ compareSummary.improveCount || 0 }} / 恶化 {{ compareSummary.worsenCount || 0 }}）</summary>
+        <div style="display:grid;gap:8px;">
+            <div class="rd-ind-card" v-for="(item, idx) in compareItems.slice(0, 8)" :key="'cmp-' + idx">
+                <div class="rd-ind-head">
+                    <div>
+                        <strong style="font-size:13.5px;">{{ item.indicatorName || item.indicatorCode }}</strong>
+                        <div style="font-size:12px;color:var(--hb-ink-muted);margin-top:2px;">{{ item.baseValue }} → {{ item.currentValue }} {{ item.unit || '' }}</div>
+                    </div>
+                    <span class="status-pill" :class="trendClass(item.trend)">{{ item.trend }}</span>
+                </div>
+            </div>
+        </div>
+    </details>
+
+    <details class="wb-collapsible-panel">
+        <summary>健康师解读与留言（{{ replies.length }} 条）</summary>
+        <div style="display:grid;gap:10px;">
+            <div style="padding:12px;border-radius:12px;background:var(--hb-surface-subtle);font-size:13.5px;line-height:1.65;white-space:pre-wrap;">{{ interpretationText }}</div>
+            <div class="reply-card" v-for="reply in replies" :key="reply.id">
+                <strong style="font-size:13.5px;">{{ reply.senderName || '-' }}</strong>
+                <span style="font-size:11.5px;color:var(--hb-ink-muted);margin-left:8px;">{{ formatDateTime(reply.createdTime) }}</span>
+                <p style="margin:6px 0 0;font-size:13.5px;white-space:pre-wrap;">{{ reply.content }}</p>
+            </div>
+            <textarea v-model="replyContent" rows="3" placeholder="输入想咨询的问题" style="width:100%;padding:10px;border-radius:10px;border:1px solid var(--hb-border);"></textarea>
+            <div class="wb-card-actions" style="margin-top:0;">
+                <button class="wb-button" style="min-height:36px;font-size:13px;" type="button" @click="sendReply" :disabled="submittingReply || !replyContent">发送留言</button>
+                <button class="wb-button-secondary" style="min-height:36px;font-size:13px;" type="button" @click="shareReport">复制分享</button>
+            </div>
+        </div>
+    </details>
+</div>
+<script>
+new Vue({
+    el: '#app',
+    data: {reportId: getUrlParam('reportId'), report: null, items: [], itemFilter: 'ALL', compareData: null, recheckData: null, accessLogs: [], interpretation: null, replies: [], replyContent: '', submittingReply: false, shareInfo: {}, notice: {type: '', text: ''}},
+    computed: {
+        compareSummary: function () { return this.compareData && this.compareData.summary ? this.compareData.summary : {}; },
+        compareItems: function () { return this.compareData && this.compareData.items ? this.compareData.items : []; },
+        interpretationText: function () { return this.interpretation && this.interpretation.content ? this.interpretation.content : '暂无健康师解读，可在下方留言提问。'; },
+        abnormalItemCount: function () { return this.items.filter(this.isBad).length; },
+        filteredItems: function () { return this.itemFilter === 'BAD' ? this.items.filter(this.isBad) : this.items; },
+        normalRate: function () {
+            var total = (this.report && Number(this.report.indicatorCount)) || this.items.length;
+            var bad = (this.report && Number(this.report.abnormalCount)) || this.abnormalItemCount;
+            if (!total) return 100;
+            return Math.max(0, Math.min(100, Math.round(((total - bad) / total) * 100)));
+        },
+        normalRingOffset: function () {
+            return (219.9 * (1 - this.normalRate / 100)).toFixed(1);
+        }
+    },
+    methods: {
+        riskClass: function (lvl) {
+            var s = String(lvl || '');
+            if (s.indexOf('高') >= 0 || s === 'HIGH') return 'is-high';
+            if (s.indexOf('中') >= 0 || s === 'MEDIUM') return 'is-warn';
+            return '';
+        },
+        isBad: function (item) { return item && (item.isAbnormal === 1 || item.isAbnormal === '1'); },
+        hasRange: function (item) { return item && item.valueNum != null && item.refMin != null && item.refMax != null && Number(item.refMax) > Number(item.refMin); },
+        dotPosition: function (item) {
+            var v = Number(item.valueNum), min = Number(item.refMin), max = Number(item.refMax);
+            var ratio = (v - min) / (max - min);
+            var pct = 20 + ratio * 60;
+            return Math.max(6, Math.min(94, Math.round(pct)));
+        },
+        setNotice: function (t, m) { this.notice.type = t; this.notice.text = m; },
+        clearNotice: function () { this.notice.type = ''; this.notice.text = ''; },
+        loadDetail: function () { axios.post('/health_report/detail', null, {params: {reportId: this.reportId}}).then((res) => { if (res.data && res.data.flag) this.report = res.data.data || null; }); },
+        loadItems: function () { axios.post('/health_report/items', null, {params: {reportId: this.reportId}}).then((res) => { if (res.data && res.data.flag) this.items = res.data.data || []; }); },
+        loadCompare: function () { axios.post('/health_report/compare', null, {params: {reportId: this.reportId}}).then((res) => { if (res.data && res.data.flag) this.compareData = res.data.data || null; }); },
+        loadInterpretation: function () { axios.post('/report_interpretation/detail', null, {params: {reportId: this.reportId}}).then((res) => { if (res.data && res.data.flag) { var d = res.data.data || {}; this.interpretation = d.interpretation || null; this.replies = d.replies || []; } }); },
+        sendReply: function () { if (!this.replyContent) return; this.submittingReply = true; axios.post('/report_interpretation/reply', {reportId: this.reportId, content: this.replyContent}).then((res) => { if (res.data && res.data.flag) { this.replyContent = ''; this.loadInterpretation(); this.setNotice('success', '留言已发送'); } }).finally(() => { this.submittingReply = false; }); },
+        shareReport: function () { axios.post('/health_report/share', null, {params: {reportId: this.reportId}}).then((res) => { if (res.data && res.data.flag) { this.shareInfo = res.data.data || {}; if (navigator.clipboard && this.shareInfo.shareText) navigator.clipboard.writeText(this.shareInfo.shareText + ' ' + (this.shareInfo.shareUrl || '')); this.setNotice('success', '分享信息已复制'); } }); },
+        trendClass: function (t) { return t === '改善' ? 'approved' : t === '恶化' ? 'rejected' : 'pending'; },
+        formatDate: function (v) { return formatLocalDate(v); },
+        formatDateTime: function (v) { return formatLocalDateTime(v); },
+        formatRef: function (min, max) { return (min == null ? '-' : min) + ' ~ ' + (max == null ? '-' : max); },
+        formatValue: function (n, t) { return (n !== null && n !== undefined && String(n) !== 'NaN') ? n : (t || '-'); },
+        openPdf: function () { if (this.reportId) window.open('/health_report/pdf?reportId=' + this.reportId, '_blank'); },
+        openTrend: function () { window.location.href = '/pages/health_report_trend.html?reportId=' + encodeURIComponent(this.reportId || ''); },
+        openConsult: function () { window.location.href = '/pages/consult_center.html'; }
+    },
+    mounted: function () { this.loadDetail(); this.loadItems(); this.loadCompare(); this.loadInterpretation(); }
+});
+</script>
+<script src="../js/member-workbench.js?v=20261223v5"></script>
+</body>
+</html>

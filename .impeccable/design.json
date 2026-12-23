@@ -1,0 +1,124 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-23T12:30:00+08:00",
+  "title": "Design System: Health Boot Flagship Design System v5",
+  "extensions": {
+    "colorMeta": {
+      "cobalt-indigo": {
+        "role": "primary",
+        "displayName": "Deep Cobalt Indigo",
+        "canonical": "#2b4acb",
+        "tonalRamp": ["#0c1b36", "#1a2f8a", "#213ba8", "#2b4acb", "#4c6ef5", "#8da4fa", "#c7d2fe", "#eef2ff"]
+      },
+      "canvas-alabaster": {
+        "role": "neutral",
+        "displayName": "Cool Porcelain Alabaster",
+        "canonical": "#f3f5fa",
+        "tonalRamp": ["#0c1527", "#1e293b", "#435068", "#647188", "#94a3b8", "#cdd5e3", "#e5e9f2", "#f3f5fa"]
+      },
+      "semantic-warning": {
+        "role": "warning",
+        "displayName": "Clinical Amber",
+        "canonical": "#b45309",
+        "tonalRamp": ["#451a03", "#78350f", "#92400e", "#b45309", "#d97706", "#f59e0b", "#f8dc9e", "#fef6e7"]
+      },
+      "semantic-danger": {
+        "role": "danger",
+        "displayName": "Clinical Crimson Rose",
+        "canonical": "#be123c",
+        "tonalRamp": ["#4c0519", "#881337", "#9f1239", "#be123c", "#e11d48", "#fb7185", "#fbcad5", "#fff0f3"]
+      }
+    },
+    "typographyMeta": {
+      "page-title": { "displayName": "Page Title", "purpose": "Primary screen heading (1.5rem, 800 weight)." },
+      "section-title": { "displayName": "Section Title", "purpose": "Section heading (1.0625rem, 800 weight)." },
+      "card-title": { "displayName": "Card Title", "purpose": "Card heading (1rem, 700 weight)." },
+      "body": { "displayName": "Body", "purpose": "Clinical copy and AI answers (0.9375rem)." },
+      "body-sm": { "displayName": "Body SM", "purpose": "Table cells and controls (0.875rem)." },
+      "label": { "displayName": "Label", "purpose": "Form labels and badges (0.8125rem, 600 weight)." },
+      "caption": { "displayName": "Caption", "purpose": "Timestamps and hints (0.75rem)." },
+      "data-mono": { "displayName": "Data Mono", "purpose": "TraceIds, file numbers, and tabular metrics." }
+    },
+    "shadows": [
+      { "name": "card-ring", "value": "0 0 0 1px rgba(12, 21, 39, 0.055), 0 2px 4px rgba(12, 21, 39, 0.03), 0 12px 28px -12px rgba(12, 21, 39, 0.085)", "purpose": "Stripe-grade single-ring soft ambient elevation." },
+      { "name": "overlay", "value": "0 0 0 1px rgba(12, 21, 39, 0.07), 0 12px 32px -8px rgba(12, 21, 39, 0.16)", "purpose": "Command palette, dropdowns, modals." },
+      { "name": "focus-ring", "value": "0 0 0 3px rgba(43, 74, 203, 0.22)", "purpose": "Keyboard focus-visible accessibility ring." }
+    ],
+    "motion": [
+      { "name": "ease-out-clinical", "value": "cubic-bezier(0.22, 1, 0.36, 1)", "purpose": "Crisp 150-220ms state transitions." },
+      { "name": "duration-fast", "value": "150ms", "purpose": "Buttons, pills, hover states." },
+      { "name": "duration-base", "value": "220ms", "purpose": "Drawers, modals, command palette." }
+    ],
+    "breakpoints": [
+      { "name": "mobile", "value": "768px" },
+      { "name": "tablet", "value": "1024px" },
+      { "name": "desktop", "value": "1440px" }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Deep cobalt-indigo CTA with subtle top specular highlight.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">确认提交预约</button>",
+      "css": ".ds-btn-primary{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 18px;border-radius:10px;border:none;background:linear-gradient(135deg,#2b4acb 0%,#1d5fd1 100%);color:#fff;font-size:14px;font-weight:600;cursor:pointer;box-shadow:0 1px 2px rgba(15,31,61,0.16),0 6px 16px -4px rgba(43,74,203,0.36),inset 0 1px 0 rgba(255,255,255,0.22);}"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Porcelain secondary action with crisp ring.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">号源对账</button>",
+      "css": ".ds-btn-secondary{display:inline-flex;align-items:center;justify-content:center;height:40px;padding:0 16px;border-radius:10px;border:1px solid #e5e9f2;background:#fff;color:#0c1527;font-size:14px;font-weight:600;cursor:pointer;}"
+    },
+    {
+      "name": "Clinical Input",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Subtle porcelain input with indigo focus ring.",
+      "html": "<input class=\"ds-input\" type=\"text\" placeholder=\"输入关键词搜索\" />",
+      "css": ".ds-input{height:40px;padding:0 12px;border-radius:10px;border:1px solid #e5e9f2;background:#f8f9fc;color:#0c1527;font-size:14px;}"
+    },
+    {
+      "name": "Porcelain Card",
+      "kind": "card",
+      "refersTo": "surface-card",
+      "description": "Stripe-layered ambient card on alabaster canvas.",
+      "html": "<section class=\"ds-card\"><h3>最新体检报告</h3><p>各项核心指标恢复正常区间</p></section>",
+      "css": ".ds-card{background:#fff;border-radius:16px;padding:18px;color:#0c1527;box-shadow:0 0 0 1px rgba(12,21,39,0.055),0 2px 4px rgba(12,21,39,0.03),0 12px 28px -12px rgba(12,21,39,0.085);}"
+    },
+    {
+      "name": "Clinical Status Pill",
+      "kind": "chip",
+      "refersTo": "status-chip",
+      "description": "Semantic clinical pill badge.",
+      "html": "<span class=\"ds-pill\">账实一致</span>",
+      "css": ".ds-pill{display:inline-flex;align-items:center;padding:4px 10px;border-radius:999px;background:#e9f8f3;color:#0d7a5f;font-size:12px;font-weight:600;}"
+    }
+  ],
+  "narrative": {
+    "northStar": "Precision Clinical Craft（Stripe × Apple Health × Arco Design 高端智慧医疗旗舰体系）",
+    "overview": "以深靛蓝（#2b4acb）、黑曜靛（#0c1b36）、临床青玉（#0d9488）与冷瓷云白（#f3f5fa）打造商业级医疗中台与会员 App，彻底告别 2018 ElementUI 简陋模板与原生丑控件。",
+    "keyCharacteristics": [
+      "管理端新增《临床运营与 AI 治理总览工作台》与 Ctrl+K 命令面板，并将全部 35+ 业务表操作列重构为 Arco 轻胶囊文字动作。",
+      "注入 5 张定制生成的高清医疗视觉资产（管理端登录 3D 玻璃架构、移动端黑曜石丝绸质感主图、实拍级体检套餐封面与 VisionOS AI 助手玻璃球）。",
+      "移动端预约向导全面替换原生下拉框为头像选择条、机构卡片、水平日历日期条与时段网格，报告详情引入 Apple Health 参考区间定位条。"
+    ],
+    "rules": [
+      { "name": "Arco Table Restraint", "body": "表格内动作统一为轻底文字胶囊，严禁大红大蓝实心砖块按钮。", "section": "components" },
+      { "name": "Zero Raw Mobile Selects", "body": "高频移动端选择器使用可视化卡片、分段控件与水平日历条。", "section": "components" },
+      { "name": "Bespoke Visual Hierarchy", "body": "核心入口与商品卡片配备真实定制视觉，避免大面积白板留白。", "section": "layout" }
+    ],
+    "dos": [
+      "Do 双端统一采用深靛蓝 #2b4acb、深邃黑曜靛 #0c1b36、临床青玉 #0d9488 与冷瓷云白 #f3f5fa 令牌体系。",
+      "Do 在管理端默认提供《临床运营与 AI 治理总览工作台》+ Ctrl+K 命令面板；在移动端融入定制高清医疗视觉资产、实时达标率环形仪表、水平日历条、视觉参考区间条与 VisionOS 质感 AI 助手球体。",
+      "Do 全部数值、差值、余号容量与响应毫秒数强制开启 font-variant-numeric: tabular-nums。"
+    ],
+    "donts": [
+      "Don't 在管理端表格单元格中保留 2018 ElementUI 实心刺眼大红/大蓝砖块按钮，统一使用 Arco 轻胶囊文字操作态。",
+      "Don't 在移动端高频预约/指标切换场景堆砌原生简陋 <select> 下拉框或无视觉封面的白板套餐卡片。",
+      "Don't 混用 1px 硬描边与大阴影形成双层幽灵卡片，或引入外网阻塞字体 @import。"
+    ]
+  }
+}
