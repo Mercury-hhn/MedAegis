@@ -296,6 +296,7 @@ new Vue({
         }
     },
     created: function () {
+        var vm = this;
         axios.get('/report/getBusinessReportData').then((res) => {
             if (res.data.flag) {
                 this.reportData = res.data.data || this.reportData;
@@ -304,6 +305,9 @@ new Vue({
                 this.$message.error(res.data.message);
             }
         });
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(function () { vm.renderChart(); });
+        }
     },
     methods: {
         renderChart: function () {
@@ -313,6 +317,7 @@ new Vue({
             var list = this.reportData.hotSetmeal || [];
             var pieData = list.map(function (s) { return { name: s.name, value: Number(s.setmeal_count || 0) }; });
             this.chart.setOption({
+                textStyle: { fontFamily: "'MiSans', -apple-system, BlinkMacSystemFont, sans-serif" },
                 color: ['#2b4acb', '#0d9488', '#5b45d8', '#d97706'],
                 tooltip: { trigger: 'item', backgroundColor: '#0a162c', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12 }, formatter: '{b}: {c} 单 ({d}%)' },
                 legend: { bottom: 0, left: 'center', icon: 'circle', itemWidth: 9, itemHeight: 9, textStyle: { color: '#435068', fontSize: 12 } },

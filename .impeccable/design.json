@@ -1,6 +1,6 @@
 {
   "schemaVersion": 2,
-  "generatedAt": "2026-12-23T12:30:00+08:00",
+  "generatedAt": "2026-12-23T19:48:00+08:00",
   "title": "Design System: Health Boot Flagship Design System v5",
   "extensions": {
     "colorMeta": {
@@ -30,14 +30,14 @@
       }
     },
     "typographyMeta": {
-      "page-title": { "displayName": "Page Title", "purpose": "Primary screen heading (1.5rem, 800 weight)." },
-      "section-title": { "displayName": "Section Title", "purpose": "Section heading (1.0625rem, 800 weight)." },
-      "card-title": { "displayName": "Card Title", "purpose": "Card heading (1rem, 700 weight)." },
-      "body": { "displayName": "Body", "purpose": "Clinical copy and AI answers (0.9375rem)." },
-      "body-sm": { "displayName": "Body SM", "purpose": "Table cells and controls (0.875rem)." },
-      "label": { "displayName": "Label", "purpose": "Form labels and badges (0.8125rem, 600 weight)." },
-      "caption": { "displayName": "Caption", "purpose": "Timestamps and hints (0.75rem)." },
-      "data-mono": { "displayName": "Data Mono", "purpose": "TraceIds, file numbers, and tabular metrics." }
+      "page-title": { "displayName": "Page Title", "purpose": "Primary screen heading in MiSans Bold (1.5rem, 700-800 weight)." },
+      "section-title": { "displayName": "Section Title", "purpose": "Section heading in MiSans Bold (1.0625rem, 700-800 weight)." },
+      "card-title": { "displayName": "Card Title", "purpose": "Card heading in MiSans Bold (1rem, 700 weight)." },
+      "body": { "displayName": "Body", "purpose": "Clinical copy and AI answers in MiSans Normal (0.9375rem, 400 weight)." },
+      "body-sm": { "displayName": "Body SM", "purpose": "Table cells and controls in MiSans Normal/Medium (0.875rem)." },
+      "label": { "displayName": "Label", "purpose": "Form labels and badges in MiSans Semibold (0.8125rem, 600 weight)." },
+      "caption": { "displayName": "Caption", "purpose": "Timestamps and hints in MiSans Medium (0.75rem, 500 weight)." },
+      "data-mono": { "displayName": "Data Mono", "purpose": "TraceIds, file numbers, and MiSans OpenType tnum tabular metrics." }
     },
     "shadows": [
       { "name": "card-ring", "value": "0 0 0 1px rgba(12, 21, 39, 0.055), 0 2px 4px rgba(12, 21, 39, 0.03), 0 12px 28px -12px rgba(12, 21, 39, 0.085)", "purpose": "Stripe-grade single-ring soft ambient elevation." },

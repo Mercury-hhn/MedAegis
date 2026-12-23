@@ -286,6 +286,7 @@ new Vue({
                 indicator.push({value: p.indicatorCount || 0, reportId: p.reportId});
             });
             this.chart.setOption({
+                textStyle: { fontFamily: "'MiSans', -apple-system, BlinkMacSystemFont, sans-serif" },
                 tooltip: { trigger: 'axis', backgroundColor: '#0a162c', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12 } },
                 legend: { top: 0, right: 0, textStyle: { color: '#647188', fontSize: 12 } },
                 grid: { left: 32, right: 16, top: 34, bottom: 26 },
@@ -310,6 +311,7 @@ new Vue({
                 series.push({ value: v, reportId: p.reportId, itemStyle: { color: isBad ? '#be123c' : '#2b4acb', borderColor: '#fff', borderWidth: 2 }, symbolSize: isBad ? 10 : 8 });
             });
             var option = {
+                textStyle: { fontFamily: "'MiSans', -apple-system, BlinkMacSystemFont, sans-serif" },
                 tooltip: { trigger: 'axis', backgroundColor: '#0a162c', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12 } },
                 grid: { left: 36, right: 34, top: 22, bottom: 26 },
                 xAxis: { type: 'category', data: x, axisLine: { lineStyle: { color: '#e5e9f2' } }, axisTick: { show: false }, axisLabel: { color: '#647188', fontSize: 11 } },
@@ -365,7 +367,15 @@ new Vue({
         formatDate: function (v) { return formatLocalDate(v); },
         trendClass: function (t) { return t === '改善' ? 'approved' : t === '恶化' ? 'rejected' : 'pending'; }
     },
-    mounted: function () { window.addEventListener('resize', this.handleResize); this.load(); this.renderIndicator(); },
+    mounted: function () {
+        var vm = this;
+        window.addEventListener('resize', this.handleResize);
+        this.load();
+        this.renderIndicator();
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(function () { vm.render(); vm.renderIndicator(); });
+        }
+    },
     beforeDestroy: function () { window.removeEventListener('resize', this.handleResize); }
 });
 </script>

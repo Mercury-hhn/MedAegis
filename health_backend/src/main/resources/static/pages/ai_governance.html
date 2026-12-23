@@ -929,12 +929,16 @@
             }
         },
         mounted: function () {
+            var vm = this;
             window.addEventListener('resize', this.resizeCharts);
             this.loadStats();
             this.loadPrompts(1);
             this.loadKb(1);
             this.loadSensitive(1);
             this.loadLogs(1);
+            if (document.fonts && document.fonts.ready) {
+                document.fonts.ready.then(function () { vm.renderCharts(); });
+            }
         },
         beforeDestroy: function () {
             window.removeEventListener('resize', this.resizeCharts);
@@ -965,6 +969,7 @@
                     var successes = rows.map(function (r) { return r.success || 0; });
                     var blockeds = rows.map(function (r) { return r.blocked || 0; });
                     this.trendChart.setOption({
+                        textStyle: { fontFamily: "'MiSans', -apple-system, BlinkMacSystemFont, sans-serif" },
                         tooltip: { trigger: 'axis', backgroundColor: '#0a162c', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12 } },
                         legend: { top: 0, right: 8, icon: 'roundRect', itemWidth: 10, itemHeight: 10, textStyle: { color: '#475569', fontSize: 12 } },
                         grid: { left: 42, right: 16, top: 36, bottom: 26 },
@@ -986,6 +991,7 @@
                     });
                     if (!pieData.length) pieData = [{ name: 'PASS', value: 1, itemStyle: { color: '#e2e8f0' } }];
                     this.distChart.setOption({
+                        textStyle: { fontFamily: "'MiSans', -apple-system, BlinkMacSystemFont, sans-serif" },
                         tooltip: { trigger: 'item', backgroundColor: '#0a162c', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12 }, formatter: '{b}: {c} ({d}%)' },
                         legend: { bottom: 0, icon: 'circle', itemWidth: 9, itemHeight: 9, textStyle: { color: '#475569', fontSize: 12 } },
                         series: [{

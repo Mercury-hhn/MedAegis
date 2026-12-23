@@ -536,7 +536,7 @@ i {
 
 .question .q-tit .type-num .cur-num {
   font-size: 22px;
-  font-family: Helvetica !important;
+  font-family: var(--hb-font-sans, 'MiSans', sans-serif) !important;
 }
 
 .question .q-tit .type-num .total-num {

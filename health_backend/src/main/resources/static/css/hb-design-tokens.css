@@ -2,7 +2,40 @@
    Health Boot Flagship Design System v5 — Precision Clinical Craft
    Aesthetic: Stripe x Apple Health x ByteDance Arco Design
    Palette: Deep Cobalt-Indigo (#2b4acb) + Clinical Jade (#0d9488) + Alabaster (#f3f5fa)
+   Typography: Self-Hosted MiSans (400 / 500 / 600 / 700-900, 100% lossless WOFF2)
    ========================================================================== */
+
+@font-face {
+    font-family: 'MiSans';
+    src: url('./fonts/MiSans-Normal.woff2') format('woff2');
+    font-weight: 400;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'MiSans';
+    src: url('./fonts/MiSans-Medium.woff2') format('woff2');
+    font-weight: 500;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'MiSans';
+    src: url('./fonts/MiSans-Semibold.woff2') format('woff2');
+    font-weight: 600;
+    font-style: normal;
+    font-display: swap;
+}
+
+@font-face {
+    font-family: 'MiSans';
+    src: url('./fonts/MiSans-Bold.woff2') format('woff2');
+    font-weight: 700 900;
+    font-style: normal;
+    font-display: swap;
+}
 
 :root {
     /* Brand Core: Deep Cobalt-Indigo & Clinical Jade (No generic Tailwind blue) */
@@ -55,9 +88,9 @@
     --hb-violet-soft: #f2effe;
     --hb-violet-border: #d5ccfb;
 
-    /* Typography — Zero External Blocking Fonts */
-    --hb-font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
-    --hb-font-mono: 'JetBrains Mono', 'SF Mono', 'Cascadia Mono', ui-monospace, Consolas, monospace;
+    /* Typography — Self-Hosted MiSans (Zero External Blocking Fonts) */
+    --hb-font-sans: 'MiSans', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif;
+    --hb-font-mono: 'JetBrains Mono', 'SF Mono', 'Cascadia Mono', 'MiSans', ui-monospace, Consolas, monospace;
 
     /* Precision Radii */
     --hb-radius-xs: 6px;
@@ -98,12 +131,34 @@ html {
 body {
     margin: 0;
     font-family: var(--hb-font-sans);
+    font-weight: 400;
     color: var(--hb-ink);
     background-color: var(--hb-bg);
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+    font-synthesis-weight: none;
+    font-feature-settings: 'calt' 1, 'kern' 1;
     caret-color: var(--hb-primary);
     overflow-x: clip;
+}
+
+button,
+input,
+select,
+textarea,
+.el-button,
+.el-input__inner,
+.el-textarea__inner,
+.el-table,
+.el-tabs__item,
+.el-dialog,
+.el-form-item__label,
+.el-tag,
+.el-pagination,
+.el-breadcrumb,
+.el-select-dropdown__item {
+    font-family: var(--hb-font-sans);
 }
 
 /* Custom Subtle Scrollbars */
@@ -148,6 +203,7 @@ table th,
 .hb-mono,
 .mono {
     font-variant-numeric: tabular-nums;
+    font-feature-settings: 'tnum' 1, 'calt' 1;
 }
 
 .hb-mono,

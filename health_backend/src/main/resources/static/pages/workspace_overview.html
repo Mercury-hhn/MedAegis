@@ -603,6 +603,7 @@ new Vue({
             var caps = rows.map(function (r) { return Number(r.number || 0); });
             var remains = rows.map(function (r) { return Math.max(0, Number(r.number || 0) - Number(r.reservations || 0)); });
             this.quotaChart.setOption({
+                textStyle: { fontFamily: "'MiSans', -apple-system, BlinkMacSystemFont, sans-serif" },
                 tooltip: { trigger: 'axis', backgroundColor: '#0b162c', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12 } },
                 legend: { top: 0, right: 0, textStyle: { color: '#647188', fontSize: 12 } },
                 grid: { left: 36, right: 16, top: 34, bottom: 26 },
@@ -647,11 +648,12 @@ new Vue({
                 centerSub = '热门成交单';
             }
             this.donutChart.setOption({
+                textStyle: { fontFamily: "'MiSans', -apple-system, BlinkMacSystemFont, sans-serif" },
                 color: colors,
                 title: {
                     text: centerVal, subtext: centerSub, left: 'center', top: '34%',
-                    textStyle: { fontSize: 24, fontWeight: 800, color: '#0c1527' },
-                    subtextStyle: { fontSize: 11.5, color: '#647188' },
+                    textStyle: { fontSize: 24, fontWeight: 700, color: '#0c1527', fontFamily: "'MiSans', sans-serif" },
+                    subtextStyle: { fontSize: 11.5, color: '#647188', fontFamily: "'MiSans', sans-serif" },
                     itemGap: 4
                 },
                 tooltip: { trigger: 'item', backgroundColor: '#0b162c', borderWidth: 0, textStyle: { color: '#fff', fontSize: 12 }, formatter: '{b}: {c} ({d}%)' },
@@ -687,7 +689,14 @@ new Vue({
         },
         handleResize: function () { if (this.quotaChart) this.quotaChart.resize(); if (this.donutChart) this.donutChart.resize(); }
     },
-    mounted: function () { this.loadAll(); window.addEventListener('resize', this.handleResize); },
+    mounted: function () {
+        var vm = this;
+        this.loadAll();
+        window.addEventListener('resize', this.handleResize);
+        if (document.fonts && document.fonts.ready) {
+            document.fonts.ready.then(function () { vm.renderQuotaChart(); vm.renderDonut(); });
+        }
+    },
     beforeDestroy: function () { window.removeEventListener('resize', this.handleResize); }
 });
 </script>
