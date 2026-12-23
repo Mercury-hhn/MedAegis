@@ -1,0 +1,35 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.healthboot.dao.HealthReportAccessLogDao">
+
+    <insert id="addLog" parameterType="com.healthboot.pojo.HealthReportAccessLog">
+        INSERT INTO t_health_report_access_log
+        (report_id, member_id, operator, role, action, channel, remark, created_time)
+        VALUES
+        (#{reportId}, #{memberId}, #{operator}, #{role}, #{action}, #{channel}, #{remark}, #{createdTime})
+    </insert>
+
+    <select id="listByReportId" resultType="map">
+        SELECT
+            id AS logId,
+            report_id AS reportId,
+            member_id AS memberId,
+            operator AS operator,
+            role AS role,
+            action AS action,
+            channel AS channel,
+            remark AS remark,
+            created_time AS createdTime
+        FROM t_health_report_access_log
+        <where>
+            AND report_id = #{reportId}
+            <if test="action != null and action != ''">
+                AND action = #{action}
+            </if>
+        </where>
+        ORDER BY created_time DESC, id DESC
+        LIMIT 500
+    </select>
+</mapper>
+

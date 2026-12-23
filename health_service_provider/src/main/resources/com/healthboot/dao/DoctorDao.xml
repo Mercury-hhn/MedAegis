@@ -1,0 +1,89 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.healthboot.dao.DoctorDao">
+
+    <select id="findByPage" resultType="map">
+        SELECT
+            d.id AS id,
+            d.department_id AS departmentId,
+            dep.name AS departmentName,
+            d.name AS name,
+            d.title AS title,
+            d.phone AS phone,
+            d.status AS status,
+            d.created_time AS createdTime,
+            d.updated_time AS updatedTime
+        FROM t_doctor d
+        LEFT JOIN t_department dep ON dep.id = d.department_id
+        <where>
+            <if test="departmentId != null">
+                AND d.department_id = #{departmentId}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    d.name LIKE concat('%', #{keyword}, '%')
+                    OR d.title LIKE concat('%', #{keyword}, '%')
+                    OR d.phone LIKE concat('%', #{keyword}, '%')
+                    OR dep.name LIKE concat('%', #{keyword}, '%')
+                )
+            </if>
+        </where>
+        ORDER BY d.updated_time DESC, d.id DESC
+    </select>
+
+    <select id="findById" resultType="com.healthboot.pojo.Doctor">
+        SELECT
+            id,
+            department_id AS departmentId,
+            name,
+            title,
+            phone,
+            status,
+            created_time AS createdTime,
+            updated_time AS updatedTime
+        FROM t_doctor
+        WHERE id = #{id}
+        LIMIT 1
+    </select>
+
+    <select id="findByDepartment" resultType="com.healthboot.pojo.Doctor">
+        SELECT
+            id,
+            department_id AS departmentId,
+            name,
+            title,
+            phone,
+            status,
+            created_time AS createdTime,
+            updated_time AS updatedTime
+        FROM t_doctor
+        WHERE department_id = #{departmentId}
+        ORDER BY id DESC
+    </select>
+
+    <insert id="insert" parameterType="com.healthboot.pojo.Doctor" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_doctor
+        (department_id, name, title, phone, status, created_time, updated_time)
+        VALUES
+        (#{departmentId}, #{name}, #{title}, #{phone}, #{status}, NOW(), NOW())
+    </insert>
+
+    <update id="update" parameterType="com.healthboot.pojo.Doctor">
+        UPDATE t_doctor
+        SET
+            department_id = #{departmentId},
+            name = #{name},
+            title = #{title},
+            phone = #{phone},
+            status = #{status},
+            updated_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM t_doctor WHERE id = #{id}
+    </delete>
+
+</mapper>
+

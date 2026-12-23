@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.healthboot.dao.PeopleClassDao">
+
+    <resultMap id="PeopleClassViewMap" type="com.healthboot.dto.PeopleClassView">
+        <id property="recordId" column="record_id" />
+        <result property="memberId" column="member_id" />
+        <result property="fileNumber" column="fileNumber" />
+        <result property="name" column="name" />
+        <result property="sex" column="sex" />
+        <result property="age" column="age" />
+        <result property="statue" column="statue" />
+        <result property="people" column="people" />
+        <result property="healthManager" column="health_manager" />
+        <result property="remark" column="remark" />
+        <result property="updatedTime" column="updated_time" />
+    </resultMap>
+
+    <sql id="BaseSelect">
+        SELECT
+            c.id AS record_id,
+            m.id AS member_id,
+            m.fileNumber,
+            m.name,
+            m.sex,
+            IFNULL(TIMESTAMPDIFF(YEAR, m.birthday, CURDATE()), 0) AS age,
+            c.statue,
+            c.people,
+            c.health_manager,
+            c.remark,
+            c.updated_time
+        FROM t_member m
+        LEFT JOIN t_people_class c ON c.member_id = m.id
+    </sql>
+
+    <select id="selectViewByCondition" resultMap="PeopleClassViewMap">
+        <include refid="BaseSelect" />
+        <where>
+            <if test="queryString != null and queryString != ''">
+                (m.fileNumber LIKE CONCAT('%', #{queryString}, '%')
+                OR m.name LIKE CONCAT('%', #{queryString}, '%')
+                OR m.phoneNumber LIKE CONCAT('%', #{queryString}, '%'))
+            </if>
+        </where>
+        ORDER BY m.regTime DESC
+    </select>
+
+    <select id="selectViewByMemberId" parameterType="int" resultMap="PeopleClassViewMap">
+        <include refid="BaseSelect" />
+        WHERE m.id = #{memberId}
+    </select>
+
+    <select id="selectByMemberId" parameterType="int" resultType="com.healthboot.pojo.PeopleClass">
+        SELECT
+            id,
+            member_id AS memberId,
+            statue,
+            people,
+            health_manager AS healthManager,
+            remark,
+            updated_by AS updatedBy,
+            updated_time AS updatedTime
+        FROM t_people_class
+        WHERE member_id = #{memberId}
+    </select>
+
+    <insert id="insert" parameterType="com.healthboot.pojo.PeopleClass">
+        INSERT INTO t_people_class
+        (member_id, statue, people, health_manager, remark, updated_by, updated_time)
+        VALUES
+        (#{memberId}, #{statue}, #{people}, #{healthManager}, #{remark}, #{updatedBy}, #{updatedTime})
+    </insert>
+
+    <update id="update" parameterType="com.healthboot.pojo.PeopleClass">
+        UPDATE t_people_class
+        SET statue = #{statue},
+            people = #{people},
+            health_manager = #{healthManager},
+            remark = #{remark},
+            updated_by = #{updatedBy},
+            updated_time = #{updatedTime}
+        WHERE member_id = #{memberId}
+    </update>
+
+    <delete id="deleteByMemberId" parameterType="int">
+        DELETE FROM t_people_class WHERE member_id = #{memberId}
+    </delete>
+
+</mapper>

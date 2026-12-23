@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.healthboot.dao.StockReconcileLogDao">
+
+    <resultMap id="reconcileResultMap" type="com.healthboot.pojo.StockReconcileLog">
+        <id column="id" property="id"/>
+        <result column="order_date" property="orderDate"/>
+        <result column="capacity_number" property="capacityNumber"/>
+        <result column="db_reservations" property="dbReservations"/>
+        <result column="active_order_count" property="activeOrderCount"/>
+        <result column="redis_before" property="redisBefore"/>
+        <result column="redis_after" property="redisAfter"/>
+        <result column="drift_type" property="driftType"/>
+        <result column="repaired" property="repaired"/>
+        <result column="detail" property="detail"/>
+        <result column="created_time" property="createdTime"/>
+    </resultMap>
+
+    <insert id="insert" parameterType="com.healthboot.pojo.StockReconcileLog" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_stock_reconcile_log
+            (order_date, capacity_number, db_reservations, active_order_count, redis_before, redis_after, drift_type, repaired, detail, created_time)
+        VALUES
+            (#{orderDate}, #{capacityNumber}, #{dbReservations}, #{activeOrderCount}, #{redisBefore}, #{redisAfter},
+             #{driftType}, #{repaired}, #{detail}, NOW())
+    </insert>
+
+    <select id="findRecent" resultMap="reconcileResultMap">
+        SELECT *
+        FROM t_stock_reconcile_log
+        ORDER BY id DESC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

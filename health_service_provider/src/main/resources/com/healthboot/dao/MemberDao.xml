@@ -1,0 +1,302 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--映射配置文件：配置statement对象-->
+<mapper namespace="com.healthboot.dao.MemberDao">
+    <resultMap id="memberPiiResultMap" type="com.healthboot.pojo.Member">
+        <id column="id" property="id"/>
+        <result column="fileNumber" property="fileNumber"/>
+        <result column="name" property="name"/>
+        <result column="sex" property="sex"/>
+        <result column="idCard" property="idCard" typeHandler="com.healthboot.security.AesGcmPiiTypeHandler"/>
+        <result column="idcard_hash" property="idCardHash"/>
+        <result column="phoneNumber" property="phoneNumber" typeHandler="com.healthboot.security.AesGcmPiiTypeHandler"/>
+        <result column="phone_hash" property="phoneHash"/>
+        <result column="regTime" property="regTime"/>
+        <result column="password" property="password"/>
+        <result column="email" property="email"/>
+        <result column="birthday" property="birthday"/>
+        <result column="heightCm" property="heightCm"/>
+        <result column="weightKg" property="weightKg"/>
+        <result column="bloodType" property="bloodType"/>
+        <result column="remark" property="remark"/>
+        <result column="healthmanager" property="healthmanager"/>
+    </resultMap>
+
+    <select id="findAll" resultMap="memberPiiResultMap">
+        select * from t_member
+    </select>
+
+    <!--根据条件查询-->
+    <select id="selectByCondition" parameterType="string" resultMap="memberPiiResultMap">
+        select * from t_member
+        <if test="value != null and value.length > 0">
+            where fileNumber = #{value} or phoneNumber = #{value} or name = #{value}
+        </if>
+    </select>
+
+    <!--新增会员-->
+    <insert id="add" parameterType="com.healthboot.pojo.Member">
+        <selectKey resultType="java.lang.Integer" order="AFTER" keyProperty="id">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        insert into t_member(fileNumber,name,sex,idCard,idcard_hash,phoneNumber,phone_hash,regTime,password,email,birthday,heightCm,weightKg,bloodType,remark)
+        values
+        (#{fileNumber},#{name},#{sex},
+         #{idCard,typeHandler=com.healthboot.security.AesGcmPiiTypeHandler},#{idCardHash},
+         #{phoneNumber,typeHandler=com.healthboot.security.AesGcmPiiTypeHandler},#{phoneHash},
+         #{regTime},#{password},#{email},#{birthday},#{heightCm},#{weightKg},#{bloodType},#{remark})
+    </insert>
+
+    <!--删除会员-->
+    <delete id="deleteById" parameterType="int">
+        delete from t_member where id = #{id}
+    </delete>
+
+    <!--根据id查询会员-->
+    <select id="findById" parameterType="int" resultMap="memberPiiResultMap">
+        select * from t_member where id = #{id}
+    </select>
+
+    <!--根据邮箱或手机号查询会员-->
+    <select id="findByEmail" parameterType="string" resultMap="memberPiiResultMap">
+        select * from t_member where email = #{telephone} or phoneNumber = #{telephone} limit 1
+    </select>
+
+    <!--编辑会员-->
+    <update id="edit" parameterType="com.healthboot.pojo.Member">
+        update t_member
+        <set>
+            <if test="fileNumber != null">
+                fileNumber = #{fileNumber},
+            </if>
+            <if test="name != null">
+                name = #{name},
+            </if>
+            <if test="sex != null">
+                sex = #{sex},
+            </if>
+            <if test="idCard != null">
+                idCard = #{idCard,typeHandler=com.healthboot.security.AesGcmPiiTypeHandler},
+                idcard_hash = #{idCardHash},
+            </if>
+            <if test="phoneNumber != null">
+                phoneNumber = #{phoneNumber,typeHandler=com.healthboot.security.AesGcmPiiTypeHandler},
+                phone_hash = #{phoneHash},
+            </if>
+            <if test="regTime != null">
+                regTime = #{regTime},
+            </if>
+            <if test="password != null">
+                password = #{password},
+            </if>
+            <if test="email != null">
+                email = #{email},
+            </if>
+            <if test="birthday != null">
+                birthday = #{birthday},
+            </if>
+            <if test="heightCm != null">
+                heightCm = #{heightCm},
+            </if>
+            <if test="weightKg != null">
+                weightKg = #{weightKg},
+            </if>
+            <if test="bloodType != null">
+                bloodType = #{bloodType},
+            </if>
+            <if test="remark != null">
+                remark = #{remark},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!--根据日期统计会员数，统计指定日期之前的会员数-->
+    <select id="findMemberCountBeforeDate" parameterType="string" resultType="int">
+        select count(id) from t_member where regTime &lt;= #{value}
+    </select>
+
+    <!--根据日期统计会员数-->
+    <select id="findMemberCountByDate" parameterType="string" resultType="int">
+        select count(id) from t_member where regTime = #{value}
+    </select>
+
+    <!--根据日期统计会员数，统计指定日期之后的会员数-->
+    <select id="findMemberCountAfterDate" parameterType="string" resultType="int">
+        select count(id) from t_member where regTime &gt;= #{value}
+    </select>
+
+    <!--总会员数-->
+    <select id="findMemberTotalCount" resultType="int">
+        select count(id) from t_member
+    </select>
+
+    <!--根据邮箱和密码查询用户-->
+    <select id="findByEmailAndPwd" resultMap="memberPiiResultMap">
+        select * from t_member where (email=#{email} or phoneNumber=#{email}) and password=#{password} limit 1
+    </select>
+
+    <!--分页查询（支持机构隔离：按订单所属机构 address_id 过滤会员）-->
+    <select id="findPage" resultMap="memberPiiResultMap">
+        <choose>
+            <when test="institutionIds != null">
+                SELECT DISTINCT m.*
+                FROM t_member m
+                INNER JOIN t_order o ON o.member_id = m.id
+                <where>
+                    <if test="queryString != null and queryString.length>0">
+                        AND (
+                        m.fileNumber LIKE concat('%', #{queryString}, '%')
+                        OR m.name LIKE concat('%', #{queryString}, '%')
+                        OR m.phoneNumber LIKE concat('%', #{queryString}, '%')
+                        )
+                    </if>
+                    <if test="institutionIds.size() > 0">
+                        AND o.address_id IN
+                        <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                            #{iid}
+                        </foreach>
+                    </if>
+                    <if test="institutionIds.size() == 0">
+                        AND 1 = 2
+                    </if>
+                </where>
+                ORDER BY m.regTime DESC
+            </when>
+            <otherwise>
+                SELECT *
+                FROM t_member
+                <if test="queryString != null and queryString.length>0">
+                    WHERE fileNumber LIKE concat('%', #{queryString}, '%')
+                       OR name LIKE concat('%', #{queryString}, '%')
+                       OR phoneNumber LIKE concat('%', #{queryString}, '%')
+                </if>
+                ORDER BY regTime DESC
+            </otherwise>
+        </choose>
+    </select>
+
+    <select id="findHealthManager" resultType="string">
+       select a.username from t_user a join t_user_role b on a.id=b.user_id where b.role_id=(select id from t_role where name= '健康管理师' );
+    </select>
+
+    <!--后台添加会员信息-->
+    <insert id="addMember" parameterType="com.healthboot.pojo.Member">
+        <selectKey resultType="java.lang.Integer" order="AFTER" keyProperty="id">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        insert into t_member
+        (fileNumber,name,sex,idCard,idcard_hash,phoneNumber,phone_hash,birthday,heightCm,weightKg,bloodType,remark,healthmanager,regTime,email)
+        values
+        (#{fileNumber},#{name},#{sex},
+         #{idCard,typeHandler=com.healthboot.security.AesGcmPiiTypeHandler},#{idCardHash},
+         #{phoneNumber,typeHandler=com.healthboot.security.AesGcmPiiTypeHandler},#{phoneHash},
+         #{birthday},#{heightCm},#{weightKg},#{bloodType},#{remark},#{healthmanager},#{regTime},#{email})
+    </insert>
+
+    <select id="findMemberById" parameterType="int" resultMap="memberPiiResultMap">
+        select * from t_member where id=#{id}
+    </select>
+
+    <update id="editMember" parameterType="com.healthboot.pojo.Member">
+        update t_member
+        <set>
+            <if test="fileNumber !=null">
+                fileNumber=#{fileNumber},
+            </if>
+            <if test="name !=null">
+                name=#{name},
+            </if>
+            <if test="sex !=null">
+                sex=#{sex},
+            </if>
+            <if test="idCard !=null">
+                idCard=#{idCard,typeHandler=com.healthboot.security.AesGcmPiiTypeHandler},
+                idcard_hash=#{idCardHash},
+            </if>
+            <if test="phoneNumber !=null">
+                phoneNumber=#{phoneNumber,typeHandler=com.healthboot.security.AesGcmPiiTypeHandler},
+                phone_hash=#{phoneHash},
+            </if>
+            <if test="regTime !=null">
+                regTime=#{regTime},
+            </if>
+            <if test="password !=null">
+                password=#{password},
+            </if>
+            <if test="email !=null">
+                email=#{email},
+            </if>
+            <if test="birthday !=null">
+                birthday=#{birthday},
+            </if>
+            <if test="heightCm !=null">
+                heightCm=#{heightCm},
+            </if>
+            <if test="weightKg !=null">
+                weightKg=#{weightKg},
+            </if>
+            <if test="bloodType !=null">
+                bloodType=#{bloodType},
+            </if>
+            <if test="remark !=null">
+                remark=#{remark},
+            </if>
+            <if test="healthmanager !=null">
+                healthmanager=#{healthmanager},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteMember" parameterType="int">
+        delete from t_member where id=#{id}
+    </delete>
+
+    <select id="findAllmessageById" resultType="map">
+        SELECT
+            t_checkgroup.`name` AS checkgroups,
+            t_checkitem.`name` AS checkitems,
+            t_setmeal.`name` AS setmeal,
+            t_address.`detailaddress` AS address
+        FROM
+            t_checkgroup
+            INNER JOIN t_checkgroup_checkitem ON t_checkgroup_checkitem.checkgroup_id = t_checkgroup.id
+            INNER JOIN t_checkitem ON t_checkgroup_checkitem.checkitem_id = t_checkitem.id
+            INNER JOIN t_setmeal_checkgroup ON t_setmeal_checkgroup.checkgroup_id = t_checkgroup.id
+            INNER JOIN t_setmeal ON t_setmeal_checkgroup.setmeal_id = t_setmeal.id
+            INNER JOIN t_order ON t_order.setmeal_id = t_setmeal.id
+            INNER JOIN t_member ON t_order.member_id = t_member.id
+            INNER JOIN t_address ON t_order.address_id = t_address.id
+        WHERE
+            t_member.id = #{id}
+    </select>
+
+    <select id="findMaxFileNumber" resultType="java.lang.String">
+        SELECT MAX(fileNumber) FROM t_member
+    </select>
+
+    <select id="findByTelephone" resultMap="memberPiiResultMap">
+        select * from t_member where phoneNumber = #{telephone} limit 1
+    </select>
+
+    <select id="findByPhoneHash" resultMap="memberPiiResultMap">
+        select * from t_member where phone_hash = #{phoneHash} limit 1
+    </select>
+
+    <select id="findByPhoneHashAndPwd" resultMap="memberPiiResultMap">
+        select * from t_member where phone_hash = #{phoneHash} and password = #{password} limit 1
+    </select>
+
+    <update id="updateByOrder" parameterType="map">
+        update t_member set name=#{name} where phoneNumber=#{phoneNumber}
+    </update>
+
+    <update id="update">
+        UPDATE t_member set healthmanager = #{healthName} where id in (SELECT t_order.member_id FROM t_order where id = #{id})
+    </update>
+
+    <update id="updateOrder">
+        update t_order set healthName = #{healthName} where member_id =#{id}
+    </update>
+</mapper>

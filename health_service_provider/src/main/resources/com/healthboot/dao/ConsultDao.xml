@@ -1,0 +1,177 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.healthboot.dao.ConsultDao">
+
+    <resultMap id="ConsultSessionMap" type="com.healthboot.pojo.ConsultSession">
+        <id property="id" column="id"/>
+        <result property="memberId" column="member_id"/>
+        <result property="managerName" column="manager_name"/>
+        <result property="status" column="status"/>
+        <result property="priority" column="priority"/>
+        <result property="ticketNo" column="ticket_no"/>
+        <result property="createdTime" column="created_time"/>
+        <result property="lastMsgTime" column="last_msg_time"/>
+        <result property="lastReplyTime" column="last_reply_time"/>
+    </resultMap>
+
+    <select id="findByMemberAndManager" resultMap="ConsultSessionMap">
+        SELECT *
+        FROM t_consult_session
+        WHERE member_id = #{memberId}
+          AND manager_name = #{managerName}
+          AND status = 'OPEN'
+        LIMIT 1
+    </select>
+
+    <insert id="addSession" parameterType="com.healthboot.pojo.ConsultSession">
+        <selectKey resultType="java.lang.Integer" order="AFTER" keyProperty="id">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        INSERT INTO t_consult_session(member_id, manager_name, status, priority, ticket_no, created_time, last_msg_time, last_reply_time)
+        VALUES (#{memberId}, #{managerName}, #{status}, #{priority}, #{ticketNo}, NOW(), NOW(), NULL)
+    </insert>
+
+    <select id="findSessionById" resultMap="ConsultSessionMap">
+        SELECT *
+        FROM t_consult_session
+        WHERE id = #{sessionId}
+    </select>
+
+    <update id="updateSessionLastTime">
+        UPDATE t_consult_session
+        SET last_msg_time = NOW(),
+            last_reply_time = CASE
+                WHEN #{senderRole} IS NOT NULL AND UPPER(#{senderRole}) != 'MEMBER' THEN NOW()
+                ELSE last_reply_time
+            END,
+            status = 'OPEN'
+        WHERE id = #{sessionId}
+    </update>
+
+    <update id="updateSessionPriority">
+        UPDATE t_consult_session
+        SET priority = #{priority}
+        WHERE id = #{sessionId}
+    </update>
+
+    <update id="closeSession">
+        UPDATE t_consult_session
+        SET status = 'CLOSED'
+        WHERE id = #{sessionId}
+    </update>
+
+    <insert id="addMessage" parameterType="com.healthboot.pojo.ConsultMessage">
+        <selectKey resultType="java.lang.Integer" order="AFTER" keyProperty="id">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        INSERT INTO t_consult_message(session_id, sender_role, sender_id, sender_name, content, is_read, created_time)
+        VALUES (#{sessionId}, #{senderRole}, #{senderId}, #{senderName}, #{content}, #{isRead}, NOW())
+    </insert>
+
+    <select id="listMessages" resultType="map">
+        SELECT
+            id,
+            session_id AS sessionId,
+            sender_role AS senderRole,
+            sender_id AS senderId,
+            sender_name AS senderName,
+            content,
+            is_read AS isRead,
+            created_time AS createdTime
+        FROM t_consult_message
+        WHERE session_id = #{sessionId}
+        ORDER BY created_time ASC, id ASC
+    </select>
+
+    <select id="listMemberSessions" resultType="map">
+        SELECT
+            s.id,
+            s.member_id AS memberId,
+            s.manager_name AS managerName,
+            s.status,
+            s.priority AS priority,
+            s.ticket_no AS ticketNo,
+            s.created_time AS createdTime,
+            s.last_msg_time AS lastMsgTime,
+            s.last_reply_time AS lastReplyTime,
+            (
+                SELECT u.telephone
+                FROM t_user u
+                WHERE u.username = s.manager_name
+                LIMIT 1
+            ) AS managerPhone,
+            m.name AS memberName,
+            (
+                SELECT COUNT(1)
+                FROM t_consult_message cm
+                WHERE cm.session_id = s.id
+                  AND cm.is_read = 0
+                  AND cm.sender_role != 'MEMBER'
+            ) AS unreadCount,
+            (
+                SELECT cm2.content
+                FROM t_consult_message cm2
+                WHERE cm2.session_id = s.id
+                ORDER BY cm2.created_time DESC, cm2.id DESC
+                LIMIT 1
+            ) AS latestContent
+        FROM t_consult_session s
+        LEFT JOIN t_member m ON m.id = s.member_id
+        WHERE s.member_id = #{memberId}
+        ORDER BY s.last_msg_time DESC, s.id DESC
+    </select>
+
+    <select id="listManagerSessions" resultType="map">
+        SELECT
+            s.id,
+            s.member_id AS memberId,
+            s.manager_name AS managerName,
+            s.status,
+            s.priority AS priority,
+            s.ticket_no AS ticketNo,
+            s.created_time AS createdTime,
+            s.last_msg_time AS lastMsgTime,
+            s.last_reply_time AS lastReplyTime,
+            m.name AS memberName,
+            m.phoneNumber AS memberPhone,
+            (
+                SELECT u.telephone
+                FROM t_user u
+                WHERE u.username = s.manager_name
+                LIMIT 1
+            ) AS managerPhone,
+            (
+                SELECT COUNT(1)
+                FROM t_consult_message cm
+                WHERE cm.session_id = s.id
+                  AND cm.is_read = 0
+                  AND cm.sender_role = 'MEMBER'
+            ) AS unreadCount,
+            (
+                SELECT cm2.content
+                FROM t_consult_message cm2
+                WHERE cm2.session_id = s.id
+                ORDER BY cm2.created_time DESC, cm2.id DESC
+                LIMIT 1
+            ) AS latestContent
+        FROM t_consult_session s
+        LEFT JOIN t_member m ON m.id = s.member_id
+        <where>
+            <if test="managerName != null and managerName != ''">
+                AND s.manager_name = #{managerName}
+            </if>
+        </where>
+        ORDER BY s.last_msg_time DESC, s.id DESC
+    </select>
+
+    <update id="markMessagesRead">
+        UPDATE t_consult_message
+        SET is_read = 1
+        WHERE session_id = #{sessionId}
+          AND is_read = 0
+        <if test="readerRole != null and readerRole.length > 0">
+            AND sender_role != #{readerRole}
+        </if>
+    </update>
+</mapper>

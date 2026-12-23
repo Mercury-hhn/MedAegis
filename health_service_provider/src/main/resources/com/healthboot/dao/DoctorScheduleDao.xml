@@ -1,0 +1,72 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.healthboot.dao.DoctorScheduleDao">
+
+    <select id="findByPage" resultType="map">
+        SELECT
+            s.id AS id,
+            s.department_id AS departmentId,
+            dep.name AS departmentName,
+            s.doctor_id AS doctorId,
+            d.name AS doctorName,
+            s.schedule_date AS scheduleDate,
+            s.slot AS slot,
+            s.capacity AS capacity,
+            s.created_time AS createdTime
+        FROM t_doctor_schedule s
+        LEFT JOIN t_department dep ON dep.id = s.department_id
+        LEFT JOIN t_doctor d ON d.id = s.doctor_id
+        <where>
+            <if test="departmentId != null">
+                AND s.department_id = #{departmentId}
+            </if>
+            <if test="doctorId != null">
+                AND s.doctor_id = #{doctorId}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND s.schedule_date <![CDATA[ >= ]]> #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND s.schedule_date <![CDATA[ <= ]]> #{endDate}
+            </if>
+        </where>
+        ORDER BY s.schedule_date DESC, s.slot ASC, d.name ASC
+    </select>
+
+    <insert id="insertBatch">
+        INSERT IGNORE INTO t_doctor_schedule
+        (department_id, doctor_id, schedule_date, slot, capacity, created_time)
+        VALUES
+        <foreach collection="list" item="item" separator=",">
+            (#{item.departmentId}, #{item.doctorId}, #{item.scheduleDate}, #{item.slot}, #{item.capacity}, NOW())
+        </foreach>
+    </insert>
+
+    <select id="findById" resultType="com.healthboot.pojo.DoctorSchedule">
+        SELECT
+            id,
+            department_id AS departmentId,
+            doctor_id AS doctorId,
+            schedule_date AS scheduleDate,
+            slot,
+            capacity,
+            created_time AS createdTime
+        FROM t_doctor_schedule
+        WHERE id = #{id}
+        LIMIT 1
+    </select>
+
+    <update id="updateCapacityById">
+        UPDATE t_doctor_schedule
+        SET capacity = #{capacity}
+        WHERE id = #{id}
+    </update>
+
+    <select id="sumCapacityByDate" resultType="int">
+        SELECT IFNULL(SUM(IFNULL(capacity, 0)), 0) AS total
+        FROM t_doctor_schedule
+        WHERE schedule_date = #{scheduleDate}
+    </select>
+
+</mapper>

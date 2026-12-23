@@ -1,0 +1,997 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.healthboot.dao.ReportDao">
+    <resultMap id="HealthReportMap" type="com.healthboot.pojo.HealthReport">
+        <id column="id" property="id"/>
+        <result column="order_id" property="orderId"/>
+        <result column="member_id" property="memberId"/>
+        <result column="report_no" property="reportNo"/>
+        <result column="report_date" property="reportDate"/>
+        <result column="report_status" property="reportStatus"/>
+        <result column="risk_level" property="riskLevel"/>
+        <result column="abnormal_count" property="abnormalCount"/>
+        <result column="indicator_count" property="indicatorCount"/>
+        <result column="overall_summary" property="overallSummary"/>
+        <result column="abnormal_summary" property="abnormalSummary"/>
+        <result column="key_indicators" property="keyIndicators"/>
+        <result column="institution_name" property="institutionName"/>
+        <result column="published_time" property="publishedTime"/>
+        <result column="published_by" property="publishedBy"/>
+        <result column="query_count" property="queryCount"/>
+        <result column="version_no" property="versionNo"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+    </resultMap>
+
+    <resultMap id="HealthReportVersionMap" type="com.healthboot.pojo.HealthReportVersion">
+        <id column="id" property="id"/>
+        <result column="report_id" property="reportId"/>
+        <result column="version_no" property="versionNo"/>
+        <result column="report_status" property="reportStatus"/>
+        <result column="risk_level" property="riskLevel"/>
+        <result column="abnormal_count" property="abnormalCount"/>
+        <result column="indicator_count" property="indicatorCount"/>
+        <result column="overall_summary" property="overallSummary"/>
+        <result column="abnormal_summary" property="abnormalSummary"/>
+        <result column="operation_type" property="operationType"/>
+        <result column="operation_by" property="operationBy"/>
+        <result column="change_note" property="changeNote"/>
+        <result column="created_time" property="createdTime"/>
+    </resultMap>
+    <!--根据日期统计会员数，统计指定日期之前的会员数-->
+    <select id="findOrderCountBeforeDate" parameterType="string" resultType="int">
+        select count(id) from t_order where orderDate &lt;= #{date}
+    </select>
+
+    <select id="findOrderByMonth" parameterType="string" resultType="java.lang.Integer">
+        select count(id) from t_order where orderDate =#{date}
+    </select>
+    <!--根据日期统计预约数，统计指定日期之后的预约数-->
+    <select id="findOrderCountAfterDate" parameterType="string" resultType="int">
+        select count(id) from t_order where orderDate &gt;= #{date}
+    </select>
+
+    <!--根据日期统计到诊数-->
+    <select id="findArriveByMonth" parameterType="string" resultType="java.lang.Integer">
+        select count(id) from t_order where orderDate = #{value} and orderStatus = '已到诊'
+    </select>
+
+
+
+    <!--查询已预约的套餐的名称和对应的已预约的套餐的数量-->
+    <select id="findSetmealMoney" resultType="map">
+        SELECT
+            t_setmeal.name AS name,
+        SUM(t_setmeal.price) AS value
+        FROM
+            t_order
+        INNER JOIN
+            t_setmeal
+        ON
+            t_order.setmeal_id = t_setmeal.id
+        GROUP BY
+            t_setmeal.price
+    </select>
+
+
+    <select id="findMembersForStats" resultType="com.healthboot.pojo.Member">
+        SELECT DISTINCT
+            m.id,
+            m.sex,
+            m.birthday
+        FROM t_member m
+        <where>
+            <if test="institutionIds != null">
+                <if test="institutionIds.size() > 0">
+                    AND EXISTS (
+                        SELECT 1
+                        FROM t_order o
+                        WHERE o.member_id = m.id
+                          AND o.address_id IN
+                          <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                              #{iid}
+                          </foreach>
+                    )
+                </if>
+                <if test="institutionIds.size() == 0">
+                    AND 1 = 2
+                </if>
+            </if>
+        </where>
+    </select>
+
+    <select id="findMemberCountBeforeDateWithScope" resultType="int">
+        SELECT COUNT(1)
+        FROM t_member m
+        <where>
+            AND m.regTime <![CDATA[ <= ]]> #{month}
+            <if test="institutionIds != null">
+                <if test="institutionIds.size() > 0">
+                    AND EXISTS (
+                        SELECT 1
+                        FROM t_order o
+                        WHERE o.member_id = m.id
+                          AND o.address_id IN
+                          <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                              #{iid}
+                          </foreach>
+                    )
+                </if>
+                <if test="institutionIds.size() == 0">
+                    AND 1 = 2
+                </if>
+            </if>
+        </where>
+    </select>
+
+    <select id="findMemberCountByDateWithScope" resultType="int">
+        SELECT COUNT(1)
+        FROM t_member m
+        <where>
+            AND m.regTime = #{date}
+            <if test="institutionIds != null">
+                <if test="institutionIds.size() > 0">
+                    AND EXISTS (
+                        SELECT 1
+                        FROM t_order o
+                        WHERE o.member_id = m.id
+                          AND o.address_id IN
+                          <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                              #{iid}
+                          </foreach>
+                    )
+                </if>
+                <if test="institutionIds.size() == 0">
+                    AND 1 = 2
+                </if>
+            </if>
+        </where>
+    </select>
+
+    <select id="findMemberTotalCountWithScope" resultType="int">
+        SELECT COUNT(1)
+        FROM t_member m
+        <where>
+            <if test="institutionIds != null">
+                <if test="institutionIds.size() > 0">
+                    AND EXISTS (
+                        SELECT 1
+                        FROM t_order o
+                        WHERE o.member_id = m.id
+                          AND o.address_id IN
+                          <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                              #{iid}
+                          </foreach>
+                    )
+                </if>
+                <if test="institutionIds.size() == 0">
+                    AND 1 = 2
+                </if>
+            </if>
+        </where>
+    </select>
+
+    <select id="findMemberCountAfterDateWithScope" resultType="int">
+        SELECT COUNT(1)
+        FROM t_member m
+        <where>
+            AND m.regTime <![CDATA[ >= ]]> #{date}
+            <if test="institutionIds != null">
+                <if test="institutionIds.size() > 0">
+                    AND EXISTS (
+                        SELECT 1
+                        FROM t_order o
+                        WHERE o.member_id = m.id
+                          AND o.address_id IN
+                          <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                              #{iid}
+                          </foreach>
+                    )
+                </if>
+                <if test="institutionIds.size() == 0">
+                    AND 1 = 2
+                </if>
+            </if>
+        </where>
+    </select>
+
+    <select id="findOrderCountByDateWithScope" resultType="int">
+        SELECT COUNT(1)
+        FROM t_order o
+        <where>
+            AND o.orderDate = #{date}
+            <if test="institutionIds != null">
+                <if test="institutionIds.size() > 0">
+                    AND o.address_id IN
+                    <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                        #{iid}
+                    </foreach>
+                </if>
+                <if test="institutionIds.size() == 0">
+                    AND 1 = 2
+                </if>
+            </if>
+        </where>
+    </select>
+
+    <select id="findOrderCountAfterDateWithScope" resultType="int">
+        SELECT COUNT(1)
+        FROM t_order o
+        <where>
+            AND o.orderDate <![CDATA[ >= ]]> #{date}
+            <if test="institutionIds != null">
+                <if test="institutionIds.size() > 0">
+                    AND o.address_id IN
+                    <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                        #{iid}
+                    </foreach>
+                </if>
+                <if test="institutionIds.size() == 0">
+                    AND 1 = 2
+                </if>
+            </if>
+        </where>
+    </select>
+
+    <select id="findVisitsCountByDateWithScope" resultType="int">
+        SELECT COUNT(1)
+        FROM t_order o
+        <where>
+            AND o.orderDate = #{date}
+            AND o.orderStatus = '已到诊'
+            <if test="institutionIds != null">
+                <if test="institutionIds.size() > 0">
+                    AND o.address_id IN
+                    <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                        #{iid}
+                    </foreach>
+                </if>
+                <if test="institutionIds.size() == 0">
+                    AND 1 = 2
+                </if>
+            </if>
+        </where>
+    </select>
+
+    <select id="findVisitsCountAfterDateWithScope" resultType="int">
+        SELECT COUNT(1)
+        FROM t_order o
+        <where>
+            AND o.orderDate <![CDATA[ >= ]]> #{date}
+            AND o.orderStatus = '已到诊'
+            <if test="institutionIds != null">
+                <if test="institutionIds.size() > 0">
+                    AND o.address_id IN
+                    <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                        #{iid}
+                    </foreach>
+                </if>
+                <if test="institutionIds.size() == 0">
+                    AND 1 = 2
+                </if>
+            </if>
+        </where>
+    </select>
+
+    <select id="findHotSetmealWithScope" resultType="map">
+        SELECT
+            s.name,
+            COUNT(o.id) AS setmeal_count,
+            CAST(IF(total.total_count = 0, 0, COUNT(o.id) / total.total_count) AS DECIMAL(12,4)) AS proportion
+        FROM t_order o
+        INNER JOIN t_setmeal s ON s.id = o.setmeal_id
+        CROSS JOIN (
+            SELECT COUNT(1) AS total_count
+            FROM t_order o2
+            <where>
+                <if test="institutionIds != null">
+                    <if test="institutionIds.size() > 0">
+                        AND o2.address_id IN
+                        <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                            #{iid}
+                        </foreach>
+                    </if>
+                    <if test="institutionIds.size() == 0">
+                        AND 1 = 2
+                    </if>
+                </if>
+            </where>
+        ) total
+        <where>
+            <if test="institutionIds != null">
+                <if test="institutionIds.size() > 0">
+                    AND o.address_id IN
+                    <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                        #{iid}
+                    </foreach>
+                </if>
+                <if test="institutionIds.size() == 0">
+                    AND 1 = 2
+                </if>
+            </if>
+        </where>
+        GROUP BY s.name, total.total_count
+        ORDER BY setmeal_count DESC
+        LIMIT 0,4
+    </select>
+
+    <select id="findSetmealCountWithScope" resultType="map">
+        SELECT
+            s.name,
+            COUNT(o.id) AS value
+        FROM t_order o
+        INNER JOIN t_setmeal s ON o.setmeal_id = s.id
+        <where>
+            <if test="institutionIds != null">
+                <if test="institutionIds.size() > 0">
+                    AND o.address_id IN
+                    <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                        #{iid}
+                    </foreach>
+                </if>
+                <if test="institutionIds.size() == 0">
+                    AND 1 = 2
+                </if>
+            </if>
+        </where>
+        GROUP BY s.name
+    </select>
+    <insert id="addHealthReport" parameterType="com.healthboot.pojo.HealthReport">
+        <selectKey resultType="java.lang.Integer" order="AFTER" keyProperty="id">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        INSERT INTO t_health_report
+        (order_id, member_id, report_no, report_date, report_status, risk_level,
+         abnormal_count, indicator_count, overall_summary, abnormal_summary, key_indicators,
+         institution_name, published_time, published_by, query_count, version_no, created_time, updated_time)
+        VALUES
+        (#{orderId}, #{memberId}, #{reportNo}, #{reportDate}, #{reportStatus}, #{riskLevel},
+         #{abnormalCount}, #{indicatorCount}, #{overallSummary}, #{abnormalSummary}, #{keyIndicators},
+         #{institutionName}, #{publishedTime}, #{publishedBy}, #{queryCount}, #{versionNo}, #{createdTime}, #{updatedTime})
+    </insert>
+
+    <update id="updateHealthReport" parameterType="com.healthboot.pojo.HealthReport">
+        UPDATE t_health_report
+        <set>
+            <if test="orderId != null">order_id = #{orderId},</if>
+            <if test="memberId != null">member_id = #{memberId},</if>
+            <if test="reportNo != null">report_no = #{reportNo},</if>
+            <if test="reportDate != null">report_date = #{reportDate},</if>
+            <if test="reportStatus != null">report_status = #{reportStatus},</if>
+            <if test="riskLevel != null">risk_level = #{riskLevel},</if>
+            <if test="abnormalCount != null">abnormal_count = #{abnormalCount},</if>
+            <if test="indicatorCount != null">indicator_count = #{indicatorCount},</if>
+            <if test="overallSummary != null">overall_summary = #{overallSummary},</if>
+            <if test="abnormalSummary != null">abnormal_summary = #{abnormalSummary},</if>
+            <if test="keyIndicators != null">key_indicators = #{keyIndicators},</if>
+            <if test="institutionName != null">institution_name = #{institutionName},</if>
+            published_time = #{publishedTime},
+            published_by = #{publishedBy},
+            query_count = #{queryCount},
+            version_no = #{versionNo},
+            updated_time = #{updatedTime}
+        </set>
+        WHERE id = #{id}
+    </update>
+
+    <insert id="addHealthReportVersion" parameterType="com.healthboot.pojo.HealthReportVersion">
+        INSERT INTO t_health_report_version
+        (report_id, version_no, report_status, risk_level, abnormal_count, indicator_count,
+         overall_summary, abnormal_summary, operation_type, operation_by, change_note, created_time)
+        VALUES
+        (#{reportId}, #{versionNo}, #{reportStatus}, #{riskLevel}, #{abnormalCount}, #{indicatorCount},
+         #{overallSummary}, #{abnormalSummary}, #{operationType}, #{operationBy}, #{changeNote}, #{createdTime})
+    </insert>
+
+    <select id="findHealthReportById" resultMap="HealthReportMap">
+        SELECT *
+        FROM t_health_report
+        WHERE id = #{reportId}
+    </select>
+
+    <select id="findHealthReportByIdForMember" resultMap="HealthReportMap">
+        SELECT *
+        FROM t_health_report
+        WHERE id = #{reportId}
+          AND member_id = #{memberId}
+    </select>
+
+    <select id="findMaxReportVersionNo" resultType="int">
+        SELECT MAX(version_no)
+        FROM t_health_report_version
+        WHERE report_id = #{reportId}
+    </select>
+
+    <select id="findHealthReports" resultMap="HealthReportMap">
+        SELECT *
+        FROM t_health_report
+        <where>
+            <if test="memberId != null">
+                AND member_id = #{memberId}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND report_date <![CDATA[ >= ]]> #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND report_date <![CDATA[ <= ]]> #{endDate}
+            </if>
+            <if test="reportStatus != null and reportStatus != ''">
+                AND report_status = #{reportStatus}
+            </if>
+            <if test="institutionName != null and institutionName != ''">
+                AND institution_name LIKE concat('%', #{institutionName}, '%')
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    report_no LIKE concat('%', #{keyword}, '%')
+                    OR key_indicators LIKE concat('%', #{keyword}, '%')
+                    OR abnormal_summary LIKE concat('%', #{keyword}, '%')
+                )
+            </if>
+        </where>
+        ORDER BY report_date DESC, updated_time DESC, id DESC
+    </select>
+
+    <select id="findHealthReportsByPatient" resultMap="HealthReportMap">
+        SELECT r.*
+        FROM t_health_report r
+        INNER JOIN t_order o ON r.order_id = o.id
+        <where>
+            AND r.member_id = #{memberId}
+            AND o.patientIdCard = #{patientIdCard}
+            <if test="startDate != null and startDate != ''">
+                AND r.report_date <![CDATA[ >= ]]> #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND r.report_date <![CDATA[ <= ]]> #{endDate}
+            </if>
+            <if test="reportStatus != null and reportStatus != ''">
+                AND r.report_status = #{reportStatus}
+            </if>
+            <if test="institutionName != null and institutionName != ''">
+                AND r.institution_name LIKE concat('%', #{institutionName}, '%')
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    r.report_no LIKE concat('%', #{keyword}, '%')
+                    OR r.key_indicators LIKE concat('%', #{keyword}, '%')
+                    OR r.abnormal_summary LIKE concat('%', #{keyword}, '%')
+                )
+            </if>
+        </where>
+        ORDER BY r.report_date DESC, r.updated_time DESC, r.id DESC
+    </select>
+
+    <select id="findHealthReportVersions" resultMap="HealthReportVersionMap">
+        SELECT *
+        FROM t_health_report_version
+        WHERE report_id = #{reportId}
+        ORDER BY version_no DESC, id DESC
+    </select>
+
+    <update id="increaseQueryCount">
+        UPDATE t_health_report
+        SET query_count = IFNULL(query_count, 0) + 1,
+            updated_time = NOW()
+        WHERE id = #{reportId}
+    </update>
+
+    <select id="countHealthReportsByOrderId" resultType="int">
+        SELECT COUNT(1)
+        FROM t_health_report
+        WHERE order_id = #{orderId}
+    </select>
+
+    <select id="findHealthReportTrend" resultType="map">
+        SELECT
+            r.id AS reportId,
+            r.report_date AS reportDate,
+            r.abnormal_count AS abnormalCount,
+            r.indicator_count AS indicatorCount,
+            r.risk_level AS riskLevel
+        FROM t_health_report r
+        LEFT JOIN t_order o ON r.order_id = o.id
+        <where>
+            AND r.member_id = #{memberId}
+            <if test="patientIdCard != null and patientIdCard != ''">
+                AND o.patientIdCard = #{patientIdCard}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND r.report_date <![CDATA[ >= ]]> #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND r.report_date <![CDATA[ <= ]]> #{endDate}
+            </if>
+            <if test="institutionName != null and institutionName != ''">
+                AND r.institution_name LIKE concat('%', #{institutionName}, '%')
+            </if>
+        </where>
+        ORDER BY r.report_date ASC, r.id ASC
+    </select>
+
+    <select id="countHealthReports" resultType="int">
+        SELECT COUNT(1)
+        FROM t_health_report r
+        INNER JOIN t_order o ON o.id = r.order_id
+        <where>
+            <if test="institutionIds != null">
+                <if test="institutionIds.size() > 0">
+                    AND o.address_id IN
+                    <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                        #{iid}
+                    </foreach>
+                </if>
+                <if test="institutionIds.size() == 0">
+                    AND 1 = 2
+                </if>
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND r.report_date <![CDATA[ >= ]]> #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND r.report_date <![CDATA[ <= ]]> #{endDate}
+            </if>
+        </where>
+    </select>
+
+    <select id="countHighRiskReports" resultType="int">
+        SELECT COUNT(1)
+        FROM t_health_report r
+        INNER JOIN t_order o ON o.id = r.order_id
+        <where>
+            AND r.risk_level IN ('高风险', 'HIGH', 'HIGH_RISK')
+            <if test="institutionIds != null">
+                <if test="institutionIds.size() > 0">
+                    AND o.address_id IN
+                    <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                        #{iid}
+                    </foreach>
+                </if>
+                <if test="institutionIds.size() == 0">
+                    AND 1 = 2
+                </if>
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND r.report_date <![CDATA[ >= ]]> #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND r.report_date <![CDATA[ <= ]]> #{endDate}
+            </if>
+        </where>
+    </select>
+
+    <select id="sumAbnormalCount" resultType="int">
+        SELECT IFNULL(SUM(r.abnormal_count), 0)
+        FROM t_health_report r
+        INNER JOIN t_order o ON o.id = r.order_id
+        <where>
+            <if test="institutionIds != null">
+                <if test="institutionIds.size() > 0">
+                    AND o.address_id IN
+                    <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                        #{iid}
+                    </foreach>
+                </if>
+                <if test="institutionIds.size() == 0">
+                    AND 1 = 2
+                </if>
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND r.report_date <![CDATA[ >= ]]> #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND r.report_date <![CDATA[ <= ]]> #{endDate}
+            </if>
+        </where>
+    </select>
+
+    <select id="sumIndicatorCount" resultType="int">
+        SELECT IFNULL(SUM(r.indicator_count), 0)
+        FROM t_health_report r
+        INNER JOIN t_order o ON o.id = r.order_id
+        <where>
+            <if test="institutionIds != null">
+                <if test="institutionIds.size() > 0">
+                    AND o.address_id IN
+                    <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                        #{iid}
+                    </foreach>
+                </if>
+                <if test="institutionIds.size() == 0">
+                    AND 1 = 2
+                </if>
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND r.report_date <![CDATA[ >= ]]> #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND r.report_date <![CDATA[ <= ]]> #{endDate}
+            </if>
+        </where>
+    </select>
+
+    <select id="sumQueryCount" resultType="int">
+        SELECT IFNULL(SUM(r.query_count), 0)
+        FROM t_health_report r
+        INNER JOIN t_order o ON o.id = r.order_id
+        <where>
+            <if test="institutionIds != null">
+                <if test="institutionIds.size() > 0">
+                    AND o.address_id IN
+                    <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                        #{iid}
+                    </foreach>
+                </if>
+                <if test="institutionIds.size() == 0">
+                    AND 1 = 2
+                </if>
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND r.report_date <![CDATA[ >= ]]> #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND r.report_date <![CDATA[ <= ]]> #{endDate}
+            </if>
+        </where>
+    </select>
+
+    <select id="countReportsByStatus" resultType="map">
+        SELECT r.report_status AS reportStatus, COUNT(1) AS reportCount
+        FROM t_health_report r
+        INNER JOIN t_order o ON o.id = r.order_id
+        <where>
+            <if test="institutionIds != null">
+                <if test="institutionIds.size() > 0">
+                    AND o.address_id IN
+                    <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                        #{iid}
+                    </foreach>
+                </if>
+                <if test="institutionIds.size() == 0">
+                    AND 1 = 2
+                </if>
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND r.report_date <![CDATA[ >= ]]> #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND r.report_date <![CDATA[ <= ]]> #{endDate}
+            </if>
+        </where>
+        GROUP BY r.report_status
+    </select>
+
+    <select id="getHealthManagerWorkload" resultType="map">
+        SELECT
+            manager.manager_name AS managerName,
+            manager.memberCount AS memberCount,
+            IFNULL(cs.sessionCount, 0) AS consultSessionCount,
+            IFNULL(cr.replyCount, 0) AS consultReplyCount,
+            IFNULL(ip.planUpdateCount, 0) AS interventionUpdateCount,
+            IFNULL(hr.publishCount, 0) AS reportPublishCount,
+            IFNULL(fu.followupDoneCount, 0) AS followupDoneCount,
+            IFNULL(fu.coverageMemberCount, 0) AS coverageMemberCount,
+            CASE
+                WHEN manager.memberCount > 0
+                    THEN ROUND(IFNULL(fu.coverageMemberCount, 0) / manager.memberCount * 100, 1)
+                ELSE 0
+            END AS coverageRate,
+            IFNULL(imp.evaluableMemberCount, 0) AS evaluableMemberCount,
+            IFNULL(imp.improvedMemberCount, 0) AS improvedMemberCount,
+            CASE
+                WHEN IFNULL(imp.evaluableMemberCount, 0) > 0
+                    THEN ROUND(IFNULL(imp.improvedMemberCount, 0) / imp.evaluableMemberCount * 100, 1)
+                ELSE 0
+            END AS improvementRate
+        FROM (
+            SELECT
+                healthmanager AS manager_name,
+                COUNT(1) AS memberCount
+            FROM t_member m0
+            WHERE m0.healthmanager IS NOT NULL
+              AND m0.healthmanager != ''
+              AND m0.healthmanager != '此会员暂时未绑定健康管理师'
+              AND m0.healthmanager != '管理师已失去权限,请更换'
+              <if test="institutionIds != null">
+                  <if test="institutionIds.size() > 0">
+                      AND EXISTS (
+                          SELECT 1
+                          FROM t_order o0
+                          WHERE o0.member_id = m0.id
+                            AND o0.address_id IN
+                            <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                                #{iid}
+                            </foreach>
+                      )
+                  </if>
+                  <if test="institutionIds.size() == 0">
+                      AND 1 = 2
+                  </if>
+              </if>
+            GROUP BY m0.healthmanager
+        ) manager
+        LEFT JOIN (
+            SELECT
+                manager_name,
+                COUNT(1) AS sessionCount
+            FROM t_consult_session s0
+            <where>
+                <if test="institutionIds != null">
+                    <if test="institutionIds.size() > 0">
+                        AND EXISTS (
+                            SELECT 1
+                            FROM t_order o0
+                            WHERE o0.member_id = s0.member_id
+                              AND o0.address_id IN
+                              <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                                  #{iid}
+                              </foreach>
+                        )
+                    </if>
+                    <if test="institutionIds.size() == 0">
+                        AND 1 = 2
+                    </if>
+                </if>
+                <if test="startDate != null and startDate != ''">
+                    AND s0.created_time <![CDATA[ >= ]]> CONCAT(#{startDate}, ' 00:00:00')
+                </if>
+                <if test="endDate != null and endDate != ''">
+                    AND s0.created_time <![CDATA[ <= ]]> CONCAT(#{endDate}, ' 23:59:59')
+                </if>
+            </where>
+            GROUP BY s0.manager_name
+        ) cs ON cs.manager_name = manager.manager_name
+        LEFT JOIN (
+            SELECT
+                s.manager_name AS manager_name,
+                COUNT(1) AS replyCount
+            FROM t_consult_message m
+            INNER JOIN t_consult_session s ON m.session_id = s.id
+            <where>
+                AND m.sender_role IN ('MANAGER', 'ADMIN')
+                <if test="institutionIds != null">
+                    <if test="institutionIds.size() > 0">
+                        AND EXISTS (
+                            SELECT 1
+                            FROM t_order o0
+                            WHERE o0.member_id = s.member_id
+                              AND o0.address_id IN
+                              <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                                  #{iid}
+                              </foreach>
+                        )
+                    </if>
+                    <if test="institutionIds.size() == 0">
+                        AND 1 = 2
+                    </if>
+                </if>
+                <if test="startDate != null and startDate != ''">
+                    AND m.created_time <![CDATA[ >= ]]> CONCAT(#{startDate}, ' 00:00:00')
+                </if>
+                <if test="endDate != null and endDate != ''">
+                    AND m.created_time <![CDATA[ <= ]]> CONCAT(#{endDate}, ' 23:59:59')
+                </if>
+            </where>
+            GROUP BY s.manager_name
+        ) cr ON cr.manager_name = manager.manager_name
+        LEFT JOIN (
+            SELECT
+                updated_by,
+                COUNT(1) AS planUpdateCount
+            FROM t_intervention_plan_record pr
+            <where>
+                <if test="institutionIds != null">
+                    <if test="institutionIds.size() > 0">
+                        AND EXISTS (
+                            SELECT 1
+                            FROM t_order o0
+                            WHERE o0.member_id = pr.member_id
+                              AND o0.address_id IN
+                              <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                                  #{iid}
+                              </foreach>
+                        )
+                    </if>
+                    <if test="institutionIds.size() == 0">
+                        AND 1 = 2
+                    </if>
+                </if>
+                <if test="startDate != null and startDate != ''">
+                    AND pr.updated_time <![CDATA[ >= ]]> CONCAT(#{startDate}, ' 00:00:00')
+                </if>
+                <if test="endDate != null and endDate != ''">
+                    AND pr.updated_time <![CDATA[ <= ]]> CONCAT(#{endDate}, ' 23:59:59')
+                </if>
+            </where>
+            GROUP BY updated_by
+        ) ip ON ip.updated_by = manager.manager_name
+        LEFT JOIN (
+            SELECT
+                published_by,
+                COUNT(1) AS publishCount
+            FROM t_health_report r0
+            <where>
+                AND r0.published_time IS NOT NULL
+                AND r0.published_by IS NOT NULL
+                AND r0.published_by != ''
+                <if test="institutionIds != null">
+                    <if test="institutionIds.size() > 0">
+                        AND EXISTS (
+                            SELECT 1
+                            FROM t_order o0
+                            WHERE o0.id = r0.order_id
+                              AND o0.address_id IN
+                              <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                                  #{iid}
+                              </foreach>
+                        )
+                    </if>
+                    <if test="institutionIds.size() == 0">
+                        AND 1 = 2
+                    </if>
+                </if>
+                <if test="startDate != null and startDate != ''">
+                    AND r0.published_time <![CDATA[ >= ]]> CONCAT(#{startDate}, ' 00:00:00')
+                </if>
+                <if test="endDate != null and endDate != ''">
+                    AND r0.published_time <![CDATA[ <= ]]> CONCAT(#{endDate}, ' 23:59:59')
+                </if>
+            </where>
+            GROUP BY published_by
+        ) hr ON hr.published_by = manager.manager_name
+        LEFT JOIN (
+            SELECT
+                manager_name,
+                COUNT(1) AS followupDoneCount,
+                COUNT(DISTINCT member_id) AS coverageMemberCount
+            FROM t_followup_task t0
+            <where>
+                AND t0.status = 'DONE'
+                <if test="institutionIds != null">
+                    <if test="institutionIds.size() > 0">
+                        AND EXISTS (
+                            SELECT 1
+                            FROM t_order o0
+                            WHERE o0.member_id = t0.member_id
+                              AND o0.address_id IN
+                              <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                                  #{iid}
+                              </foreach>
+                        )
+                    </if>
+                    <if test="institutionIds.size() == 0">
+                        AND 1 = 2
+                    </if>
+                </if>
+                <if test="startDate != null and startDate != ''">
+                    AND t0.done_time <![CDATA[ >= ]]> CONCAT(#{startDate}, ' 00:00:00')
+                </if>
+                <if test="endDate != null and endDate != ''">
+                    AND t0.done_time <![CDATA[ <= ]]> CONCAT(#{endDate}, ' 23:59:59')
+                </if>
+            </where>
+            GROUP BY t0.manager_name
+        ) fu ON fu.manager_name = manager.manager_name
+        LEFT JOIN (
+            SELECT
+                m.healthmanager AS manager_name,
+                COUNT(1) AS evaluableMemberCount,
+                SUM(CASE
+                        WHEN (
+                            IFNULL(last_r.abnormal_count, 0) <![CDATA[ < ]]> IFNULL(first_r.abnormal_count, 0)
+                            OR (
+                                (CASE
+                                     WHEN last_r.risk_level LIKE '%高%' THEN 3
+                                     WHEN last_r.risk_level LIKE '%中%' THEN 2
+                                     WHEN last_r.risk_level LIKE '%低%' THEN 1
+                                     WHEN UPPER(last_r.risk_level) IN ('HIGH', 'HIGH_RISK') THEN 3
+                                     WHEN UPPER(last_r.risk_level) IN ('MEDIUM', 'MID', 'MIDDLE') THEN 2
+                                     WHEN UPPER(last_r.risk_level) IN ('LOW', 'LOW_RISK') THEN 1
+                                     ELSE 1
+                                 END)
+                                <![CDATA[ < ]]>
+                                (CASE
+                                     WHEN first_r.risk_level LIKE '%高%' THEN 3
+                                     WHEN first_r.risk_level LIKE '%中%' THEN 2
+                                     WHEN first_r.risk_level LIKE '%低%' THEN 1
+                                     WHEN UPPER(first_r.risk_level) IN ('HIGH', 'HIGH_RISK') THEN 3
+                                     WHEN UPPER(first_r.risk_level) IN ('MEDIUM', 'MID', 'MIDDLE') THEN 2
+                                     WHEN UPPER(first_r.risk_level) IN ('LOW', 'LOW_RISK') THEN 1
+                                     ELSE 1
+                                 END)
+                            )
+                        ) THEN 1 ELSE 0
+                    END) AS improvedMemberCount
+            FROM (
+                SELECT
+                    r1.member_id,
+                    MIN(r1.report_date) AS firstDate,
+                    MAX(r1.report_date) AS lastDate
+                FROM t_health_report r1
+                <where>
+                    AND r1.report_status = 'PUBLISHED'
+                    <if test="institutionIds != null">
+                        <if test="institutionIds.size() > 0">
+                            AND EXISTS (
+                                SELECT 1
+                                FROM t_order o0
+                                WHERE o0.id = r1.order_id
+                                  AND o0.address_id IN
+                                  <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                                      #{iid}
+                                  </foreach>
+                            )
+                        </if>
+                        <if test="institutionIds.size() == 0">
+                            AND 1 = 2
+                        </if>
+                    </if>
+                    <if test="startDate != null and startDate != ''">
+                        AND r1.report_date <![CDATA[ >= ]]> #{startDate}
+                    </if>
+                    <if test="endDate != null and endDate != ''">
+                        AND r1.report_date <![CDATA[ <= ]]> #{endDate}
+                    </if>
+                </where>
+                GROUP BY r1.member_id
+                HAVING COUNT(1) >= 2
+            ) base
+            INNER JOIN t_health_report first_r
+                ON first_r.member_id = base.member_id
+                    AND first_r.report_date = base.firstDate
+                    AND first_r.report_status = 'PUBLISHED'
+                    <if test="institutionIds != null">
+                        <if test="institutionIds.size() > 0">
+                            AND EXISTS (
+                                SELECT 1
+                                FROM t_order o0
+                                WHERE o0.id = first_r.order_id
+                                  AND o0.address_id IN
+                                  <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                                      #{iid}
+                                  </foreach>
+                            )
+                        </if>
+                        <if test="institutionIds.size() == 0">
+                            AND 1 = 2
+                        </if>
+                    </if>
+            INNER JOIN t_health_report last_r
+                ON last_r.member_id = base.member_id
+                    AND last_r.report_date = base.lastDate
+                    AND last_r.report_status = 'PUBLISHED'
+                    <if test="institutionIds != null">
+                        <if test="institutionIds.size() > 0">
+                            AND EXISTS (
+                                SELECT 1
+                                FROM t_order o0
+                                WHERE o0.id = last_r.order_id
+                                  AND o0.address_id IN
+                                  <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                                      #{iid}
+                                  </foreach>
+                            )
+                        </if>
+                        <if test="institutionIds.size() == 0">
+                            AND 1 = 2
+                        </if>
+                    </if>
+            INNER JOIN t_member m ON m.id = base.member_id
+            WHERE m.healthmanager IS NOT NULL
+              AND m.healthmanager != ''
+              AND m.healthmanager != '此会员暂时未绑定健康管理师'
+              AND m.healthmanager != '管理师已失去权限,请更换'
+            GROUP BY m.healthmanager
+        ) imp ON imp.manager_name = manager.manager_name
+        ORDER BY manager.memberCount DESC, consultSessionCount DESC, consultReplyCount DESC
+    </select>
+
+    <!--查询年纪-->
+    <select id="findAllAge" resultType="java.lang.Integer">
+        select age from t_member ;
+    </select>
+</mapper>
+
+

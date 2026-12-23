@@ -1,0 +1,101 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.healthboot.dao.FollowupTaskDao">
+
+    <insert id="addTask" parameterType="com.healthboot.pojo.FollowupTask">
+        INSERT INTO t_followup_task
+        (member_id, report_id, manager_name, risk_level, due_date, status, goal, created_time, updated_time, done_time, done_note)
+        VALUES
+        (#{memberId}, #{reportId}, #{managerName}, #{riskLevel}, #{dueDate}, #{status}, #{goal}, #{createdTime}, #{updatedTime}, #{doneTime}, #{doneNote})
+    </insert>
+
+    <select id="countByReportAndManager" resultType="int">
+        SELECT COUNT(1)
+        FROM t_followup_task
+        WHERE report_id = #{reportId}
+          AND manager_name = #{managerName}
+    </select>
+
+    <update id="markDone">
+        UPDATE t_followup_task
+        SET status = 'DONE',
+            done_time = #{doneTime},
+            done_note = #{doneNote},
+            updated_time = #{doneTime}
+        WHERE id = #{taskId}
+          AND manager_name = #{managerName}
+    </update>
+
+    <select id="getTaskDetail" resultType="map">
+        SELECT
+            t.id AS taskId,
+            t.member_id AS memberId,
+            t.report_id AS reportId,
+            t.manager_name AS managerName,
+            t.risk_level AS riskLevel,
+            t.due_date AS dueDate,
+            t.status AS status,
+            t.goal AS goal,
+            t.created_time AS createdTime,
+            t.updated_time AS updatedTime,
+            t.done_time AS doneTime,
+            t.done_note AS doneNote,
+            m.name AS memberName,
+            m.phoneNumber AS phoneNumber,
+            m.idCard AS idCard,
+            m.fileNumber AS fileNumber
+        FROM t_followup_task t
+        INNER JOIN t_member m ON t.member_id = m.id
+        WHERE t.id = #{taskId}
+          AND t.manager_name = #{managerName}
+    </select>
+
+    <select id="listManagerTasks" resultType="map">
+        SELECT
+            t.id AS taskId,
+            t.member_id AS memberId,
+            t.report_id AS reportId,
+            t.manager_name AS managerName,
+            t.risk_level AS riskLevel,
+            t.due_date AS dueDate,
+            t.status AS status,
+            t.goal AS goal,
+            t.created_time AS createdTime,
+            t.updated_time AS updatedTime,
+            t.done_time AS doneTime,
+            t.done_note AS doneNote,
+            m.name AS memberName,
+            m.phoneNumber AS phoneNumber,
+            m.idCard AS idCard,
+            m.fileNumber AS fileNumber
+        FROM t_followup_task t
+        INNER JOIN t_member m ON t.member_id = m.id
+        <where>
+            AND t.manager_name = #{managerName}
+            <if test="status != null and status != ''">
+                AND t.status = #{status}
+            </if>
+            <if test="dueStart != null and dueStart != ''">
+                AND t.due_date <![CDATA[ >= ]]> #{dueStart}
+            </if>
+            <if test="dueEnd != null and dueEnd != ''">
+                AND t.due_date <![CDATA[ <= ]]> #{dueEnd}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                m.name LIKE concat('%', #{keyword}, '%')
+                OR m.phoneNumber LIKE concat('%', #{keyword}, '%')
+                OR m.idCard LIKE concat('%', #{keyword}, '%')
+                OR m.fileNumber LIKE concat('%', #{keyword}, '%')
+                )
+            </if>
+        </where>
+        ORDER BY
+            CASE WHEN t.status = 'PENDING' THEN 0 ELSE 1 END ASC,
+            t.due_date ASC,
+            t.id DESC
+        LIMIT 200
+    </select>
+</mapper>
+

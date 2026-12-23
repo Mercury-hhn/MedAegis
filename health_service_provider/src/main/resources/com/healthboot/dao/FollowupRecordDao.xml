@@ -1,0 +1,30 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.healthboot.dao.FollowupRecordDao">
+
+    <insert id="addRecord" parameterType="com.healthboot.pojo.FollowupRecord">
+        INSERT INTO t_followup_record
+        (task_id, member_id, manager_name, record_time, result_score, result_level, note, ai_script, created_time)
+        VALUES
+        (#{taskId}, #{memberId}, #{managerName}, #{recordTime}, #{resultScore}, #{resultLevel}, #{note}, #{aiScript}, #{createdTime})
+    </insert>
+
+    <select id="listByTaskId" resultType="map">
+        SELECT
+            id AS recordId,
+            task_id AS taskId,
+            member_id AS memberId,
+            manager_name AS managerName,
+            record_time AS recordTime,
+            result_score AS resultScore,
+            result_level AS resultLevel,
+            note AS note,
+            ai_script AS aiScript,
+            created_time AS createdTime
+        FROM t_followup_record
+        WHERE task_id = #{taskId}
+        ORDER BY record_time DESC, id DESC
+    </select>
+</mapper>
+

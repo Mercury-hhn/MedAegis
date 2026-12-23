@@ -1,0 +1,141 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.healthboot.dao.PromptTemplateDao">
+
+    <select id="findByPage" resultType="com.healthboot.pojo.PromptTemplate">
+        SELECT
+            id,
+            code,
+            name,
+            scene,
+            system_tpl AS systemTpl,
+            user_tpl AS userTpl,
+            enabled,
+            current_version AS currentVersion,
+            status,
+            change_note AS changeNote,
+            published_by AS publishedBy,
+            published_time AS publishedTime,
+            created_time AS createdTime,
+            updated_time AS updatedTime
+        FROM t_prompt_template
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    code LIKE concat('%', #{keyword}, '%')
+                    OR name LIKE concat('%', #{keyword}, '%')
+                )
+            </if>
+            <if test="enabled != null">
+                AND enabled = #{enabled}
+            </if>
+            <if test="scene != null and scene != ''">
+                AND scene = #{scene}
+            </if>
+        </where>
+        ORDER BY updated_time DESC, id DESC
+    </select>
+
+    <select id="findById" resultType="com.healthboot.pojo.PromptTemplate">
+        SELECT
+            id,
+            code,
+            name,
+            scene,
+            system_tpl AS systemTpl,
+            user_tpl AS userTpl,
+            enabled,
+            current_version AS currentVersion,
+            status,
+            change_note AS changeNote,
+            published_by AS publishedBy,
+            published_time AS publishedTime,
+            created_time AS createdTime,
+            updated_time AS updatedTime
+        FROM t_prompt_template
+        WHERE id = #{id}
+        LIMIT 1
+    </select>
+
+    <select id="findByCode" resultType="com.healthboot.pojo.PromptTemplate">
+        SELECT
+            id,
+            code,
+            name,
+            scene,
+            system_tpl AS systemTpl,
+            user_tpl AS userTpl,
+            enabled,
+            current_version AS currentVersion,
+            status,
+            change_note AS changeNote,
+            published_by AS publishedBy,
+            published_time AS publishedTime,
+            created_time AS createdTime,
+            updated_time AS updatedTime
+        FROM t_prompt_template
+        WHERE code = #{code}
+        LIMIT 1
+    </select>
+
+    <select id="findEnabledByScene" resultType="com.healthboot.pojo.PromptTemplate">
+        SELECT
+            id,
+            code,
+            name,
+            scene,
+            system_tpl AS systemTpl,
+            user_tpl AS userTpl,
+            enabled,
+            current_version AS currentVersion,
+            status,
+            change_note AS changeNote,
+            published_by AS publishedBy,
+            published_time AS publishedTime,
+            created_time AS createdTime,
+            updated_time AS updatedTime
+        FROM t_prompt_template
+        WHERE enabled = 1
+        <if test="scene != null and scene != ''">
+            AND scene = #{scene}
+        </if>
+        ORDER BY id DESC
+    </select>
+
+    <insert id="insert" parameterType="com.healthboot.pojo.PromptTemplate" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_prompt_template
+        (code, name, scene, system_tpl, user_tpl, enabled, current_version, status, change_note, published_by, published_time, created_time, updated_time)
+        VALUES
+        (#{code}, #{name}, #{scene}, #{systemTpl}, #{userTpl}, #{enabled},
+         IFNULL(#{currentVersion}, 1),
+         IFNULL(#{status}, 'ACTIVE'),
+         #{changeNote},
+         #{publishedBy},
+         IFNULL(#{publishedTime}, NOW()),
+         NOW(), NOW())
+    </insert>
+
+    <update id="update" parameterType="com.healthboot.pojo.PromptTemplate">
+        UPDATE t_prompt_template
+        SET
+            code = #{code},
+            name = #{name},
+            scene = #{scene},
+            system_tpl = #{systemTpl},
+            user_tpl = #{userTpl},
+            enabled = #{enabled},
+            current_version = IFNULL(#{currentVersion}, current_version),
+            status = IFNULL(#{status}, status),
+            change_note = #{changeNote},
+            published_by = IFNULL(#{publishedBy}, published_by),
+            published_time = IFNULL(#{publishedTime}, published_time),
+            updated_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM t_prompt_template WHERE id = #{id}
+    </delete>
+
+</mapper>

@@ -1,0 +1,99 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.healthboot.dao.FavoriteDao">
+
+    <resultMap id="FavoriteMap" type="com.healthboot.pojo.FavoriteSetmeal">
+        <id property="id" column="id"/>
+        <result property="memberId" column="member_id"/>
+        <result property="setmealId" column="setmeal_id"/>
+        <result property="createdTime" column="created_time"/>
+    </resultMap>
+
+    <select id="findByMemberAndSetmeal" resultMap="FavoriteMap">
+        SELECT *
+        FROM t_member_setmeal_favorite
+        WHERE member_id = #{memberId}
+          AND setmeal_id = #{setmealId}
+        LIMIT 1
+    </select>
+
+    <insert id="add" parameterType="com.healthboot.pojo.FavoriteSetmeal">
+        <selectKey resultType="java.lang.Integer" order="AFTER" keyProperty="id">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        INSERT INTO t_member_setmeal_favorite(member_id, setmeal_id, created_time)
+        VALUES (#{memberId}, #{setmealId}, NOW())
+    </insert>
+
+    <delete id="delete">
+        DELETE
+        FROM t_member_setmeal_favorite
+        WHERE member_id = #{memberId}
+          AND setmeal_id = #{setmealId}
+    </delete>
+
+    <select id="listByMember" resultType="map">
+        SELECT
+            f.id AS favoriteId,
+            f.created_time AS favoriteTime,
+            s.id AS setmealId,
+            s.name AS setmealName,
+            s.remark AS setmealRemark,
+            s.sex AS setmealSex,
+            s.age AS setmealAge,
+            s.price AS setmealPrice,
+            s.img AS setmealImg
+        FROM t_member_setmeal_favorite f
+        INNER JOIN t_setmeal s ON s.id = f.setmeal_id
+        WHERE f.member_id = #{memberId}
+        ORDER BY f.created_time DESC, f.id DESC
+    </select>
+
+    <select id="statTopSetmeal" resultType="map">
+        SELECT
+            s.id AS setmealId,
+            s.name AS setmealName,
+            s.img AS setmealImg,
+            COUNT(f.id) AS favoriteCount
+        FROM t_setmeal s
+        LEFT JOIN t_member_setmeal_favorite f ON f.setmeal_id = s.id
+        GROUP BY s.id, s.name, s.img
+        ORDER BY favoriteCount DESC, s.id ASC
+    </select>
+
+    <select id="listFavoriteSetmealIds" resultType="int">
+        SELECT setmeal_id
+        FROM t_member_setmeal_favorite
+        WHERE member_id = #{memberId}
+    </select>
+
+    <select id="listRecommendCandidates" resultType="map">
+        SELECT
+            s.id AS setmealId,
+            s.name AS setmealName,
+            s.remark AS setmealRemark,
+            s.sex AS setmealSex,
+            s.age AS setmealAge,
+            s.price AS setmealPrice,
+            s.img AS setmealImg,
+            COUNT(1) AS score
+        FROM t_member_setmeal_favorite f
+        INNER JOIN (
+            SELECT DISTINCT f2.member_id
+            FROM t_member_setmeal_favorite f1
+            INNER JOIN t_member_setmeal_favorite f2 ON f1.setmeal_id = f2.setmeal_id
+            WHERE f1.member_id = #{memberId}
+              AND f2.member_id != #{memberId}
+        ) sim ON sim.member_id = f.member_id
+        INNER JOIN t_setmeal s ON s.id = f.setmeal_id
+        WHERE f.setmeal_id NOT IN (
+            SELECT setmeal_id
+            FROM t_member_setmeal_favorite
+            WHERE member_id = #{memberId}
+        )
+        GROUP BY s.id, s.name, s.remark, s.sex, s.age, s.price, s.img
+        ORDER BY score DESC, s.id ASC
+        LIMIT #{limit}
+    </select>
+</mapper>

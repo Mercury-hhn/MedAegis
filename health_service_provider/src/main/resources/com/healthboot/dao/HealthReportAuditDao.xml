@@ -1,0 +1,99 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.healthboot.dao.HealthReportAuditDao">
+
+    <insert id="addAudit" parameterType="com.healthboot.pojo.HealthReportAudit">
+        INSERT INTO t_health_report_audit
+        (report_id, audit_status, auditor, signature, remark, audit_time)
+        VALUES
+        (#{reportId}, #{auditStatus}, #{auditor}, #{signature}, #{remark}, #{auditTime})
+    </insert>
+
+    <select id="findLatestByReportId" resultType="map">
+        SELECT
+            id AS auditId,
+            report_id AS reportId,
+            audit_status AS auditStatus,
+            auditor AS auditor,
+            signature AS signature,
+            remark AS remark,
+            audit_time AS auditTime
+        FROM t_health_report_audit
+        WHERE report_id = #{reportId}
+        ORDER BY id DESC
+        LIMIT 1
+    </select>
+
+    <select id="listReportsForAudit" resultType="map">
+        SELECT
+            r.id AS reportId,
+            r.report_no AS reportNo,
+            r.report_date AS reportDate,
+            r.report_status AS reportStatus,
+            r.risk_level AS riskLevel,
+            r.abnormal_count AS abnormalCount,
+            r.indicator_count AS indicatorCount,
+            r.abnormal_summary AS abnormalSummary,
+            r.institution_name AS institutionName,
+            r.published_time AS publishedTime,
+            r.published_by AS publishedBy,
+            a.audit_status AS auditStatus,
+            a.auditor AS auditor,
+            a.signature AS signature,
+            a.remark AS auditRemark,
+            a.audit_time AS auditTime
+        FROM t_health_report r
+        INNER JOIN t_order o ON o.id = r.order_id
+        LEFT JOIN (
+            SELECT a1.*
+            FROM t_health_report_audit a1
+            INNER JOIN (
+                SELECT report_id, MAX(id) AS max_id
+                FROM t_health_report_audit
+                GROUP BY report_id
+            ) t ON a1.report_id = t.report_id AND a1.id = t.max_id
+        ) a ON a.report_id = r.id
+        <where>
+            <if test="institutionIds != null">
+                <if test="institutionIds.size() > 0">
+                    AND o.address_id IN
+                    <foreach collection="institutionIds" item="iid" open="(" close=")" separator=",">
+                        #{iid}
+                    </foreach>
+                </if>
+                <if test="institutionIds.size() == 0">
+                    AND 1 = 2
+                </if>
+            </if>
+            <if test="reportStatus != null and reportStatus != ''">
+                AND r.report_status = #{reportStatus}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND r.report_date <![CDATA[ >= ]]> #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND r.report_date <![CDATA[ <= ]]> #{endDate}
+            </if>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    r.report_no LIKE concat('%', #{keyword}, '%')
+                    OR r.key_indicators LIKE concat('%', #{keyword}, '%')
+                    OR r.abnormal_summary LIKE concat('%', #{keyword}, '%')
+                )
+            </if>
+            <if test="auditStatus != null and auditStatus != ''">
+                <choose>
+                    <when test="auditStatus == 'PENDING'">
+                        AND (a.audit_status IS NULL OR a.audit_status = 'PENDING')
+                    </when>
+                    <otherwise>
+                        AND a.audit_status = #{auditStatus}
+                    </otherwise>
+                </choose>
+            </if>
+        </where>
+        ORDER BY r.report_date DESC, r.updated_time DESC, r.id DESC
+        LIMIT 300
+    </select>
+</mapper>

@@ -1,0 +1,99 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.healthboot.dao.HealthReportItemDao">
+    <resultMap id="HealthReportItemMap" type="com.healthboot.pojo.HealthReportItem">
+        <id column="id" property="id"/>
+        <result column="report_id" property="reportId"/>
+        <result column="member_id" property="memberId"/>
+        <result column="indicator_code" property="indicatorCode"/>
+        <result column="indicator_name" property="indicatorName"/>
+        <result column="value_num" property="valueNum"/>
+        <result column="value_text" property="valueText"/>
+        <result column="unit" property="unit"/>
+        <result column="ref_min" property="refMin"/>
+        <result column="ref_max" property="refMax"/>
+        <result column="is_abnormal" property="isAbnormal"/>
+        <result column="created_time" property="createdTime"/>
+    </resultMap>
+
+    <insert id="addHealthReportItem" parameterType="com.healthboot.pojo.HealthReportItem">
+        INSERT INTO t_health_report_item
+        (report_id, member_id, indicator_code, indicator_name, value_num, value_text, unit, ref_min, ref_max, is_abnormal, created_time)
+        VALUES
+        (#{reportId}, #{memberId}, #{indicatorCode}, #{indicatorName}, #{valueNum}, #{valueText}, #{unit}, #{refMin}, #{refMax}, #{isAbnormal}, #{createdTime})
+    </insert>
+
+    <select id="findByReportId" resultMap="HealthReportItemMap">
+        SELECT *
+        FROM t_health_report_item
+        WHERE report_id = #{reportId}
+        ORDER BY id ASC
+    </select>
+
+    <select id="findIndicatorOptions" resultType="map">
+        SELECT
+            i.indicator_code AS indicatorCode,
+            i.indicator_name AS indicatorName,
+            MAX(i.unit) AS unit,
+            MIN(i.ref_min) AS refMin,
+            MAX(i.ref_max) AS refMax
+        FROM t_health_report_item i
+        INNER JOIN t_health_report r ON i.report_id = r.id
+        LEFT JOIN t_order o ON r.order_id = o.id
+        <where>
+            AND r.member_id = #{memberId}
+            <if test="patientIdCard != null and patientIdCard != ''">
+                AND o.patientIdCard = #{patientIdCard}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND r.report_date <![CDATA[ >= ]]> #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND r.report_date <![CDATA[ <= ]]> #{endDate}
+            </if>
+            <if test="institutionName != null and institutionName != ''">
+                AND r.institution_name LIKE concat('%', #{institutionName}, '%')
+            </if>
+        </where>
+        GROUP BY i.indicator_code, i.indicator_name
+        ORDER BY i.indicator_code ASC
+    </select>
+
+    <select id="findIndicatorTrend" resultType="map">
+        SELECT
+            r.id AS reportId,
+            r.report_date AS reportDate,
+            i.indicator_code AS indicatorCode,
+            i.indicator_name AS indicatorName,
+            i.value_num AS valueNum,
+            i.value_text AS valueText,
+            i.unit AS unit,
+            i.ref_min AS refMin,
+            i.ref_max AS refMax,
+            i.is_abnormal AS isAbnormal
+        FROM t_health_report_item i
+        INNER JOIN t_health_report r ON i.report_id = r.id
+        LEFT JOIN t_order o ON r.order_id = o.id
+        <where>
+            AND r.member_id = #{memberId}
+            <if test="patientIdCard != null and patientIdCard != ''">
+                AND o.patientIdCard = #{patientIdCard}
+            </if>
+            <if test="indicatorCode != null and indicatorCode != ''">
+                AND i.indicator_code = #{indicatorCode}
+            </if>
+            <if test="startDate != null and startDate != ''">
+                AND r.report_date <![CDATA[ >= ]]> #{startDate}
+            </if>
+            <if test="endDate != null and endDate != ''">
+                AND r.report_date <![CDATA[ <= ]]> #{endDate}
+            </if>
+            <if test="institutionName != null and institutionName != ''">
+                AND r.institution_name LIKE concat('%', #{institutionName}, '%')
+            </if>
+        </where>
+        ORDER BY r.report_date ASC, r.id ASC
+    </select>
+</mapper>
+

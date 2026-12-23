@@ -1,0 +1,85 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.healthboot.dao.SensitiveWordDao">
+
+    <select id="findByPage" resultType="com.healthboot.pojo.SensitiveWord">
+        SELECT
+            id,
+            word,
+            level,
+            enabled,
+            created_time AS createdTime
+        FROM t_sensitive_word
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND word LIKE concat('%', #{keyword}, '%')
+            </if>
+            <if test="enabled != null">
+                AND enabled = #{enabled}
+            </if>
+            <if test="level != null and level != ''">
+                AND level = #{level}
+            </if>
+        </where>
+        ORDER BY id DESC
+    </select>
+
+    <select id="findAllEnabled" resultType="com.healthboot.pojo.SensitiveWord">
+        SELECT
+            id,
+            word,
+            level,
+            enabled,
+            created_time AS createdTime
+        FROM t_sensitive_word
+        WHERE enabled = 1
+        ORDER BY id DESC
+    </select>
+
+    <select id="findById" resultType="com.healthboot.pojo.SensitiveWord">
+        SELECT
+            id,
+            word,
+            level,
+            enabled,
+            created_time AS createdTime
+        FROM t_sensitive_word
+        WHERE id = #{id}
+        LIMIT 1
+    </select>
+
+    <select id="findByWord" resultType="com.healthboot.pojo.SensitiveWord">
+        SELECT
+            id,
+            word,
+            level,
+            enabled,
+            created_time AS createdTime
+        FROM t_sensitive_word
+        WHERE word = #{word}
+        LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="com.healthboot.pojo.SensitiveWord" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_sensitive_word
+        (word, level, enabled, created_time)
+        VALUES
+        (#{word}, #{level}, #{enabled}, NOW())
+    </insert>
+
+    <update id="update" parameterType="com.healthboot.pojo.SensitiveWord">
+        UPDATE t_sensitive_word
+        SET
+            word = #{word},
+            level = #{level},
+            enabled = #{enabled}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM t_sensitive_word WHERE id = #{id}
+    </delete>
+
+</mapper>
+

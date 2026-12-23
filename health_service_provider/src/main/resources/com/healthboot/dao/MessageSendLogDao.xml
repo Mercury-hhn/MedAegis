@@ -1,0 +1,101 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.healthboot.dao.MessageSendLogDao">
+
+    <select id="findByPage" resultType="com.healthboot.pojo.MessageSendLog">
+        SELECT
+            id,
+            template_code AS templateCode,
+            channel,
+            member_id AS memberId,
+            recipient,
+            category,
+            link_type AS linkType,
+            link_id AS linkId,
+            link_url AS linkUrl,
+            title,
+            content,
+            status,
+            fail_reason AS failReason,
+            retry_count AS retryCount,
+            last_retry_time AS lastRetryTime,
+            created_time AS createdTime,
+            updated_time AS updatedTime
+        FROM t_message_send_log
+        <where>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="channel != null and channel != ''">
+                AND channel = #{channel}
+            </if>
+            <if test="templateCode != null and templateCode != ''">
+                AND template_code = #{templateCode}
+            </if>
+            <if test="memberId != null">
+                AND member_id = #{memberId}
+            </if>
+        </where>
+        ORDER BY created_time DESC, id DESC
+    </select>
+
+    <select id="findById" resultType="com.healthboot.pojo.MessageSendLog">
+        SELECT
+            id,
+            template_code AS templateCode,
+            channel,
+            member_id AS memberId,
+            recipient,
+            category,
+            link_type AS linkType,
+            link_id AS linkId,
+            link_url AS linkUrl,
+            title,
+            content,
+            status,
+            fail_reason AS failReason,
+            retry_count AS retryCount,
+            last_retry_time AS lastRetryTime,
+            created_time AS createdTime,
+            updated_time AS updatedTime
+        FROM t_message_send_log
+        WHERE id = #{id}
+        LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="com.healthboot.pojo.MessageSendLog" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_message_send_log
+        (template_code, channel, member_id, recipient, category, link_type, link_id, link_url,
+         title, content, status, fail_reason, retry_count, last_retry_time, created_time, updated_time)
+        VALUES
+        (#{templateCode}, #{channel}, #{memberId}, #{recipient}, #{category}, #{linkType}, #{linkId}, #{linkUrl},
+         #{title}, #{content}, #{status}, #{failReason}, #{retryCount}, #{lastRetryTime}, NOW(), NOW())
+    </insert>
+
+    <update id="updateAfterSend">
+        UPDATE t_message_send_log
+        SET
+            status = #{status},
+            fail_reason = #{failReason},
+            retry_count = #{retryCount},
+            last_retry_time = #{lastRetryTime},
+            updated_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="findNeedRetryIds" resultType="int">
+        SELECT id
+        FROM t_message_send_log
+        WHERE channel = #{channel}
+          AND status &lt;&gt; 'SUCCESS'
+          AND (retry_count IS NULL OR retry_count &lt; #{maxRetryCount})
+          AND (
+              last_retry_time IS NULL
+              OR last_retry_time &lt; DATE_SUB(NOW(), INTERVAL #{minIntervalMinutes} MINUTE)
+          )
+        ORDER BY updated_time ASC, id ASC
+        LIMIT #{limit}
+    </select>
+
+</mapper>

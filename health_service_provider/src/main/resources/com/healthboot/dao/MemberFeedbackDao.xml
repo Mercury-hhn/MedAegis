@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.healthboot.dao.MemberFeedbackDao">
+
+    <resultMap id="MemberFeedbackMap" type="com.healthboot.pojo.MemberFeedback">
+        <id property="id" column="id"/>
+        <result property="memberId" column="member_id"/>
+        <result property="bizType" column="biz_type"/>
+        <result property="bizId" column="biz_id"/>
+        <result property="score" column="score"/>
+        <result property="comment" column="comment"/>
+        <result property="createdTime" column="created_time"/>
+        <result property="updatedTime" column="updated_time"/>
+    </resultMap>
+
+    <select id="findByMemberAndBiz" resultMap="MemberFeedbackMap">
+        SELECT
+            id,
+            member_id,
+            biz_type,
+            biz_id,
+            score,
+            comment,
+            created_time,
+            updated_time
+        FROM t_member_feedback
+        WHERE member_id = #{memberId}
+          AND biz_type = #{bizType}
+          AND biz_id = #{bizId}
+        LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="com.healthboot.pojo.MemberFeedback">
+        <selectKey resultType="java.lang.Integer" order="AFTER" keyProperty="id">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        INSERT INTO t_member_feedback(member_id, biz_type, biz_id, score, comment, created_time, updated_time)
+        VALUES (#{memberId}, #{bizType}, #{bizId}, #{score}, #{comment}, #{createdTime}, #{updatedTime})
+    </insert>
+
+    <update id="update" parameterType="com.healthboot.pojo.MemberFeedback">
+        UPDATE t_member_feedback
+        SET score = #{score},
+            comment = #{comment},
+            updated_time = #{updatedTime}
+        WHERE id = #{id}
+    </update>
+
+    <select id="summarizeByBiz" resultType="map">
+        SELECT
+            COUNT(1) AS feedbackCount,
+            ROUND(AVG(score), 1) AS avgScore
+        FROM t_member_feedback
+        WHERE biz_type = #{bizType}
+          AND biz_id = #{bizId}
+    </select>
+</mapper>

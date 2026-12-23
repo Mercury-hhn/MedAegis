@@ -1,0 +1,264 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.healthboot.dao.Intervention_controlDao">
+
+    <resultMap id="InterventionControlMemberMap" type="com.healthboot.dto.InterventionControlMemberDTO">
+        <id property="id" column="id" />
+        <result property="fileNumber" column="fileNumber" />
+        <result property="name" column="name" />
+        <result property="sex" column="sex" />
+        <result property="phoneNumber" column="phoneNumber" />
+        <result property="healthmanager" column="healthmanager" />
+        <result property="remark" column="remark" />
+        <result property="planComment" column="plan_comment" />
+        <result property="food" column="food" />
+        <result property="sport" column="sport" />
+        <result property="updatedBy" column="updated_by" />
+        <result property="updatedTime" column="updated_time" />
+    </resultMap>
+
+    <select id="selectIntervenByCondition" parameterType="string" resultMap="InterventionControlMemberMap">
+        SELECT
+            m.id,
+            m.fileNumber,
+            m.name,
+            m.sex,
+            m.phoneNumber,
+            m.healthmanager,
+            m.remark,
+            plan.food_plan AS food,
+            plan.sport_plan AS sport,
+            plan.comment AS plan_comment,
+            plan.updated_by,
+            plan.updated_time
+        FROM t_member m
+        LEFT JOIN t_intervention_plan plan ON plan.member_id = m.id
+        <if test="_parameter != null and _parameter != ''">
+            WHERE m.fileNumber LIKE concat('%', #{_parameter}, '%')
+               OR m.name LIKE concat('%', #{_parameter}, '%')
+               OR m.phoneNumber LIKE concat('%', #{_parameter}, '%')
+        </if>
+        ORDER BY m.regTime DESC
+    </select>
+
+    <select id="findPlanByMemberId" parameterType="int" resultType="com.healthboot.pojo.InterventionPlan">
+        SELECT
+            member_id AS memberId,
+            food_plan AS foodPlan,
+            sport_plan AS sportPlan,
+            comment,
+            updated_by AS updatedBy,
+            updated_time AS updatedTime,
+            status,
+            goal_achieved AS goalAchieved,
+            achieved_note AS achievedNote,
+            close_reason AS closeReason,
+            close_by AS closeBy,
+            close_time AS closeTime
+        FROM t_intervention_plan
+        WHERE member_id = #{memberId}
+    </select>
+
+    <insert id="saveOrUpdatePlan" parameterType="com.healthboot.pojo.InterventionPlan">
+        INSERT INTO t_intervention_plan
+        (member_id,
+         food_plan,
+         sport_plan,
+         comment,
+         updated_by,
+         updated_time,
+         status,
+         goal_achieved,
+         achieved_note,
+         close_reason,
+         close_by,
+         close_time)
+        VALUES
+        (#{memberId},
+         #{foodPlan},
+         #{sportPlan},
+         #{comment},
+         #{updatedBy},
+         #{updatedTime},
+         #{status},
+         #{goalAchieved},
+         #{achievedNote},
+         #{closeReason},
+         #{closeBy},
+         #{closeTime})
+        ON DUPLICATE KEY UPDATE
+            food_plan = VALUES(food_plan),
+            sport_plan = VALUES(sport_plan),
+            comment = VALUES(comment),
+            updated_by = VALUES(updated_by),
+            updated_time = VALUES(updated_time),
+            status = VALUES(status),
+            goal_achieved = VALUES(goal_achieved),
+            achieved_note = VALUES(achieved_note),
+            close_reason = VALUES(close_reason),
+            close_by = VALUES(close_by),
+            close_time = VALUES(close_time)
+    </insert>
+
+    <resultMap id="InterventionPlanRecordMap" type="com.healthboot.pojo.InterventionPlanRecord">
+        <id property="id" column="id"/>
+        <result property="memberId" column="member_id"/>
+        <result property="versionNo" column="version_no"/>
+        <result property="foodPlan" column="food_plan"/>
+        <result property="sportPlan" column="sport_plan"/>
+        <result property="comment" column="comment"/>
+        <result property="updatedBy" column="updated_by"/>
+        <result property="updatedTime" column="updated_time"/>
+        <result property="changeReason" column="change_reason"/>
+        <result property="status" column="status"/>
+        <result property="goalAchieved" column="goal_achieved"/>
+        <result property="achievedNote" column="achieved_note"/>
+        <result property="closeReason" column="close_reason"/>
+        <result property="closeBy" column="close_by"/>
+        <result property="closeTime" column="close_time"/>
+        <result property="confirmStatus" column="confirm_status"/>
+        <result property="feedbackText" column="feedback_text"/>
+        <result property="feedbackTime" column="feedback_time"/>
+    </resultMap>
+
+    <select id="findMaxVersionNo" resultType="int">
+        SELECT MAX(version_no)
+        FROM t_intervention_plan_record
+        WHERE member_id = #{memberId}
+    </select>
+
+    <insert id="addPlanRecord" parameterType="com.healthboot.pojo.InterventionPlanRecord">
+        <selectKey resultType="java.lang.Integer" order="AFTER" keyProperty="id">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        INSERT INTO t_intervention_plan_record
+        (member_id,
+         version_no,
+         food_plan,
+         sport_plan,
+         comment,
+         updated_by,
+         updated_time,
+         change_reason,
+         status,
+         goal_achieved,
+         achieved_note,
+         close_reason,
+         close_by,
+         close_time)
+        VALUES
+        (#{memberId},
+         #{versionNo},
+         #{foodPlan},
+         #{sportPlan},
+         #{comment},
+         #{updatedBy},
+         #{updatedTime},
+         #{changeReason},
+         #{status},
+         #{goalAchieved},
+         #{achievedNote},
+         #{closeReason},
+         #{closeBy},
+         #{closeTime})
+    </insert>
+
+    <select id="findLatestRecord" resultMap="InterventionPlanRecordMap">
+        SELECT
+            r.id,
+            r.member_id,
+            r.version_no,
+            r.food_plan,
+            r.sport_plan,
+            r.comment,
+            r.updated_by,
+            r.updated_time,
+            r.change_reason,
+            r.status,
+            r.goal_achieved,
+            r.achieved_note,
+            r.close_reason,
+            r.close_by,
+            r.close_time,
+            f.confirm_status,
+            f.feedback_text,
+            f.feedback_time
+        FROM t_intervention_plan_record r
+        LEFT JOIN t_intervention_feedback f ON f.record_id = r.id AND f.member_id = #{memberId}
+        WHERE r.member_id = #{memberId}
+        ORDER BY r.version_no DESC, r.id DESC
+        LIMIT 1
+    </select>
+
+    <select id="findRecordHistory" resultMap="InterventionPlanRecordMap">
+        SELECT
+            r.id,
+            r.member_id,
+            r.version_no,
+            r.food_plan,
+            r.sport_plan,
+            r.comment,
+            r.updated_by,
+            r.updated_time,
+            r.change_reason,
+            r.status,
+            r.goal_achieved,
+            r.achieved_note,
+            r.close_reason,
+            r.close_by,
+            r.close_time,
+            f.confirm_status,
+            f.feedback_text,
+            f.feedback_time
+        FROM t_intervention_plan_record r
+        LEFT JOIN t_intervention_feedback f ON f.record_id = r.id AND f.member_id = #{memberId}
+        WHERE r.member_id = #{memberId}
+        ORDER BY r.version_no DESC, r.id DESC
+    </select>
+
+    <select id="findRecordById" resultMap="InterventionPlanRecordMap">
+        SELECT
+            r.id,
+            r.member_id,
+            r.version_no,
+            r.food_plan,
+            r.sport_plan,
+            r.comment,
+            r.updated_by,
+            r.updated_time,
+            r.change_reason,
+            r.status,
+            r.goal_achieved,
+            r.achieved_note,
+            r.close_reason,
+            r.close_by,
+            r.close_time
+        FROM t_intervention_plan_record r
+        WHERE r.id = #{recordId}
+    </select>
+
+    <insert id="upsertFeedback" parameterType="com.healthboot.pojo.InterventionFeedback">
+        INSERT INTO t_intervention_feedback
+        (record_id, member_id, confirm_status, feedback_text, feedback_time)
+        VALUES
+        (#{recordId}, #{memberId}, #{confirmStatus}, #{feedbackText}, #{feedbackTime})
+        ON DUPLICATE KEY UPDATE
+            confirm_status = VALUES(confirm_status),
+            feedback_text = VALUES(feedback_text),
+            feedback_time = VALUES(feedback_time)
+    </insert>
+
+    <select id="findFeedbackByMember" resultType="com.healthboot.pojo.InterventionFeedback">
+        SELECT
+            id,
+            record_id AS recordId,
+            member_id AS memberId,
+            confirm_status AS confirmStatus,
+            feedback_text AS feedbackText,
+            feedback_time AS feedbackTime
+        FROM t_intervention_feedback
+        WHERE member_id = #{memberId}
+        ORDER BY feedback_time DESC, id DESC
+    </select>
+</mapper>

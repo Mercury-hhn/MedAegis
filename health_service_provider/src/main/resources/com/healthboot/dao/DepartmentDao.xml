@@ -1,0 +1,81 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.healthboot.dao.DepartmentDao">
+
+    <select id="findByPage" resultType="com.healthboot.pojo.Department">
+        SELECT
+            id,
+            name,
+            remark,
+            created_time AS createdTime,
+            updated_time AS updatedTime
+        FROM t_department
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (
+                    name LIKE concat('%', #{keyword}, '%')
+                    OR remark LIKE concat('%', #{keyword}, '%')
+                )
+            </if>
+        </where>
+        ORDER BY updated_time DESC, id DESC
+    </select>
+
+    <select id="findAll" resultType="com.healthboot.pojo.Department">
+        SELECT
+            id,
+            name,
+            remark,
+            created_time AS createdTime,
+            updated_time AS updatedTime
+        FROM t_department
+        ORDER BY id DESC
+    </select>
+
+    <select id="findById" resultType="com.healthboot.pojo.Department">
+        SELECT
+            id,
+            name,
+            remark,
+            created_time AS createdTime,
+            updated_time AS updatedTime
+        FROM t_department
+        WHERE id = #{id}
+        LIMIT 1
+    </select>
+
+    <select id="findByName" resultType="com.healthboot.pojo.Department">
+        SELECT
+            id,
+            name,
+            remark,
+            created_time AS createdTime,
+            updated_time AS updatedTime
+        FROM t_department
+        WHERE name = #{name}
+        LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="com.healthboot.pojo.Department" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_department
+        (name, remark, created_time, updated_time)
+        VALUES
+        (#{name}, #{remark}, NOW(), NOW())
+    </insert>
+
+    <update id="update" parameterType="com.healthboot.pojo.Department">
+        UPDATE t_department
+        SET
+            name = #{name},
+            remark = #{remark},
+            updated_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        DELETE FROM t_department WHERE id = #{id}
+    </delete>
+
+</mapper>
+

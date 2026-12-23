@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.healthboot.dao.OutboxEventDao">
+
+    <resultMap id="outboxResultMap" type="com.healthboot.pojo.OutboxEvent">
+        <id column="id" property="id"/>
+        <result column="event_key" property="eventKey"/>
+        <result column="aggregate_type" property="aggregateType"/>
+        <result column="aggregate_id" property="aggregateId"/>
+        <result column="event_type" property="eventType"/>
+        <result column="payload" property="payload"/>
+        <result column="trace_id" property="traceId"/>
+        <result column="status" property="status"/>
+        <result column="retry_count" property="retryCount"/>
+        <result column="max_retries" property="maxRetries"/>
+        <result column="next_retry_time" property="nextRetryTime"/>
+        <result column="last_error" property="lastError"/>
+        <result column="created_time" property="createdTime"/>
+        <result column="updated_time" property="updatedTime"/>
+        <result column="sent_time" property="sentTime"/>
+    </resultMap>
+
+    <insert id="insertIgnore" parameterType="com.healthboot.pojo.OutboxEvent" useGeneratedKeys="true" keyProperty="id">
+        INSERT IGNORE INTO t_outbox_event
+            (event_key, aggregate_type, aggregate_id, event_type, payload, trace_id, status, retry_count, max_retries, next_retry_time, created_time, updated_time)
+        VALUES
+            (#{eventKey}, #{aggregateType}, #{aggregateId}, #{eventType}, #{payload}, #{traceId},
+             IFNULL(#{status}, 'NEW'), IFNULL(#{retryCount}, 0), IFNULL(#{maxRetries}, 5),
+             IFNULL(#{nextRetryTime}, NOW()), NOW(), NOW())
+    </insert>
+
+    <select id="findDueEvents" resultMap="outboxResultMap">
+        SELECT *
+        FROM t_outbox_event
+        WHERE status IN ('NEW', 'RETRY')
+          AND next_retry_time &lt;= #{now}
+        ORDER BY id ASC
+        LIMIT #{limit}
+    </select>
+
+    <update id="claimForProcessing">
+        UPDATE t_outbox_event
+        SET status = 'PROCESSING',
+            updated_time = NOW()
+        WHERE id = #{id}
+          AND status IN ('NEW', 'RETRY')
+    </update>
+
+    <update id="markSent">
+        UPDATE t_outbox_event
+        SET status = 'SENT',
+            sent_time = #{sentTime},
+            last_error = NULL,
+            updated_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="markRetry">
+        UPDATE t_outbox_event
+        SET status = 'RETRY',
+            retry_count = #{retryCount},
+            next_retry_time = #{nextRetryTime},
+            last_error = #{lastError},
+            updated_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <update id="markDead">
+        UPDATE t_outbox_event
+        SET status = 'DEAD',
+            retry_count = #{retryCount},
+            last_error = #{lastError},
+            updated_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+    <select id="findByEventKey" resultMap="outboxResultMap">
+        SELECT *
+        FROM t_outbox_event
+        WHERE event_key = #{eventKey}
+        LIMIT 1
+    </select>
+
+</mapper>

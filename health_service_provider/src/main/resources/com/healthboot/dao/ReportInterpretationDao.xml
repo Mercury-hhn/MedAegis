@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.healthboot.dao.ReportInterpretationDao">
+
+    <select id="findByReportId" resultType="com.healthboot.pojo.ReportInterpretation">
+        SELECT
+            id,
+            report_id AS reportId,
+            member_id AS memberId,
+            manager_name AS managerName,
+            content,
+            created_time AS createdTime,
+            updated_time AS updatedTime
+        FROM t_report_interpretation
+        WHERE report_id = #{reportId}
+    </select>
+
+    <select id="findByReportIdForMember" resultType="com.healthboot.pojo.ReportInterpretation">
+        SELECT
+            id,
+            report_id AS reportId,
+            member_id AS memberId,
+            manager_name AS managerName,
+            content,
+            created_time AS createdTime,
+            updated_time AS updatedTime
+        FROM t_report_interpretation
+        WHERE report_id = #{reportId}
+          AND member_id = #{memberId}
+    </select>
+
+    <insert id="insert" parameterType="com.healthboot.pojo.ReportInterpretation">
+        <selectKey resultType="java.lang.Integer" order="AFTER" keyProperty="id">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        INSERT INTO t_report_interpretation(report_id, member_id, manager_name, content)
+        VALUES (#{reportId}, #{memberId}, #{managerName}, #{content})
+    </insert>
+
+    <update id="updateContent">
+        UPDATE t_report_interpretation
+        SET manager_name = #{managerName},
+            content = #{content}
+        WHERE report_id = #{reportId}
+    </update>
+
+</mapper>
+

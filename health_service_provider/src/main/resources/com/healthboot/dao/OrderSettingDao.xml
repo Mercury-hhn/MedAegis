@@ -1,0 +1,54 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!--映射配置文件：配置statement对象-->
+<mapper namespace="com.healthboot.dao.OrderSettingDao">
+    <!--查询日期是否存在-->
+    <select id="findCountByOrderDate" parameterType="string" resultType="com.healthboot.pojo.OrderSetting">
+        select * from t_ordersetting where orderDate=#{orderDate}
+    </select>
+    <!--新增预约设计-->
+    <insert id="add" parameterType="com.healthboot.pojo.OrderSetting">
+        insert into t_ordersetting (orderDate,number,reservations)
+        values
+        (#{orderDate},#{number},#{reservations})
+    </insert>
+    <!--跟新预约设计-->
+    <update id="undate" parameterType="com.healthboot.pojo.OrderSetting">
+        update t_ordersetting set number=#{number} where orderDate=#{orderDate}
+    </update>
+    <!--根据月份查询预约信息-->
+    <select id="getOrderSettingByMonth" parameterType="map" resultType="com.healthboot.pojo.OrderSetting">
+        SELECT * FROM t_ordersetting WHERE orderDate BETWEEN #{begain} AND #{end}
+    </select>
+    <!--根据日期查询预约设置-->
+    <select id="findByOrderDate" parameterType="date" resultType="com.healthboot.pojo.OrderSetting">
+        SELECT * FROM t_ordersetting WHERE orderDate =#{date}
+    </select>
+    <!--根据日期修稿已预约人数-->
+    <update id="editReservationsByOrderDate" parameterType="com.healthboot.pojo.OrderSetting">
+        update t_ordersetting set reservations=#{reservations} where orderDate=#{orderDate}
+    </update>
+
+    <!--按日期区间查询预约设置（库存对账）-->
+    <select id="findByDateRange" resultType="com.healthboot.pojo.OrderSetting">
+        SELECT * FROM t_ordersetting
+        WHERE orderDate &gt;= #{startDate} AND orderDate &lt;= #{endDate}
+        ORDER BY orderDate ASC
+    </select>
+
+    <!--原子增加已预约人数（防超卖）-->
+    <update id="incReservationsByOrderDate" parameterType="date">
+        update t_ordersetting
+        set reservations = reservations + 1
+        where orderDate = #{date}
+          and number &gt; 0
+          and reservations &lt; number
+    </update>
+
+    <!--原子减少已预约人数（不小于 0）-->
+    <update id="decReservationsByOrderDate" parameterType="date">
+        update t_ordersetting
+        set reservations = CASE WHEN reservations &gt; 0 THEN reservations - 1 ELSE 0 END
+        where orderDate = #{date}
+    </update>
+</mapper>

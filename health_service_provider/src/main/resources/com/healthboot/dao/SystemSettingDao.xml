@@ -1,0 +1,43 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.healthboot.dao.SystemSettingDao">
+
+    <select id="findAll" resultType="com.healthboot.pojo.SystemSetting">
+        SELECT
+            id,
+            setting_key AS settingKey,
+            setting_value AS settingValue,
+            remark,
+            updated_time AS updatedTime
+        FROM t_system_setting
+        ORDER BY setting_key ASC, id ASC
+    </select>
+
+    <select id="findByKey" resultType="com.healthboot.pojo.SystemSetting">
+        SELECT
+            id,
+            setting_key AS settingKey,
+            setting_value AS settingValue,
+            remark,
+            updated_time AS updatedTime
+        FROM t_system_setting
+        WHERE setting_key = #{settingKey}
+        LIMIT 1
+    </select>
+
+    <insert id="insert" parameterType="com.healthboot.pojo.SystemSetting" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_system_setting(setting_key, setting_value, remark, updated_time)
+        VALUES(#{settingKey}, #{settingValue}, #{remark}, NOW())
+    </insert>
+
+    <update id="update" parameterType="com.healthboot.pojo.SystemSetting">
+        UPDATE t_system_setting
+        SET
+            setting_value = #{settingValue},
+            remark = #{remark},
+            updated_time = NOW()
+        WHERE id = #{id}
+    </update>
+
+</mapper>

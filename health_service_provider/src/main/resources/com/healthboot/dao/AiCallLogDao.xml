@@ -1,0 +1,132 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.healthboot.dao.AiCallLogDao">
+
+    <select id="findByPage" resultType="com.healthboot.pojo.AiCallLog">
+        SELECT
+            id,
+            trace_id AS traceId,
+            scene,
+            template_code AS templateCode,
+            model,
+            status,
+            blocked,
+            masked,
+            duration_ms AS durationMs,
+            request_chars AS requestChars,
+            response_chars AS responseChars,
+            request_text AS requestText,
+            response_text AS responseText,
+            error_message AS errorMessage,
+            prompt_version AS promptVersion,
+            provider_name AS providerName,
+            model_name AS modelName,
+            prompt_tokens AS promptTokens,
+            completion_tokens AS completionTokens,
+            latency_ms AS latencyMs,
+            guardrail_action AS guardrailAction,
+            schema_valid AS schemaValid,
+            fallback_used AS fallbackUsed,
+            citation_count AS citationCount,
+            created_time AS createdTime
+        FROM t_ai_call_log
+        <where>
+            <if test="scene != null and scene != ''">
+                AND scene = #{scene}
+            </if>
+            <if test="templateCode != null and templateCode != ''">
+                AND template_code = #{templateCode}
+            </if>
+            <if test="status != null and status != ''">
+                AND status = #{status}
+            </if>
+            <if test="traceId != null and traceId != ''">
+                AND trace_id = #{traceId}
+            </if>
+        </where>
+        ORDER BY id DESC
+    </select>
+
+    <select id="findById" resultType="com.healthboot.pojo.AiCallLog">
+        SELECT
+            id,
+            trace_id AS traceId,
+            scene,
+            template_code AS templateCode,
+            model,
+            status,
+            blocked,
+            masked,
+            duration_ms AS durationMs,
+            request_chars AS requestChars,
+            response_chars AS responseChars,
+            request_text AS requestText,
+            response_text AS responseText,
+            error_message AS errorMessage,
+            prompt_version AS promptVersion,
+            provider_name AS providerName,
+            model_name AS modelName,
+            prompt_tokens AS promptTokens,
+            completion_tokens AS completionTokens,
+            latency_ms AS latencyMs,
+            guardrail_action AS guardrailAction,
+            schema_valid AS schemaValid,
+            fallback_used AS fallbackUsed,
+            citation_count AS citationCount,
+            created_time AS createdTime
+        FROM t_ai_call_log
+        WHERE id = #{id}
+        LIMIT 1
+    </select>
+
+    <select id="findRecentLogs" resultType="com.healthboot.pojo.AiCallLog">
+        SELECT
+            id,
+            trace_id AS traceId,
+            scene,
+            template_code AS templateCode,
+            model,
+            status,
+            blocked,
+            masked,
+            duration_ms AS durationMs,
+            prompt_version AS promptVersion,
+            provider_name AS providerName,
+            model_name AS modelName,
+            prompt_tokens AS promptTokens,
+            completion_tokens AS completionTokens,
+            latency_ms AS latencyMs,
+            guardrail_action AS guardrailAction,
+            schema_valid AS schemaValid,
+            fallback_used AS fallbackUsed,
+            citation_count AS citationCount,
+            created_time AS createdTime
+        FROM t_ai_call_log
+        WHERE created_time &gt;= DATE_SUB(NOW(), INTERVAL #{days} DAY)
+        ORDER BY created_time ASC, id ASC
+    </select>
+
+    <insert id="insert" parameterType="com.healthboot.pojo.AiCallLog" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_ai_call_log
+        (trace_id, scene, template_code, model, status, blocked, masked, duration_ms, request_chars, response_chars,
+         request_text, response_text, error_message,
+         prompt_version, provider_name, model_name, prompt_tokens, completion_tokens, latency_ms,
+         guardrail_action, schema_valid, fallback_used, citation_count, created_time)
+        VALUES
+        (#{traceId}, #{scene}, #{templateCode}, #{model}, #{status}, #{blocked}, #{masked}, #{durationMs}, #{requestChars}, #{responseChars},
+         #{requestText}, #{responseText}, #{errorMessage},
+         IFNULL(#{promptVersion}, 1),
+         #{providerName},
+         IFNULL(#{modelName}, #{model}),
+         IFNULL(#{promptTokens}, 0),
+         IFNULL(#{completionTokens}, 0),
+         IFNULL(#{latencyMs}, #{durationMs}),
+         IFNULL(#{guardrailAction}, 'PASS'),
+         IFNULL(#{schemaValid}, 1),
+         IFNULL(#{fallbackUsed}, 0),
+         IFNULL(#{citationCount}, 0),
+         NOW())
+    </insert>
+
+</mapper>

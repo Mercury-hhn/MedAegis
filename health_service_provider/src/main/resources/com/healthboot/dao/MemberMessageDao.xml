@@ -1,0 +1,111 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.healthboot.dao.MemberMessageDao">
+
+    <resultMap id="MemberMessageMap" type="com.healthboot.pojo.MemberMessage">
+        <id column="id" property="id"/>
+        <result column="member_id" property="memberId"/>
+        <result column="category" property="category"/>
+        <result column="title" property="title"/>
+        <result column="content" property="content"/>
+        <result column="link_type" property="linkType"/>
+        <result column="link_id" property="linkId"/>
+        <result column="link_url" property="linkUrl"/>
+        <result column="is_read" property="isRead"/>
+        <result column="read_time" property="readTime"/>
+        <result column="created_time" property="createdTime"/>
+    </resultMap>
+
+    <select id="findByPage" resultMap="MemberMessageMap">
+        SELECT
+            id,
+            member_id,
+            category,
+            title,
+            content,
+            link_type,
+            link_id,
+            link_url,
+            is_read,
+            read_time,
+            created_time
+        FROM t_member_message
+        <where>
+            AND member_id = #{memberId}
+            <if test="onlyUnread != null and onlyUnread">
+                AND is_read = 0
+            </if>
+            <if test="category != null and category != ''">
+                AND category = #{category}
+            </if>
+        </where>
+        ORDER BY is_read ASC, created_time DESC, id DESC
+    </select>
+
+    <select id="unreadCount" resultType="int">
+        SELECT COUNT(1)
+        FROM t_member_message
+        <where>
+            AND member_id = #{memberId}
+            AND is_read = 0
+            <if test="category != null and category != ''">
+                AND category = #{category}
+            </if>
+        </where>
+    </select>
+
+    <update id="markRead">
+        UPDATE t_member_message
+        SET is_read = 1,
+            read_time = IFNULL(read_time, NOW())
+        WHERE id = #{messageId}
+          AND member_id = #{memberId}
+    </update>
+
+    <update id="markAllRead">
+        UPDATE t_member_message
+        SET is_read = 1,
+            read_time = IFNULL(read_time, NOW())
+        WHERE member_id = #{memberId}
+          AND is_read = 0
+        <if test="category != null and category != ''">
+            AND category = #{category}
+        </if>
+    </update>
+
+    <delete id="deleteRead">
+        DELETE
+        FROM t_member_message
+        WHERE member_id = #{memberId}
+          AND is_read = 1
+        <if test="category != null and category != ''">
+            AND category = #{category}
+        </if>
+    </delete>
+
+    <select id="existsByMemberAndLink" resultType="int">
+        SELECT COUNT(1)
+        FROM t_member_message
+        WHERE member_id = #{memberId}
+          AND link_type = #{linkType}
+          AND link_id = #{linkId}
+          AND title = #{title}
+    </select>
+
+    <insert id="insert" parameterType="com.healthboot.pojo.MemberMessage" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_member_message
+        (member_id, category, title, content, link_type, link_id, link_url, is_read, read_time)
+        VALUES
+        (#{memberId},
+         #{category},
+         #{title},
+         #{content},
+         #{linkType},
+         #{linkId},
+         #{linkUrl},
+         IFNULL(#{isRead}, 0),
+         #{readTime})
+    </insert>
+</mapper>

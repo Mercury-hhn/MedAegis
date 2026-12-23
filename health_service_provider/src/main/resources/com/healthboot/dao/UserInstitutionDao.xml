@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.healthboot.dao.UserInstitutionDao">
+
+    <select id="findAddressIdsByUserId" resultType="int">
+        SELECT address_id
+        FROM t_user_institution
+        WHERE user_id = #{userId}
+        ORDER BY address_id ASC
+    </select>
+
+    <delete id="deleteByUserId">
+        DELETE FROM t_user_institution WHERE user_id = #{userId}
+    </delete>
+
+    <insert id="insert">
+        INSERT INTO t_user_institution(user_id, address_id, created_time)
+        VALUES (#{userId}, #{addressId}, NOW())
+    </insert>
+
+</mapper>

@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.healthboot.dao.ReportInterpretationReplyDao">
+
+    <select id="findByInterpretationId" resultType="com.healthboot.pojo.ReportInterpretationReply">
+        SELECT
+            id,
+            interpretation_id AS interpretationId,
+            sender_role AS senderRole,
+            sender_name AS senderName,
+            content,
+            created_time AS createdTime
+        FROM t_report_interpretation_reply
+        WHERE interpretation_id = #{interpretationId}
+        ORDER BY created_time ASC, id ASC
+    </select>
+
+    <insert id="insert" parameterType="com.healthboot.pojo.ReportInterpretationReply">
+        <selectKey resultType="java.lang.Integer" order="AFTER" keyProperty="id">
+            SELECT LAST_INSERT_ID()
+        </selectKey>
+        INSERT INTO t_report_interpretation_reply(interpretation_id, sender_role, sender_name, content)
+        VALUES (#{interpretationId}, #{senderRole}, #{senderName}, #{content})
+    </insert>
+
+</mapper>
+

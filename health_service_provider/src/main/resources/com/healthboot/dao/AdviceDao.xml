@@ -1,0 +1,90 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+<mapper namespace="com.healthboot.dao.AdviceDao">
+
+    <!--添加建议信息建议 饮食 运动 管理员到order表中-->
+    <update id="update" parameterType="com.healthboot.pojo.Order">
+        update t_order
+        <set>
+            <if test="food!=null">
+                food=#{food},
+            </if>
+            <if test="sport!=null">
+                sport=#{sport},
+            </if>
+            <if test="healthName!=null">
+                healthName=#{healthName},
+            </if>
+            <if test="suggestion!=null">
+                suggestion=#{suggestion},
+            </if>
+            suggestionStatus='PENDING',
+            suggestionAuditBy=NULL,
+            suggestionAuditTime=NULL,
+            suggestionAuditRemark=NULL
+        </set>
+        where id=#{id}
+    </update>
+
+    <!--建议审核列表（后台）-->
+    <select id="listForAudit" resultType="map">
+        SELECT
+            o.id AS orderId,
+            o.orderDate AS orderDate,
+            o.orderStatus AS orderStatus,
+            o.suggestionStatus AS suggestionStatus,
+            o.suggestionAuditBy AS suggestionAuditBy,
+            o.suggestionAuditTime AS suggestionAuditTime,
+            o.suggestionAuditRemark AS suggestionAuditRemark,
+            o.healthName AS healthName,
+            o.suggestion AS suggestion,
+            o.sport AS sport,
+            o.food AS food,
+            m.id AS memberId,
+            m.name AS memberName,
+            m.phoneNumber AS phoneNumber,
+            s.name AS setmealName
+        FROM t_order o
+        LEFT JOIN t_member m ON o.member_id = m.id
+        LEFT JOIN t_setmeal s ON o.setmeal_id = s.id
+        WHERE 1=1
+          AND (o.suggestion IS NOT NULL OR o.food IS NOT NULL OR o.sport IS NOT NULL OR o.healthName IS NOT NULL)
+        <if test="status != null and status != ''">
+            <choose>
+                <when test="status == 'PENDING'">
+                    AND (o.suggestionStatus IS NULL OR o.suggestionStatus = 'PENDING')
+                </when>
+                <otherwise>
+                    AND o.suggestionStatus = #{status}
+                </otherwise>
+            </choose>
+        </if>
+        <if test="startDate != null and startDate != ''">
+            AND o.orderDate &gt;= #{startDate}
+        </if>
+        <if test="endDate != null and endDate != ''">
+            AND o.orderDate &lt;= #{endDate}
+        </if>
+        <if test="keyword != null and keyword != ''">
+            AND (
+                m.name LIKE concat('%', #{keyword}, '%')
+                OR m.phoneNumber LIKE concat('%', #{keyword}, '%')
+                OR s.name LIKE concat('%', #{keyword}, '%')
+                OR o.suggestion LIKE concat('%', #{keyword}, '%')
+            )
+        </if>
+        ORDER BY o.orderDate DESC, o.id DESC
+    </select>
+
+    <!--建议审核通过/驳回-->
+    <update id="updateSuggestionAudit">
+        UPDATE t_order
+        SET suggestionStatus = #{status},
+            suggestionAuditBy = #{auditor},
+            suggestionAuditTime = #{auditTime},
+            suggestionAuditRemark = #{remark}
+        WHERE id = #{orderId}
+    </update>
+
+</mapper>

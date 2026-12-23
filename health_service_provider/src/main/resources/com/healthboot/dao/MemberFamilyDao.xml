@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.healthboot.dao.MemberFamilyDao">
+
+    <resultMap id="MemberFamilyMap" type="com.healthboot.pojo.MemberFamily">
+        <id property="id" column="id" />
+        <result property="memberId" column="member_id" />
+        <result property="name" column="name" />
+        <result property="phone" column="phone" />
+        <result property="relationship" column="relationship" />
+        <result property="idCard" column="id_card" />
+        <result property="sex" column="sex" />
+        <result property="birthday" column="birthday" />
+        <result property="remark" column="remark" />
+        <result property="updatedBy" column="updated_by" />
+        <result property="updatedTime" column="updated_time" />
+    </resultMap>
+
+    <select id="findByMemberId" parameterType="int" resultMap="MemberFamilyMap">
+        SELECT id, member_id, name, phone, relationship, id_card, sex, birthday, remark, updated_by, updated_time
+        FROM t_member_family
+        WHERE member_id = #{memberId}
+        ORDER BY updated_time DESC
+    </select>
+
+    <select id="findById" parameterType="int" resultMap="MemberFamilyMap">
+        SELECT id, member_id, name, phone, relationship, id_card, sex, birthday, remark, updated_by, updated_time
+        FROM t_member_family
+        WHERE id = #{id}
+    </select>
+
+    <insert id="insert" parameterType="com.healthboot.pojo.MemberFamily" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_member_family
+        (member_id, name, phone, relationship, id_card, sex, birthday, remark, updated_by, updated_time)
+        VALUES
+        (#{memberId}, #{name}, #{phone}, #{relationship}, #{idCard}, #{sex}, #{birthday}, #{remark}, #{updatedBy}, #{updatedTime})
+    </insert>
+
+    <update id="update" parameterType="com.healthboot.pojo.MemberFamily">
+        UPDATE t_member_family
+        SET name = #{name},
+            phone = #{phone},
+            relationship = #{relationship},
+            id_card = #{idCard},
+            sex = #{sex},
+            birthday = #{birthday},
+            remark = #{remark},
+            updated_by = #{updatedBy},
+            updated_time = #{updatedTime}
+        WHERE id = #{id}
+    </update>
+
+    <delete id="deleteById" parameterType="int">
+        DELETE FROM t_member_family WHERE id = #{id}
+    </delete>
+
+    <delete id="deleteByIdForMember">
+        DELETE FROM t_member_family WHERE id = #{id} AND member_id = #{memberId}
+    </delete>
+
+</mapper>

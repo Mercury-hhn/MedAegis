@@ -1,0 +1,74 @@
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd" >
+
+<mapper namespace="com.healthboot.dao.PromptTemplateVersionDao">
+
+    <resultMap id="PromptTemplateVersionMap" type="com.healthboot.pojo.PromptTemplateVersion">
+        <id column="id" property="id"/>
+        <result column="template_code" property="templateCode"/>
+        <result column="version" property="version"/>
+        <result column="name" property="name"/>
+        <result column="scene" property="scene"/>
+        <result column="system_tpl" property="systemTpl"/>
+        <result column="user_tpl" property="userTpl"/>
+        <result column="status" property="status"/>
+        <result column="change_note" property="changeNote"/>
+        <result column="published_by" property="publishedBy"/>
+        <result column="published_time" property="publishedTime"/>
+        <result column="created_time" property="createdTime"/>
+    </resultMap>
+
+    <select id="findByTemplateCode" resultMap="PromptTemplateVersionMap">
+        SELECT id, template_code, version, name, scene, system_tpl, user_tpl,
+               status, change_note, published_by, published_time, created_time
+        FROM t_prompt_template_version
+        WHERE template_code = #{templateCode}
+        ORDER BY version DESC
+    </select>
+
+    <select id="findByCodeAndVersion" resultMap="PromptTemplateVersionMap">
+        SELECT id, template_code, version, name, scene, system_tpl, user_tpl,
+               status, change_note, published_by, published_time, created_time
+        FROM t_prompt_template_version
+        WHERE template_code = #{templateCode} AND version = #{version}
+        LIMIT 1
+    </select>
+
+    <select id="findActiveByCode" resultMap="PromptTemplateVersionMap">
+        SELECT id, template_code, version, name, scene, system_tpl, user_tpl,
+               status, change_note, published_by, published_time, created_time
+        FROM t_prompt_template_version
+        WHERE template_code = #{templateCode} AND status = 'ACTIVE'
+        ORDER BY version DESC
+        LIMIT 1
+    </select>
+
+    <select id="findMaxVersionByCode" resultType="java.lang.Integer">
+        SELECT IFNULL(MAX(version), 0)
+        FROM t_prompt_template_version
+        WHERE template_code = #{templateCode}
+    </select>
+
+    <insert id="insert" parameterType="com.healthboot.pojo.PromptTemplateVersion" useGeneratedKeys="true" keyProperty="id">
+        INSERT INTO t_prompt_template_version
+        (template_code, version, name, scene, system_tpl, user_tpl, status, change_note, published_by, published_time, created_time)
+        VALUES
+        (#{templateCode}, #{version}, #{name}, #{scene}, #{systemTpl}, #{userTpl}, #{status}, #{changeNote}, #{publishedBy}, #{publishedTime}, NOW())
+    </insert>
+
+    <update id="archiveActiveByCode">
+        UPDATE t_prompt_template_version
+        SET status = 'ARCHIVED'
+        WHERE template_code = #{templateCode} AND status = 'ACTIVE'
+    </update>
+
+    <update id="activateVersion">
+        UPDATE t_prompt_template_version
+        SET status = 'ACTIVE',
+            published_by = #{publishedBy},
+            published_time = NOW(),
+            change_note = CASE WHEN #{changeNote} IS NOT NULL AND #{changeNote} != '' THEN #{changeNote} ELSE change_note END
+        WHERE template_code = #{templateCode} AND version = #{version}
+    </update>
+
+</mapper>
