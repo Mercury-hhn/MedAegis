@@ -1,8 +1,14 @@
-# Mark vendored third-party frontend plugins and libraries so GitHub Linguist reflects backend Java code accurately
-health_mobile/src/main/resources/static/plugins/* linguist-vendored
-health_mobile/src/main/resources/static/plugins/** linguist-vendored
-health_backend/src/main/resources/static/plugins/* linguist-vendored
-health_backend/src/main/resources/static/plugins/** linguist-vendored
-health_backend/src/main/resources/static/js/vue.js linguist-vendored
-health_backend/src/main/resources/static/js/jquery.min.js linguist-vendored
-health_backend/src/main/resources/static/js/axios-0.18.0.js linguist-vendored
+# Mark vendored third-party frontend libraries so GitHub Linguist accurately reflects Java backend code
+health_mobile/src/main/resources/static/plugins/** linguist-vendored=true
+health_mobile/src/main/resources/static/plugins/* linguist-vendored=true
+health_mobile/src/main/resources/static/plugins/*/* linguist-vendored=true
+health_mobile/src/main/resources/static/plugins/*/*/* linguist-vendored=true
+health_mobile/src/main/resources/static/plugins/*/*/*/* linguist-vendored=true
+health_mobile/src/main/resources/static/plugins/*/*/*/*/* linguist-vendored=true
+health_backend/src/main/resources/static/plugins/** linguist-vendored=true
+health_backend/src/main/resources/static/plugins/* linguist-vendored=true
+health_backend/src/main/resources/static/plugins/*/* linguist-vendored=true
+health_backend/src/main/resources/static/plugins/*/*/* linguist-vendored=true
+health_backend/src/main/resources/static/js/vue.js linguist-vendored=true
+health_backend/src/main/resources/static/js/jquery.min.js linguist-vendored=true
+health_backend/src/main/resources/static/js/axios-0.18.0.js linguist-vendored=true
