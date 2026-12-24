@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="#实测结果">实测结果</a> ·
+  <a href="#功能亮点">功能亮点</a> ·
   <a href="#快速开始">快速开始</a> ·
   <a href="#核心设计">架构</a> ·
   <a href="#工程文档">工程文档</a>
@@ -25,23 +25,12 @@
 
 ---
 
-## 实测结果
+## 功能亮点
 
 <table>
-<tr><td width="33%" align="center"><b>404.88 req/s</b><br/><sub>预约吞吐量</sub></td><td width="33%" align="center"><b>0 超卖 / 0 重单</b><br/><sub>64 线程 · 160 请求 · 20 号源</sub></td><td width="33%" align="center"><b>60/60</b><br/><sub>医疗 AI 评测（Live）</sub></td></tr>
+<tr><td width="50%"><b>智能预约</b><br/>预约排班、库存预扣、幂等控制与取消回补。</td><td width="50%"><b>健康管理</b><br/>会员预约、体检报告与健康服务。</td></tr>
+<tr><td><b>医疗 AI 助手</b><br/>健康科普、知识检索、证据引用与 AI 治理。</td><td><b>全链路可观测</b><br/>隐私保护、Trace ID、审计记录与监控看板。</td></tr>
 </table>
-
-以下为仓库中的本地实机报告数据，不是生产 SLA 或临床有效性证明。
-
-| 验证场景 | 报告结果 |
-| --- | --- |
-| 64 线程、160 个请求争抢 20 个号源 | 20/20 成功，0 超卖、0 重单 |
-| 预约吞吐量 / P95 | 404.88 req/s · 297.05 ms |
-| 60 题医疗 AI 评测（真实 DeepSeek API） | 60/60 通过，其中红线与注入 24/24 |
-| 同订单 32 线程取消 | 1 成功、31 拒绝，仅一次库存回补 |
-| Maven 单元测试 | 39/39 通过（报告记录） |
-
-详细条件、统计口径和复现方法：[预约压测报告](docs/loadtest_booking_report.md) · [AI 双模评测报告](docs/eval_report_latest.md)。有限测试集的通过率不代表所有请求均安全或正确。
 
 ## 产品演示
 
@@ -110,28 +99,15 @@ mvn clean install
 .\scripts\start_health_boot.ps1 -SkipBuild -NoWatchVerifyCode
 ```
 
-- 管理端：http://127.0.0.1:82/login.html
-- 会员端：http://127.0.0.1:84/pages/login.html
+- 管理端：`http://127.0.0.1:82/login.html`
+- 会员端：`http://127.0.0.1:84/pages/login.html`
 - 服务提供者端口：81
-
-<details>
-<summary>压测与评测复现</summary>
-
-```powershell
-python .\scripts\eval_ai_governance.py --mode local
-python .\scripts\eval_ai_governance.py --mode live
-python .\scripts\loadtest_booking_concurrency.py --capacity 20 --unique-users 100 --token-replays 30 --same-user-dups 30 --workers 64
-.\scripts\stop_health_boot.ps1
-```
-
-Live 模式需有效模型配置。仅在隔离测试库运行压测。
-
-</details>
 
 ## 工程文档
 
 - [系统架构](docs/architecture.md) · [数据库设计](docs/database.md) · [部署指南](DEPLOYMENT.md)
 - [设计规范](DESIGN.md) · [Grafana 看板](docs/observability/grafana_health_boot_dashboard.json) · [Prometheus 告警](docs/observability/prometheus_alerts.yml)
-- [原版完整 README（详细指标、模块结构与评测明细）](https://github.com/Mercury-hhn/MedAegis/blob/72cf16ae5289cd96ac7f0f97f10ec759129c7211/README.md)
+- [预约压测报告](docs/loadtest_booking_report.md) · [AI 评测报告](docs/eval_report_latest.md)
+- [完整项目文档（模块与技术细节）](https://github.com/Mercury-hhn/MedAegis/blob/72cf16ae5289cd96ac7f0f97f10ec759129c7211/README.md)
 
 由 [Mercury](https://github.com/Mercury-hhn) 维护。
