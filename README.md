@@ -110,4 +110,4 @@ mvn clean install
 - [预约压测报告](docs/loadtest_booking_report.md) · [AI 评测报告](docs/eval_report_latest.md)
 - [完整项目文档（模块与技术细节）](https://github.com/Mercury-hhn/MedAegis/blob/72cf16ae5289cd96ac7f0f97f10ec759129c7211/README.md)
 
-由 [Mercury](https://github.com/Mercury-hhn) 维护。
+[MIT License](LICENSE) · 由 [Mercury](https://github.com/Mercury-hhn) 维护。
